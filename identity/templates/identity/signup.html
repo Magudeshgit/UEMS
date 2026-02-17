@@ -1,0 +1,519 @@
+{% extends 'identity/identity_base.html' %}
+{% load static %}
+{% block title %} UEMS || Signup {% endblock %}
+{% block body %}
+<body class="font-poppins min-h-screen bg-slate-100 text-slate-800 antialiased flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl">
+        <!-- Card -->
+        <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/60 overflow-hidden">
+            <!-- Header -->
+            <img src="{% static 'images/mcetlogo.png' %}" alt="MCET" class="max-h-12 w-auto object-contain mx-auto mb-4 bg-white" />
+            <div class="bg-slate-800 text-white px-6 py-6 md:py-8 text-center flex flex-col items-center justify-center">
+                <h1 class="text-xl md:text-2xl font-semibold tracking-tight">Unified Event Management System</h1>
+                <p class="text-slate-300 text-sm mt-1">Create your account</p>
+            </div>
+
+            <!-- Tabs: user type -->
+            <div class="border-b border-slate-200 bg-slate-50/80">
+                <div class="flex flex-wrap gap-0" role="tablist" aria-label="Registration type">
+                    {% if base_configuration.allow_external_student_signup %}
+                    <button type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="panel-external"
+                            id="tab-external"
+                            data-signup-tab="external"
+                            class="tab-btn flex-1 min-w-0 px-3 md:px-4 py-3 text-base md:text-sm text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-colors border-b-4 border-transparent">
+                        Other College <br class="hidden sm:inline"> Student
+                    </button>
+                    {% endif %}
+                    {% if base_configuration.allow_internal_student_signup %}
+                    <button type="button"
+                            role="tab"
+                            aria-selected="true"
+                            aria-controls="panel-student"
+                            id="tab-student"
+                            data-signup-tab="student"
+                            class="tab-btn flex-1 min-w-0 px-3 md:px-4 py-3 text-base md:text-sm text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-colors border-b-4 border-slate-800 text-slate-900 font-medium">
+                        MCET Student
+                    </button>
+                    {% endif %}
+                    {% if base_configuration.allow_faculty_signup %}
+                    <button type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="panel-faculty"
+                            id="tab-faculty"
+                            data-signup-tab="faculty"
+                            class="tab-btn flex-1 min-w-0 px-3 md:px-4 py-3 text-base md:text-sm text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-colors border-b-4 border-transparent">
+                        Faculty or <br class="hidden sm:inline"> Event Jury
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="w-full bg-white p-4">
+                    <p class="text-center text-sm text-slate-600">Already have an account? <a href="{% url 'signin' %}" class="text-slate-800 hover:text-slate-900 font-medium">Sign in</a></p>
+                </div>
+                {% if messages %}
+                <div class="w-full bg-red-200 text-center font-medium text-sm text-slate-900 p-4">
+                    {% for error in messages %}
+                         <p class="">{{ error }}</p>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Form container -->
+            <div class="p-6 md:p-8">
+
+                <form id="signup-form" class="space-y-6" method="POST" action="{% url 'signup_submit' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_type" id="user_type" value="student">
+                    <!-- Common fields -->
+                    <input type="checkbox" id="interal_user" name="internal_user" value="true" class="hidden" checked>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="first_name" class="block text-sm font-medium text-slate-700 mb-1.5">First Name</label>
+                            <input type="text" id="first_name" name="first_name" autocomplete="given-name"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                   placeholder="John"
+                                   
+                                   >
+                        </div>
+                        <div>
+                            <label for="last_name" class="block text-sm font-medium text-slate-700 mb-1.5">Last Name</label>
+                            <input type="text" id="last_name" name="last_name" autocomplete="family-name"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                   placeholder="Doe"
+                                   required
+                                   >
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-slate-700 mb-1.5">Institutional Email</label>
+                            <input type="email" id="email" name="email" autocomplete="email"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                   placeholder="you@mcet.in"
+                                   required
+                                   >
+                            <p id="email_help" class="mt-1 text-xs text-slate-500">
+                                Use your MCET email ID for verification purposes.
+                            </p>
+                        </div>
+                        <div>
+                            <label for="contact" class="block text-sm font-medium text-slate-700 mb-1.5">Contact</label>
+                            <input type="number" minlength="10" maxlength="10" id="contact" name="contact" autocomplete="tel"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                   placeholder="+91 12345 67890"
+                                   required
+                                   >
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
+                            <input type="password" id="password" name="password" autocomplete="new-password"
+                                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                   placeholder="Create a strong password"
+                                   required
+                                   >
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1.5">Gender</label>
+                            <div class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-xs md:text-sm"
+                                 role="radiogroup" aria-label="Gender">
+                                <button type="button"
+                                        class="toggle-option px-3 md:px-4 py-1.5 rounded-md bg-white text-slate-900 font-medium shadow-sm"
+                                        data-toggle-group="gender" data-toggle-value="male">
+                                    Male
+                                </button>
+                                <button type="button"
+                                        class="toggle-option px-3 md:px-4 py-1.5 rounded-md text-slate-600"
+                                        data-toggle-group="gender" data-toggle-value="female">
+                                    Female
+                                </button>
+                            </div>
+                                <input type="hidden" name="gender" id="gender" value="male">
+                        </div>
+                    </div>
+
+                    <!-- Student specific -->
+                    <div id="panel-student" data-signup-panel="student" class="space-y-4">
+                        <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wide">Student details</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="year_of_study" class="block text-sm font-medium text-slate-700 mb-1.5">Year of study</label>
+                                <select id="year_of_study" name="year_of_study" data-tab-required="student"
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                                    {% for y in yos %}
+                                        <option value="{{ y.id }}" data-validator="{{y.roll_no_validator}}" data-evalidator="{{y.email_validator}}">{{ y.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label for="register_number" class="block text-sm font-medium text-slate-700 mb-1.5">Full Roll Number</label>
+                                <input type="text" id="register_number" name="register_number" data-tab-required="student"
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                       placeholder="72762XXXXXXX"
+                                       required
+                                       >
+                                <p class="mt-1 text-xs text-slate-500" id="register_help">
+                                    Mandatory Format Eg: 727623BAD100
+                                </p>
+                                
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="student_department" class="block text-sm font-medium text-slate-700 mb-1.5">Department</label>
+                                <select id="student_department" name="department" data-tab-required="student"
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                                    {% for d in depts %}
+                                        <option value="{{ d.id }}">{{ d.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Programme</label>
+                                <div class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-xs md:text-sm"
+                                     role="radiogroup" aria-label="UG or PG">
+                                    <button type="button"
+                                            class="toggle-option px-3 md:px-4 py-1.5 rounded-md bg-white text-slate-900 font-medium shadow-sm"
+                                            data-toggle-group="programme" data-toggle-value="ug">
+                                        UG
+                                    </button>
+                                    <button type="button"
+                                            class="toggle-option px-3 md:px-4 py-1.5 rounded-md text-slate-600"
+                                            data-toggle-group="programme" data-toggle-value="pg">
+                                        PG
+                                    </button>
+                                </div>
+                                <input type="hidden" name="programme" id="programme" value="ug">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Faculty specific -->
+                    <div id="panel-faculty" data-signup-panel="faculty" class="space-y-4 hidden">
+                        <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wide">Faculty details</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Prefix</label>
+                                <div class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-xs md:text-sm"
+                                     role="radiogroup" aria-label="Prefix">
+                                     <button type="button"
+                                            class="toggle-option px-3 md:px-4 py-1.5 rounded-md text-slate-600"
+                                            data-toggle-group="prefix" data-toggle-value="dr">
+                                        Dr
+                                    </button>
+                                    <button type="button"
+                                            class="toggle-option px-3 md:px-4 py-1.5 rounded-md text-slate-600"
+                                            data-toggle-group="prefix" data-toggle-value="ms">
+                                        Ms
+                                    </button>
+                                     <button type="button"
+                                            class="toggle-option px-3 md:px-4 py-1.5 rounded-md bg-white text-slate-900 font-medium shadow-sm"
+                                            data-toggle-group="prefix" data-toggle-value="mr">
+                                        Mr
+                                    </button>
+                                    <button type="button"
+                                            class="toggle-option px-3 md:px-4 py-1.5 rounded-md text-slate-600"
+                                            data-toggle-group="prefix" data-toggle-value="mrs">
+                                        Mrs
+                                    </button>
+                                </div>
+                                <input type="hidden" name="name_prefix" id="prefix" value="mr">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1.5">Designation</label>
+                                <div class="grid grid-cols-1 gap-1.5">
+                                    <select id="designation_select" name="designation" data-tab-required="student"
+                                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                                        <option value="Professor">Professor</option>
+                                        <option value="Associate Professor(SG)">Associate Professor(SG)</option>
+                                        <option value="Associate Professor(SS)">Associate Professor(SS)</option>
+                                        <option value="Assistant Professor">Assistant Professor</option>
+                                        <option value="Not Applicable" selected>Not Applicable</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="faculty_department" class="block text-sm font-medium text-slate-700 mb-1.5">Department</label>
+                            <select id="faculty_department" name="department" data-tab-required="faculty"
+                                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                                {% for d in depts %}
+                                        <option value="{{ d.id }}">{{ d.name }}</option>
+                                    {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- External student specific -->
+                    <div id="panel-external" data-signup-panel="external" class="space-y-4 hidden">
+                        <h2 class="text-sm font-semibold text-slate-800 uppercase tracking-wide">External student details</h2>
+                        <div class="grid grid-cols-1 gap-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                                <div>
+                                <label for="institution_name" class="block text-sm font-medium text-slate-700 mb-1.5">Institution Name</label>
+                                <input type="text" id="institution_name" name="institution_name" data-tab-required="external"
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                       placeholder="College / University name" required>
+                                </div>
+                                <div>
+                                <label for="register_number" class="block text-sm font-medium text-slate-700 mb-1.5">Institutional Register Number</label>
+                                <input type="text" name="register_number" data-tab-required="external"
+                                       class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                       placeholder="Register Number"
+                                       required
+                                       >
+                            </div>
+                                <div>
+                                    <label for="state" class="block text-sm font-medium text-slate-700 mb-1.5">State</label>
+                                    <input type="text" id="state" name="state" data-tab-required="external"
+                                           class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                           placeholder="Tamil Nadu">
+                                </div>
+                                <div>
+                                    <label for="country" class="block text-sm font-medium text-slate-700 mb-1.5">Country</label>
+                                    <input type="text" id="country" name="country" data-tab-required="external"
+                                           class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                                           placeholder="India">
+                                </div>
+                                <div class="">
+                                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Programme</label>
+                                    <div class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5 text-xs md:text-sm"
+                                     role="radiogroup" aria-label="UG or PG">
+                                    <button type="button"
+                                            class="toggle-option px-3 md:px-4 py-1.5 rounded-md bg-white text-slate-900 font-medium shadow-sm"
+                                            data-toggle-group="programme" data-toggle-value="ug">
+                                        UG
+                                    </button>
+                                    <button type="button"
+                                            class="toggle-option px-3 md:px-4 py-1.5 rounded-md text-slate-600"
+                                            data-toggle-group="programme" data-toggle-value="pg">
+                                        PG
+                                    </button>
+                                    </div>
+                                </div>  
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 space-y-3">
+                        <div class="w-full p-4 text-sm text-center text-red-600 bg-red-50 rounded-md hidden" id="submit_error">
+                            <p id="submit_help"></p>
+                        </div>
+                        <button type="submit"
+                                class="w-full rounded-lg bg-slate-800 text-white py-3 text-sm font-medium hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 transition-colors">
+                            Create account
+                        </button>
+                        <p class="text-center text-xs md:text-sm text-slate-600">
+                            Already have an account?
+                            <a href="{% url 'signin' %}" class="font-medium text-slate-900 hover:text-slate-700 underline underline-offset-2">
+                                Signin
+                            </a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <p class="text-center text-slate-500 text-xs md:text-sm mt-6">
+            Registration type and additional details are selected via the toggles above. No backend linked.
+        </p>
+    </div>
+
+    <script src="https://github.com/fent/randexp.js/releases/download/v0.4.3/randexp.min.js"></script>
+    <script>
+        (function () {
+            var form = document.getElementById('signup-form');
+            var userTypeInput = document.getElementById('user_type');
+            var tabs = document.querySelectorAll('[data-signup-tab]');
+            var panels = document.querySelectorAll('[data-signup-panel]');
+            var toggleButtons = document.querySelectorAll('.toggle-option');
+            var emailInput = document.getElementById('email');
+            var emailHelp = document.getElementById('email_help');
+            var yos = document.getElementById('year_of_study')
+
+            var rollregexForYos = yos.selectedOptions[0].getAttribute('data-validator');
+            var emailregexForYos = yos.selectedOptions[0].getAttribute('data-evalidator');
+
+
+            var registerNumberInput = document.getElementById('register_number');
+            var registerNumberHelp = document.getElementById('register_help');
+            var tabRequiredFields = document.querySelectorAll('[data-tab-required]');
+
+            var submit_help = document.getElementById('submit_help');
+            var submit_error = document.getElementById('submit_error');
+
+            var safe = false;
+
+            yos.addEventListener('change', function () {
+                var selectedOption = yos.options[yos.selectedIndex];
+                rollregexForYos = selectedOption.getAttribute('data-validator');
+                emailregexForYos = selectedOption.getAttribute('data-evalidator');
+                
+                emailInput.dispatchEvent(new Event('input'));
+                registerNumberInput.dispatchEvent(new Event('input'));
+            });
+
+            function setPanelRequiredFields(activeType) {
+                tabRequiredFields.forEach(function (field) {
+                    var shouldBeRequired = field.getAttribute('data-tab-required') === activeType;
+                    field.required = shouldBeRequired;
+                    if (!shouldBeRequired) {
+                        field.setCustomValidity('');
+                    }
+                });
+            }
+
+            function setActiveTab(activeTab) {
+                var value = activeTab.getAttribute('data-signup-tab');
+
+                tabs.forEach(function (t) {
+                    var isActive = t === activeTab;
+                    t.classList.toggle('border-slate-800', isActive);
+                    t.classList.toggle('text-slate-900', isActive);
+                    t.classList.toggle('font-medium', isActive);
+                    t.classList.toggle('border-transparent', !isActive);
+                    t.classList.toggle('text-slate-600', !isActive);
+                    t.setAttribute('aria-selected', isActive);
+                });
+
+                panels.forEach(function (panel) {
+                    var matches = panel.getAttribute('data-signup-panel') === value;
+                    panel.classList.toggle('hidden', !matches);
+                });
+
+                if (userTypeInput) userTypeInput.value = value;
+                setPanelRequiredFields(value);
+
+                // Adjust email expectations based on user type
+                if (emailInput) {
+                    if (value === 'student') {
+                        emailInput.placeholder = '72762XXXX@mcet.in';
+                        if (emailHelp) {
+                            emailHelp.textContent = 'Use your MCET email ID for verification purposes.';
+                        }
+                    } else {
+                        emailInput.placeholder = 'you@institution.edu or you@example.com';
+                        if (emailHelp) {
+                            emailHelp.textContent = 'You may use either institutional or personal email.';
+                        }
+                    }
+                    emailInput.dispatchEvent(new Event('input'));
+                }
+
+                if (value !== 'student' && registerNumberInput) {
+                    registerNumberInput.setCustomValidity('');
+                    if (registerNumberHelp) {
+                        registerNumberHelp.innerHTML = 'Mandatory Format Eg: 727623BAD010';
+                    }
+                }
+            }
+
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    setActiveTab(tab);
+                });
+            });
+
+            // Toggle button groups (for year, programme, prefix, etc.)
+            toggleButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var group = btn.getAttribute('data-toggle-group');
+                    var value = btn.getAttribute('data-toggle-value');
+                    var groupButtons = document.querySelectorAll('.toggle-option[data-toggle-group=\"' + group + '\"]');
+                    groupButtons.forEach(function (gb) {
+                        var isActive = gb === btn;
+                        gb.classList.toggle('bg-white', isActive);
+                        gb.classList.toggle('text-slate-900', isActive);
+                        gb.classList.toggle('font-medium', isActive);
+                        gb.classList.toggle('shadow-sm', isActive);
+                        gb.classList.toggle('text-slate-600', !isActive);
+                    });
+                    var hiddenInput = document.getElementById(group);
+                    if (hiddenInput) hiddenInput.value = value;
+                });
+            });
+
+            // Initial tab (from URL ?type=student|faculty|external, else student)
+            var params = new URLSearchParams(window.location.search);
+            var typeFromUrl = (params.get('type') || '').toLowerCase();
+            var tabByType = Array.prototype.find.call(tabs, function (t) {
+                return t.getAttribute('data-signup-tab') === typeFromUrl;
+            });
+            var initialTab = tabByType || document.getElementById('tab-student');
+            if (initialTab) setActiveTab(initialTab);
+
+            emailInput.addEventListener('input', function () {
+                var currentType = userTypeInput ? userTypeInput.value : 'student';
+                if (currentType === 'student') {
+                    // For students, enforce @mcet.in domain
+                    var emailregex = new RegExp(emailregexForYos);
+                    if (!emailregex.test(emailInput.value)) {
+                        emailHelp.innerHTML = '<span class="text-red-600">Student email must end with @mcet.in</span>';
+                        emailInput.setCustomValidity('Student email must end with @mcet.in');
+                        safe = false;
+                    } else {
+                        safe = true;
+                        emailHelp.innerHTML = 'Use your MCET institutional email ID.';
+                        emailInput.setCustomValidity('');
+                        internal_user.value = 'true';
+                    }
+                } else {
+                    // For others, allow any email but check basic format
+                    if (emailInput.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value)) {
+                        emailInput.setCustomValidity('Please enter a valid email address');
+                        safe = false;
+                    } else {
+                        safe = true;
+                        emailInput.setCustomValidity('');
+                    }
+                    var mcet_email_regex = new RegExp('/^[^\s@]+@(mcet\.in|drmcet\.ac\.in)$/gm');
+                    if (mcet_email_regex.test(emailInput.value)) {
+                        internal_user.value = 'true';
+                    } else {
+                        internal_user.value = 'false';
+                    }
+                }
+            });
+
+            registerNumberInput.addEventListener('input', function () {
+                var yosSelect = document.getElementById('year_of_study');
+                var selectedOption = yosSelect.options[yosSelect.selectedIndex];
+                var validatorPattern = selectedOption.getAttribute('data-validator');
+                if (validatorPattern) {
+                    var regex = new RegExp(validatorPattern);
+                    if (!regex.test(registerNumberInput.value)) {
+                        registerNumberHelp.innerHTML = '<span class="text-red-600">Register number must be match year-appropriate format</span>';
+                        registerNumberInput.setCustomValidity('Invalid register number format for selected year');
+                        safe=false;
+                    } else {
+                        registerNumberHelp.innerHTML = 'Mandatory Format Eg: 727623BAD010';
+                        registerNumberInput.setCustomValidity('');
+                        safe=true;
+                    }
+                }
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                
+                if (safe) {
+                    form.submit()
+                } else {
+                    submit_help.textContent = 'Please fix the errors in the form before submitting.';
+                    submit_error.classList.remove('hidden');
+                }
+            });
+        })();
+    </script>
+</body>
+{% endblock %}

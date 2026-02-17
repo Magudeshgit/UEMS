@@ -1,0 +1,38 @@
+{% extends 'identity/identity_base.html' %}
+{% load static %}
+{% block title %} UEMS || Email Verified {% endblock %}
+{% block body %}
+<body class="font-poppins min-h-screen bg-slate-100 text-slate-800 antialiased flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl">
+        <div class="card bg-white rounded-2xl shadow-xl shadow-slate-200/60 overflow-hidden">
+            <div class="bg-slate-800 text-white px-6 py-6 md:py-8 text-center flex flex-col items-center justify-center">
+                <img src="{% static 'images/mcetlogo.png' %}" alt="MCET" class="max-h-12 w-auto object-contain mx-auto mb-4 bg-white" />
+                <h1 class="text-xl md:text-2xl font-semibold tracking-tight">Email Verified Successfully</h1>
+                <p class="text-slate-300 text-sm mt-1">Your account is now confirmed.</p>
+            </div>
+
+            <div class="p-6 md:p-8 space-y-6">
+                <div class="alert rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                    <p class="text-sm text-emerald-900">
+                        Verification is complete. You can now continue to your account.
+                    </p>
+                </div>
+
+                <div class="space-y-1 text-sm text-slate-600">
+                    <p>Thank you for confirming your email address.</p>
+                    <p>If this action was not performed by you, please contact support immediately.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <a href="#" class="btn inline-flex items-center justify-center rounded-lg bg-slate-800 text-white px-4 py-2.5 text-sm font-medium hover:bg-slate-700 transition-colors">
+                        Continue to Dashboard
+                    </a>
+                    <a href="{% url 'signin' %}" class="btn btn-outline inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                        Back to Sign In
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+{% endblock %}

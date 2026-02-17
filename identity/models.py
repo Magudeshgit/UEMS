@@ -1,0 +1,155 @@
+from django.db import models
+from django.contrib.auth.models import AbstractUser
+from django.utils.translation import gettext_lazy as _
+from .authmanager import CustomUserManager
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import Q
+
+"""
+The actors in the portal are discretized into 3 categories
+1. Internal Student (MCET)
+2. External Student (Other College)
+3. Faculty / Event Jury (Both Internal & External)
+
+Each of these categories have their own model below, 
+while each one extends CustomUser.
+1. Internal Student(MCET) - StudentProfile
+2. External Student(Other College) - ExternalStudentProfile 
+3. Faculty / Event Jury - FacultyProfile
+
+CustomUser stands as the superior truth, 
+and other models complement its functionality for identifcation
+"""
+
+class BaseConfiguration(models.Model):
+    configuration_name = models.CharField(max_length=200, null=True, blank=True)
+
+    close_all_signup = models.BooleanField(default=False)
+    close_all_signin = models.BooleanField(default=False)
+    under_maintenance = models.BooleanField(default=False)
+
+    allow_external_student_signup = models.BooleanField(default=False)
+    allow_internal_student_signup = models.BooleanField(default=True)
+    allow_faculty_signup = models.BooleanField(default=True)
+    
+    allow_external_student_signin = models.BooleanField(default=False)
+    allow_internal_student_signin = models.BooleanField(default=True)
+    allow_faculty_signin = models.BooleanField(default=True)
+
+    mandate_verification = models.BooleanField(default=False)
+    active = models.BooleanField(default=False, unique=True)
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.configuration_name or f"Configuration {self.pk}"
+
+
+
+
+class CustomUser(AbstractUser):
+    username = None
+    gender_choice = [
+        ('male', 'Male'),
+        ('female', 'Female'),
+    ]
+    contact = models.CharField(max_length=10)
+    gender = models.CharField(max_length=10, choices=gender_choice)
+    internal_member = models.BooleanField(default=True)
+    email = models.EmailField(_("email_address"), unique=True)
+    verified = models.BooleanField(default=False)
+
+    USERNAME_FIELD = "email"
+    REQUIRED_FIELDS = []
+
+    objects = CustomUserManager()
+
+    def get_user_type(self):
+        if hasattr(self, "studentprofile"):
+            return "student"
+        elif hasattr(self, "facultyprofile"):
+            return "faculty"
+        elif hasattr(self, "externalstudentprofile"):
+            return "external_student"
+        else:
+            return "unknown"
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}" 
+
+class Department(models.Model):
+    name = models.CharField(max_length=100)
+    hod = models.ForeignKey(CustomUser, on_delete=models.CASCADE, null=True, blank=True)
+    dept_pseudo = models.CharField(max_length=10)
+    department_association_name = models.CharField(max_length=100, null=True, blank=True)
+
+    def __str__(self):
+        return self.name
+
+class StudentProfile(models.Model):
+    user = models.OneToOneField(CustomUser, on_delete=models.CASCADE)
+    year_of_study = models.ForeignKey("identity.YearOfStudy", on_delete=models.RESTRICT)
+    register_number = models.CharField(max_length=10)
+    cgpa = models.FloatField(null=True, blank=True)
+    is_ug = models.BooleanField(default=True)
+    department = models.ForeignKey(Department, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return self.user.email
+
+class FacultyProfile(models.Model):
+    prefix_choices = [
+        ('dr', 'Dr'),
+        ('ms', 'Ms'),
+        ('mr', 'Mr'),
+        ('mrs', 'Mrs'),
+    ]
+    designation_choices = [
+        ('Professor', 'Professor'),
+        ('Associate Professor(SG)', 'Associate Professor(SG)'),
+        ('Associate Professor(SS)', 'Associate Professor(SS)'),
+        ('Assistant Professor', 'Assistant Professor'),
+        ('Not Applicable', 'Not Applicable')
+    ]
+    user = models.OneToOneField(CustomUser, on_delete=models.CASCADE)
+    designation = models.CharField(max_length=100, choices=designation_choices)
+    department = models.ForeignKey(Department, on_delete=models.CASCADE)
+    name_prefix = models.CharField(max_length=10, choices=prefix_choices)
+
+    def __str__(self) -> str:
+        return self.user.first_name + " " + self.user.last_name
+
+class ExternalStudentProfile(models.Model):
+    user = models.OneToOneField(CustomUser, on_delete=models.CASCADE)
+
+    year_of_study = models.ForeignKey("identity.YearOfStudy", on_delete=models.RESTRICT)
+    register_number = models.CharField(max_length=10)
+    is_ug = models.BooleanField(default=True)
+    department = models.ForeignKey(Department, on_delete=models.CASCADE)
+
+    state = models.CharField(max_length=100)
+    country = models.CharField(max_length=100, default="India")
+    institution_name = models.CharField(max_length=100)
+
+    def __str__(self):
+        return self.user.first_name + " " + self.user.last_name
+    
+class YearOfStudy(models.Model):
+    name = models.CharField(max_length=50)
+    roll_no_validator = models.CharField(max_length=100, null=True, blank=True)
+    email_validator = models.CharField(max_length=100, null=True, blank=True, default="^[a-zA-Z0-9._%+-]+@mcet.in$")
+
+    def __str__(self):
+        return self.name
+    
+class AccessControl(models.Model):
+    user = models.ForeignKey(CustomUser, on_delete=models.PROTECT)
+    content_type = models.ForeignKey(ContentType, 
+                                     on_delete=models.CASCADE,
+                                     )
+    object_id = models.BigIntegerField()
+    code_name = models.CharField(max_length=100)
+    reason = models.CharField(max_length=100, null=True, blank=True)
+    granted_by = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="granted_by")
+
+    def __str__(self):
+        return f"{self.user.first_name} {self.user.last_name} - {self.code_name}"

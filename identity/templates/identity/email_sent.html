@@ -1,0 +1,92 @@
+{% extends 'identity/identity_base.html' %}
+{% load static %}
+{% block title %} UEMS || Email Sent {% endblock %}
+{% block body %}
+<body class="font-poppins min-h-screen bg-slate-100 text-slate-800 antialiased flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl">
+        <div class="card bg-white rounded-2xl shadow-xl shadow-slate-200/60 overflow-hidden">
+            <div class="bg-slate-800 text-white px-6 py-6 md:py-8 text-center flex flex-col items-center justify-center">
+                <img src="{% static 'images/mcetlogo.png' %}" alt="MCET" class="max-h-12 w-auto object-contain mx-auto mb-4 bg-white" />
+                <h1 class="text-xl md:text-2xl font-semibold tracking-tight">Verification Email Sent</h1>
+                <p class="text-slate-300 text-md mt-1">Please complete your verification to continue</p>
+            </div>
+
+            <div class="p-6 md:p-8 space-y-6">
+                <div class="text-center alert rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                    <p class="text-sm text-emerald-900">
+                        We sent a verification link to
+                        <span class="font-semibold">your registered email address</span>.
+                    </p>
+                </div>
+
+                <div class="space-y-1 text-sm text-slate-600 text-center">
+                    <p>If you do not see the email in your inbox, please check your spam or promotions folder.</p>
+                    <p>The link will expire after 15 minutes</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <a href="https://mail.google.com/" target="_blank" rel="noopener noreferrer"
+                       class="btn btn-outline inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                       <img src="{% static 'images/gmail.png' %}" alt="gmail" class="h-5 w-auto mr-2"> 
+                       Open Gmail
+                    </a>
+                    <a href="https://outlook.live.com/mail/0/" target="_blank" rel="noopener noreferrer"
+                       class="btn btn-outline inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                       <img src="{% static 'images/outlook.png' %}" alt="gmail" class="h-5 w-auto mr-2"> 
+                       Open Outlook
+                    </a>
+                </div>
+
+                <div class="space-y-3">
+                    <form method="post" action="#" class="w-full">
+                        {% csrf_token %}
+                        <input type="hidden" value="{{user_id}}" name="user_id" />
+                        <button id="resend-button" type="submit" disabled
+                                class="btn w-full rounded-lg bg-slate-300 text-slate-500 py-3 text-sm font-medium cursor-not-allowed transition-colors">
+                            Resend verification email
+                        </button>
+                    </form>
+                    <p id="resend-timer" class="text-center text-xs text-slate-500">
+                        You can resend in 01:00
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var remaining = 1;
+            var resendButton = document.getElementById('resend-button');
+            var timerLabel = document.getElementById('resend-timer');
+
+            function formatTime(seconds) {
+                var mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+                var secs = (seconds % 60).toString().padStart(2, '0');
+                return mins + ':' + secs;
+            }
+
+            function updateUi() {
+                if (remaining > 0) {
+                    timerLabel.textContent = 'You can resend in ' + formatTime(remaining);
+                    return;
+                }
+
+                resendButton.disabled = false;
+                resendButton.classList.remove('bg-slate-300', 'text-slate-500', 'cursor-not-allowed');
+                resendButton.classList.add('bg-slate-800', 'text-white', 'hover:bg-slate-700');
+                timerLabel.textContent = 'You can resend now.';
+            }
+
+            updateUi();
+            var timer = setInterval(function () {
+                remaining -= 1;
+                updateUi();
+                if (remaining <= 0) {
+                    clearInterval(timer);
+                }
+            }, 1000);
+        })();
+    </script>
+</body>
+{% endblock %}

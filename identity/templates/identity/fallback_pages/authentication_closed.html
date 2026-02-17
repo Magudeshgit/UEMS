@@ -1,0 +1,90 @@
+{% load static tailwind_tags %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ fallback_title|default:"UEMS || Authentication Closed" }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    {% tailwind_css %}
+</head>
+<body class="font-poppins min-h-screen bg-slate-100 text-slate-800 antialiased flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl">
+        <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/60 overflow-hidden">
+            <div class="bg-slate-800 text-white px-6 py-6 md:py-8 text-center flex flex-col items-center justify-center">
+                <img src="{% static 'images/mcetlogo.png' %}" alt="MCET" class="max-h-12 w-auto object-contain mx-auto mb-4 bg-white" />
+                <h1 class="text-xl md:text-2xl font-semibold tracking-tight">
+                    {{ fallback_system_title|default:"Unified Event Management System" }}
+                </h1>
+                <p class="text-slate-300 text-md mt-1">
+                   Service Notice
+                </p>
+            </div>
+
+            <div class="p-6 md:p-8 space-y-6">
+                <div class="flex items-center justify-center">
+                    <span class="inline-flex items-center gap-2 rounded-full bg-amber-50 text-amber-700 border border-amber-200 px-3 py-1 text-xs font-medium">
+                        <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                        {{ fallback_status|default:"Temporarily Unavailable" }}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <div class="order-2 md:order-1 space-y-4">
+                        <h2 class="text-lg md:text-xl font-semibold text-slate-900">
+                            Under Maintenance
+                        </h2>
+
+                        <p class="text-sm md:text-base text-slate-600 leading-relaxed">
+                            {{ fallback_message|default:"Authentication routes are currently restricted as part of an official service window. Please revisit shortly once access is reopened." }}
+                        </p>
+
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 space-y-2">
+                            <p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">
+                                {{ fallback_detail_title|default:"Service Details" }}
+                            </p>
+                            <p class="text-sm text-slate-600">{{ fallback_detail_one|default:"New user registration requests are temporarily paused." }}</p>
+                            <p class="text-sm text-slate-600">{{ fallback_detail_two|default:"Existing users cannot authenticate during this window." }}</p>
+                            <p class="text-sm text-slate-600">{{ fallback_detail_three|default:"User and event data remain secured and unchanged." }}</p>
+                        </div>
+                    </div>
+
+                    <div class="order-1 md:order-2 flex items-center justify-center">
+                        <svg class="w-full max-w-xs" viewBox="0 0 320 240" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Authentication service temporarily unavailable">
+                            <rect x="32" y="22" width="256" height="196" rx="20" fill="#F1F5F9"/>
+                            <rect x="62" y="52" width="196" height="136" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                            <rect x="86" y="78" width="148" height="12" rx="6" fill="#E2E8F0"/>
+                            <rect x="86" y="100" width="124" height="12" rx="6" fill="#E2E8F0"/>
+                            <rect x="86" y="122" width="102" height="12" rx="6" fill="#E2E8F0"/>
+
+                            <circle cx="216" cy="152" r="34" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
+                            <path d="M216 134V153L228 160" stroke="#B45309" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+                            <path d="M106 182C106 165.431 119.431 152 136 152H156C172.569 152 186 165.431 186 182" stroke="#334155" stroke-width="2"/>
+                            <circle cx="146" cy="140" r="12" stroke="#334155" stroke-width="2"/>
+
+                            <rect x="205" y="52" width="42" height="20" rx="10" fill="#334155"/>
+                            <path d="M217 62h18" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <a href="{{ fallback_primary_url|default:'/' }}" class="inline-flex items-center justify-center rounded-lg bg-slate-800 text-white py-2.5 px-4 text-sm font-medium hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 transition-colors">
+                        {{ fallback_primary_label|default:"Return to home" }}
+                    </a>
+                    <a href="{{ fallback_secondary_url|default:'mailto:support@example.com' }}" class="inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-700 bg-white py-2.5 px-4 text-sm font-medium hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500/30 transition-colors">
+                        {{ fallback_secondary_label|default:"Contact support" }}
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <p class="text-center text-slate-500 text-xs md:text-sm mt-6">
+            {{ fallback_footer|default:"Status updates will be shared once authentication access is restored." }}
+        </p>
+    </div>
+</body>
+</html>
