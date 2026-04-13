@@ -39,3 +39,13 @@ class PermissionService:
 
     def can_delete_round(self, round_id):
         return self.user_permissions.filter(content_type__model="eventround", object_id=round_id, code_name__icontains="delete_round").exists()
+    
+    # Module CUD Operations
+    def can_create_module(self, module_name, module_id):
+        return self.user_permissions.filter(content_type__model=module_name, object_id=module_id, code_name__icontains="create").exists()
+    
+    def can_update_module(self, module_name, module_id):
+        return self.user_permissions.filter(content_type__model=module_name, object_id=module_id, code_name__icontains="update").exists()
+    
+    def can_delete_module(self, module_name, module_id):
+        return self.user_permissions.filter(content_type__model=module_name, object_id=module_id, code_name__icontains="delete").exists()

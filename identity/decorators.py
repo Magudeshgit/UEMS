@@ -27,18 +27,7 @@ def is_event_creator(func):
             return func(request, uuid, *args, **kwargs)
         else:
             raise PermissionDenied
-    return wrapper
-
-
-def has_module_general_access(module_name):
-    def decorator(func):
-        def wrapper(request, uuid, *args, **kwargs):
-            if request.user.created_events.filter(uuid=uuid).exists() or request.user.accesscontrol_set.filter(event__uuid=uuid, content_type__model=module_name).exists():
-                return func(request, uuid, *args, **kwargs)
-            else:
-                raise PermissionDenied
-        return wrapper
-    return decorator     
+    return wrapper    
 
 def can_update_event(func):
     def wrapper(request, uuid, *args, **kwargs):
@@ -96,3 +85,44 @@ def can_delete_round(func):
         else:
             raise PermissionDenied
     return wrapper
+
+# Module CUD Permissions
+def can_create_module(module_name):
+    def decorator(func):
+        def wrapper(request, uuid, module_id, *args, **kwargs):
+            if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_create_module(module_name, module_id):
+                return func(request, uuid, module_id, *args, **kwargs)
+            else:
+                raise PermissionDenied
+        return wrapper
+    return decorator
+
+def can_read_module(module_name):
+    def decorator(func):
+        def wrapper(request, uuid, *args, **kwargs):
+            if request.user.created_events.filter(uuid=uuid).exists() or request.user.accesscontrol_set.filter(event__uuid=uuid, content_type__model=module_name).exists():
+                return func(request, uuid, *args, **kwargs)
+            else:
+                raise PermissionDenied
+        return wrapper
+    return decorator 
+
+def can_update_module(module_name):
+    def decorator(func):
+        def wrapper(request, uuid, module_id, *args, **kwargs):
+            if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_update_module(module_name, module_id):
+                return func(request, uuid, module_id, *args, **kwargs)
+            else:
+                raise PermissionDenied
+        return wrapper
+    return decorator
+
+def can_delete_module(module_name):
+    def decorator(func):
+        def wrapper(request, uuid, module_id, *args, **kwargs):
+            if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_delete_module(module_name, module_id):
+                return func(request, uuid, module_id, *args, **kwargs)
+            else:
+                raise PermissionDenied
+        return wrapper
+    return decorator

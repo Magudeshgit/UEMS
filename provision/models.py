@@ -115,9 +115,6 @@ class RegistrationConfiguration(models.Model):
     team_configuration = models.ForeignKey("TeamConfiguration", on_delete=models.PROTECT, null=True, blank=True)
 
     only_cohort_registration = models.ManyToManyField("Cohort", blank=True, help_text="If selected, only users belonging to the selected cohorts can register. This overrides department and yos exemptions.")
-    department_exemptions = models.ManyToManyField("identity.Department", blank=True)
-    yos_exemptions = models.ManyToManyField("identity.YearOfStudy", blank=True)
-
     allow_internal_registration = models.BooleanField(default=True)
     allow_external_registration = models.BooleanField(default=False)
     allow_faculty_registration = models.BooleanField(default=False)
@@ -145,6 +142,9 @@ class RegistrationScopeMap(models.Model):
     registration_config = models.ForeignKey(RegistrationConfiguration, on_delete=models.CASCADE, related_name="registration_scopes")
     scope_type = models.CharField(max_length=255, choices=scope_types)
     
+    department = models.ForeignKey("identity.Department", on_delete=models.CASCADE)
+    year_of_study = models.ForeignKey("identity.YearOfStudy", on_delete=models.CASCADE, null=True, blank=True)
+
     def __str__(self):
         return f"{self.registration_config.round.round_name} - {self.scope_type} - {self.department.name} - YOS: {self.year_of_study.name if self.year_of_study else 'N/A'}"
 

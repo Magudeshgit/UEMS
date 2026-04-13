@@ -10,6 +10,7 @@ from identity.accesscontrol import isEventCreator
 from identity.models import AccessControl
 from identity.decorators import *
 from django.db.models import Subquery, OuterRef, Q
+from django.contrib.messages import messages
 
 @is_organizer
 def dashboard(request):
@@ -219,7 +220,7 @@ def manage_access(request, uuid, event_name):
 
 
 @has_event_access
-@has_module_general_access(module_name="registrationconfiguration")
+@can_read_module(module_name="registrationconfiguration")
 def registration_configuration(request, uuid, event_name):
     event = Event.objects.get(uuid=uuid)
     
@@ -232,8 +233,6 @@ def registration_configuration(request, uuid, event_name):
             "team_configuration",
         )
         .prefetch_related(
-            "department_exemptions",
-            "yos_exemptions",
             "only_cohort_registration",
         )
         .order_by("round__track__track_name", "round__round_name")
@@ -244,7 +243,7 @@ def registration_configuration(request, uuid, event_name):
     })
 
 @has_event_access
-@has_module_general_access(module_name="registrationconfiguration")
+@can_update_module(module_name="registrationconfiguration")
 def edit_registration_config(request, uuid, event_name, config_id):
     event  = Event.objects.get(uuid=uuid)
     config = RegistrationConfiguration.objects.select_related(
@@ -390,7 +389,7 @@ def edit_registration_config(request, uuid, event_name, config_id):
     return render(request, "orchestrate/edit_registration_config.html", context)
 
 @has_event_access
-@has_module_general_access(module_name="registrationconfiguration")
+@can_create_module(module_name="registrationconfiguration")
 def create_registration_config(request, uuid, event_name):
     event  = Event.objects.get(uuid=uuid)
     existing_rounds = RegistrationConfiguration.objects.filter(round__track__event=event).values("round__id")
@@ -483,3 +482,13 @@ def create_registration_config(request, uuid, event_name):
     }
     return render(request, "orchestrate/create_registration_config.html", context)
 
+@can_delete_module(module_name="registrationconfiguration")
+def delete_registration_config(request, uuid, event_name, config_id):
+    event = Event.objects.get(uuid=uuid)
+    config = RegistrationConfiguration.objects.get(id=config_id)
+    config.delete()
+
+    return redirect(reverse(
+        "registration_configuration",
+        kwargs={"uuid": event.uuid, "event_name": event.event_name},
+    ))
