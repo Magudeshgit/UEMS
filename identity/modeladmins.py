@@ -5,4 +5,4 @@ class BaseConfigurationAdmin(admin.ModelAdmin):
     ordering = ['-timestamp', '-active']
 
 class AccessControlAdmin(admin.ModelAdmin):
-    list_display = ['user', 'content_type__model', 'code_name', 'granted_by']
+    list_display = ['user', 'event', 'content_type__model', 'code_name', 'granted_by']

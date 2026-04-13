@@ -1,0 +1,570 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+{% load permission_filters %}
+
+{% block dashboard_title %}
+Event Dashboard
+{% endblock %}
+
+{% block body %}
+<div class="space-y-8 max-w-7xl mx-auto">
+    <div>
+        <h2 class="text-base font-semibold text-slate-500 uppercase tracking-wider mb-4">Overview</h2>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
+
+            <!-- Stat: Event Status -->
+            <div
+                class="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-2 text-slate-500">
+                    <div class="p-1.5 rounded-lg bg-green-50 text-green-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <span class="text-xs font-medium uppercase tracking-wider">Status</span>
+                </div>
+                <p class="text-xl font-bold text-slate-900">{{ event.active_state|default:"–" }}</p>
+            </div>
+
+            <!-- Stat: Registrations -->
+            <div
+                class="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-2 text-slate-500">
+                    <div class="p-1.5 rounded-lg bg-purple-50 text-purple-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                    <span class="text-xs font-medium uppercase tracking-wider">Registrations</span>
+                </div>
+                <p class="text-2xl font-bold text-slate-900">{{ registrations_count|default:"–" }}</p>
+                <div class="w-full bg-slate-100 rounded-full h-1 mt-0.5">
+                    <div class="bg-purple-500 h-1 rounded-full" style="width: 10%"></div>
+                </div>
+                <p class="text-xs text-slate-400">{{ registrations_count|default:"0" }} / {{
+                    registration_capacity|default:"∞" }}</p>
+            </div>
+
+            <!-- Stat: Current Round -->
+            <div
+                class="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-2 text-slate-500">
+                    <div class="p-1.5 rounded-lg bg-orange-50 text-orange-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <span class="text-xs font-medium uppercase tracking-wider">Current Round</span>
+                </div>
+                <p class="text-2xl font-bold text-slate-900">{{ current_round|default:"–" }}</p>
+                <p class="text-xs text-slate-400">{{ round_status|default:"Not started" }}</p>
+            </div>
+
+            <!-- Stat: Active Tracks -->
+            <div
+                class="flex flex-col gap-1.5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-2 text-slate-500">
+                    <div class="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                        </svg>
+                    </div>
+                    <span class="text-xs font-medium uppercase tracking-wider">Active Tracks</span>
+                </div>
+                <p class="text-2xl font-bold text-slate-900">{{ tracks_count|default:"–" }}</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Event Delete Action — Creator only -->
+    {% if request|can_delete_event:event.id %}
+    <div class="flex justify-end">
+        <button type="button"
+            id="delete-event-btn"
+            data-delete-url="{% url 'delete_event' uuid=event.uuid event_name=event.event_name %}"
+            data-event-name="{{ event.event_name }}"
+            class="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 hover:border-red-400 transition-colors">
+            <img src="{% static 'images/trash.svg' %}" class="w-4 h-4 opacity-70">
+            Delete Event
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- ───────────────────────────────────────────── -->
+    <!-- 3. TRACKS                                     -->
+    <!-- ───────────────────────────────────────────── -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap gap-y-4 items-center justify-between px-6 py-4 border-b border-slate-100">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Event Tracks</h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    {% if event.tracks.all %}
+                        All tracks configured for this event
+                    {% else %}
+                        No tracks available for this event yet. Please add a track to see it listed here.
+                    {% endif %}
+                </p>
+            </div>
+            {% if request|can_create_track:event.id or request|is_event_creator:event.id %}
+            <a href="{% url 'create_track' uuid=event.uuid %}"
+                class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors border border-blue-200 hover:border-blue-400 rounded-lg px-3 py-1.5">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+                Add Track
+            </a>
+            {% endif %}
+        </div>
+        {% if event.tracks.all %}
+        <div class="divide-y divide-slate-100">
+            {% for track in event.tracks.all %}
+            <div class="flex items-center gap-5 px-6 py-5 hover:bg-slate-50 transition-colors group">
+                <div
+                    class="flex-shrink-0 w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                    </svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-0.5">
+                        <span class="font-semibold text-slate-900 text-sm">{{ track.track_name }}</span>
+                        {% if track.default_track %}
+                        <span
+                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">Default</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        {{ track.track_description|default:"No description provided."|truncatechars:120 }}
+                    </p>
+                    {% if request|can_create_round:track.id or request|is_event_creator:event.id  %}
+                    <a href="{% url 'create_round' uuid=event.uuid track_id=track.id %}"
+                        class=" mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors border border-blue-200 hover:border-blue-400 rounded-lg px-3 py-1.5">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        Add Round
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="flex-shrink-0 text-center hidden sm:block">
+                    <p class="text-lg font-bold text-slate-800">{{ track.rounds.count }}</p>
+                    <p class="text-xs text-slate-400">Round{{ track.rounds.count|pluralize }}</p>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                {% if request|can_update_track:track.id or request|is_event_creator:event.id %}
+                <div class="flex-shrink-0">
+                    <a href="{% url 'edit_track' uuid=event.uuid track_id=track.id %}"
+                        class="text-xs font-semibold text-slate-600 hover:text-blue-600 border border-slate-200 hover:border-blue-300 bg-white rounded-lg px-3 py-1.5 transition-colors">
+                        Modify
+                    </a>
+                </div>
+                {% endif %}
+                {% if request|can_delete_track:track.id or request|is_event_creator:event.id %}
+                <div class="">
+                    {# Build round-names list as a data attribute for the modal #}
+                    <button type="button"
+                        class="delete-track-btn text-xs flex gap-2 font-semibold text-slate-600 hover:text-red-600 border border-slate-200 hover:border-red-300 bg-white rounded-lg px-3 py-1.5 transition-colors"
+                        data-delete-url="{% url 'delete_track' uuid=event.uuid track_id=track.id %}"
+                        data-track-name="{{ track.track_name }}"
+                        data-is-default="{% if track.default_track %}true{% else %}false{% endif %}"
+                        data-rounds="{% for r in track.rounds.all %}{{ r.round_name }}{% if not forloop.last %}|||{% endif %}{% endfor %}">
+                        <img src="{% static 'images/trash.svg' %}" class="w-4 h-4 opacity-65">
+                        Delete
+                    </button>
+                </div>
+                {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ───────────────────────────────────────────── -->
+    <!-- 4. ROUNDS                                     -->
+    <!-- ───────────────────────────────────────────── -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap gap-y-4 items-center justify-between px-6 py-4 border-b border-slate-100">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">Event Rounds</h2>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    {% if not event.tracks.all %}
+                        No Rounds found, Add Tracks followed by rounds to view them listed here
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        {% if event.tracks.all %}
+        <div class="divide-y divide-slate-100">
+            {% for track in event.tracks.all %}
+            {% for round in track.rounds.all %}
+            <div class="flex items-center gap-5 px-6 py-5 hover:bg-slate-50 transition-colors group">
+
+                <!-- Icon -->
+                <div
+                    class="flex-shrink-0 w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+
+                <!-- Name + track breadcrumb -->
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center gap-2 mb-0.5">
+                        <span class="font-semibold text-slate-900 text-sm">{{ round.round_name }}</span>
+                        {% if round.default_round %}
+                        <span
+                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">Default</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed flex items-center gap-1">
+                        <svg class="h-3 w-3 flex-shrink-0 text-slate-400" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                        </svg>
+                        {{ track.track_name }}
+                    </p>
+                </div>
+
+                <!-- Type / Mode + Date (grouped) -->
+                <div class="flex-shrink-0 text-right hidden sm:block">
+                    <div class="flex items-center gap-1.5 justify-end mb-1.5">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold
+                            {% if round.round_generic == 'PROGRESSIVE' %}bg-indigo-50 text-indigo-700
+                            {% else %}bg-amber-50 text-amber-700{% endif %}">
+                            {{ round.get_round_generic_display }}
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold
+                            {% if round.round_mode == 'ONLINE' %}bg-teal-50 text-teal-700
+                            {% else %}bg-slate-100 text-slate-600{% endif %}">
+                            {{ round.get_round_mode_display }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        {{ round.round_start|date:"M d" }} - {{ round.round_end|date:"M d, Y" }}
+                    </p>
+                </div>
+
+                <!-- CTA -->
+                <div class="flex gap-2 flex-wrap items-center">
+                {% if request|can_update_round:round.id or request|is_event_creator:event.id %}
+                <div class="">
+                    <a href="{% url 'edit_round' uuid=event.uuid round_id=round.id  %}"
+                        class="text-xs flex font-semibold text-slate-600 hover:text-blue-600 border border-slate-200 hover:border-blue-300 bg-white rounded-lg px-3 py-1.5 transition-colors">
+                        <svg class="mr-2 -ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        Modify
+                    </a>
+                </div>
+                {% endif %}
+                {% if request|can_delete_round:round.id or request|is_event_creator:event.id %}
+                <div class="">
+                    <button type="button"
+                        class="delete-round-btn text-xs flex gap-2 font-semibold text-slate-600 hover:text-red-600 border border-slate-200 hover:border-red-300 bg-white rounded-lg px-3 py-1.5 transition-colors"
+                        data-delete-url="{% url 'delete_round' uuid=event.uuid round_id=round.id %}"
+                        data-round-name="{{ round.round_name }}"
+                        data-track-name="{{ track.track_name }}"
+                        data-is-default="{% if round.default_round %}true{% else %}false{% endif %}">
+                        <img src="{% static 'images/trash.svg' %}" class="w-4 h-4 opacity-65">
+                        Delete
+                    </button>
+                </div>
+                {% endif %}
+                </div>
+
+            </div>
+            {% endfor %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- CONFIRMATION MODALS                                      -->
+<!-- ═══════════════════════════════════════════════════════ -->
+
+<!-- ── Round Delete Confirmation ── -->
+<div id="modal-round" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-round-title">
+    <!-- Backdrop -->
+    <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-modal-close="modal-round"></div>
+    <!-- Panel -->
+    <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+        <!-- Red top stripe -->
+        <div class="h-1 bg-red-500 w-full"></div>
+        <div class="p-6">
+            <!-- Icon + Title -->
+            <div class="flex items-start gap-4 mb-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="modal-round-title" class="text-base font-bold text-slate-900">Delete Round</h3>
+                    <p class="text-sm text-slate-500 mt-0.5">This action is permanent and cannot be undone.</p>
+                </div>
+            </div>
+            <!-- Normal delete body -->
+            <div id="modal-round-body-normal">
+                <p class="text-sm text-slate-700 mb-2">
+                    You are about to delete the round <strong id="modal-round-name" class="text-slate-900"></strong>
+                    from track <strong id="modal-round-track" class="text-slate-900"></strong>.
+                    All associated data will be permanently removed.
+                </p>
+                <div class="flex gap-3 justify-end mt-6">
+                    <button type="button" data-modal-close="modal-round"
+                        class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
+                        Cancel
+                    </button>
+                    <a id="modal-round-confirm" href="#"
+                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
+                        Yes, Delete Round
+                    </a>
+                </div>
+            </div>
+            <!-- Blocked: default entity state -->
+            <div id="modal-round-body-blocked" class="hidden">
+                <div class="flex gap-3 items-start bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mb-4">
+                    <svg class="flex-shrink-0 w-4 h-4 text-blue-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m0-6v2m0 0h.01M12 3a9 9 0 100 18A9 9 0 0012 3z"/>
+                    </svg>
+                    <p class="text-sm text-blue-800 leading-relaxed">
+                        <strong id="modal-round-blocked-name" class="text-blue-900"></strong> is the <strong>default round</strong> and cannot be deleted.
+                        
+                    </p>
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" data-modal-close="modal-round"
+                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition-colors">
+                        OK, Got It
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Track Delete Confirmation ── -->
+<div id="modal-track" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-track-title">
+    <!-- Backdrop -->
+    <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-modal-close="modal-track"></div>
+    <!-- Panel -->
+    <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div class="h-1 bg-red-500 w-full"></div>
+        <div class="p-6">
+            <div class="flex items-start gap-4 mb-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="modal-track-title" class="text-base font-bold text-slate-900">Delete Track</h3>
+                    <p class="text-sm text-slate-500 mt-0.5">This action is permanent and cannot be undone.</p>
+                </div>
+            </div>
+            <!-- Normal delete body -->
+            <div id="modal-track-body-normal">
+                <p class="text-sm text-slate-700 mb-3">
+                    You are about to delete the track <strong id="modal-track-name" class="text-slate-900"></strong>.
+                    The following rounds will <span class="font-semibold text-red-600">also be permanently deleted</span>:
+                </p>
+                <!-- Cascading rounds list -->
+                <div id="modal-track-rounds-wrap" class="mb-1">
+                    <ul id="modal-track-rounds" class="space-y-1 bg-red-50 border border-red-100 rounded-lg px-4 py-3 text-sm text-slate-700 list-disc list-inside"></ul>
+                    <p id="modal-track-no-rounds" class="hidden text-sm text-slate-500 italic">No rounds are associated with this track.</p>
+                </div>
+                <div class="flex gap-3 justify-end mt-6">
+                    <button type="button" data-modal-close="modal-track"
+                        class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
+                        Cancel
+                    </button>
+                    <a id="modal-track-confirm" href="#"
+                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
+                        Yes, Delete Track
+                    </a>
+                </div>
+            </div>
+            <!-- Blocked: default entity state -->
+            <div id="modal-track-body-blocked" class="hidden">
+                <div class="flex gap-3 items-start bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mb-4">
+                    <svg class="flex-shrink-0 w-4 h-4 text-blue-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m0-6v2m0 0h.01M12 3a9 9 0 100 18A9 9 0 0012 3z"/>
+                    </svg>
+                    <p class="text-sm text-blue-800 leading-relaxed">
+                        <strong id="modal-track-blocked-name" class="text-blue-900"></strong> is the <strong>default track</strong> and cannot be deleted.
+                    </p>
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" data-modal-close="modal-track"
+                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition-colors">
+                        OK, Got It
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Event Delete Confirmation ── -->
+<div id="modal-event" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-event-title">
+    <!-- Backdrop -->
+    <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-sm" data-modal-close="modal-event"></div>
+    <!-- Panel -->
+    <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div class="h-1 bg-red-600 w-full"></div>
+        <div class="p-6">
+            <div class="flex items-start gap-4 mb-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="modal-event-title" class="text-base font-bold text-slate-900">Delete Event</h3>
+                    <p class="text-sm text-slate-500 mt-0.5">This action is permanent and cannot be undone.</p>
+                </div>
+            </div>
+            <p class="text-sm text-slate-700 mb-3">
+                You are about to permanently delete the event <strong id="modal-event-name" class="text-slate-900"></strong>.
+            </p>
+            <!-- Warning callout -->
+            <div class="flex gap-3 items-start bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mb-2">
+                <svg class="flex-shrink-0 w-4 h-4 text-amber-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                </svg>
+                <p class="text-xs text-amber-800 leading-relaxed">
+                    <strong>Cascading deletion:</strong> All tracks, rounds, registrations, access control records, and associated data will be permanently removed.
+                </p>
+            </div>
+            <div class="flex gap-3 justify-end mt-6">
+                <button type="button" data-modal-close="modal-event"
+                    class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
+                    Cancel
+                </button>
+                <a id="modal-event-confirm" href="#"
+                    class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
+                    Yes, Delete Event
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    /* ── Generic modal helpers ── */
+    function openModal(id) {
+        var m = document.getElementById(id);
+        if (m) { m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+    }
+    function closeModal(id) {
+        var m = document.getElementById(id);
+        if (m) { m.classList.add('hidden'); document.body.style.overflow = ''; }
+    }
+
+    /* Close via backdrop or cancel button */
+    document.querySelectorAll('[data-modal-close]').forEach(function (el) {
+        el.addEventListener('click', function () { closeModal(el.getAttribute('data-modal-close')); });
+    });
+
+    /* Escape key closes any open modal */
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            ['modal-round', 'modal-track', 'modal-event'].forEach(closeModal);
+        }
+    });
+
+    /* ── Round delete buttons ── */
+    document.querySelectorAll('.delete-round-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var isDefault = btn.dataset.isDefault === 'true';
+            var normalBody  = document.getElementById('modal-round-body-normal');
+            var blockedBody = document.getElementById('modal-round-body-blocked');
+
+            if (isDefault) {
+                /* Blocked state: show info, hide destructive actions */
+                document.getElementById('modal-round-blocked-name').textContent = btn.dataset.roundName;
+                normalBody.classList.add('hidden');
+                blockedBody.classList.remove('hidden');
+            } else {
+                /* Normal state */
+                document.getElementById('modal-round-name').textContent  = btn.dataset.roundName;
+                document.getElementById('modal-round-track').textContent = btn.dataset.trackName;
+                document.getElementById('modal-round-confirm').href      = btn.dataset.deleteUrl;
+                normalBody.classList.remove('hidden');
+                blockedBody.classList.add('hidden');
+            }
+            openModal('modal-round');
+        });
+    });
+
+    /* ── Track delete buttons ── */
+    document.querySelectorAll('.delete-track-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var isDefault = btn.dataset.isDefault === 'true';
+            var normalBody  = document.getElementById('modal-track-body-normal');
+            var blockedBody = document.getElementById('modal-track-body-blocked');
+
+            if (isDefault) {
+                /* Blocked state */
+                document.getElementById('modal-track-blocked-name').textContent = btn.dataset.trackName;
+                normalBody.classList.add('hidden');
+                blockedBody.classList.remove('hidden');
+            } else {
+                /* Normal state: populate name, confirm URL, and cascading rounds */
+                document.getElementById('modal-track-name').textContent  = btn.dataset.trackName;
+                document.getElementById('modal-track-confirm').href      = btn.dataset.deleteUrl;
+
+                var rawRounds  = (btn.dataset.rounds || '').trim();
+                var roundNames = rawRounds ? rawRounds.split('|||') : [];
+                var listEl     = document.getElementById('modal-track-rounds');
+                var noRoundsEl = document.getElementById('modal-track-no-rounds');
+                listEl.innerHTML = '';
+
+                if (roundNames.length > 0) {
+                    roundNames.forEach(function (name) {
+                        var li = document.createElement('li');
+                        li.textContent = name.trim();
+                        listEl.appendChild(li);
+                    });
+                    listEl.classList.remove('hidden');
+                    noRoundsEl.classList.add('hidden');
+                } else {
+                    listEl.classList.add('hidden');
+                    noRoundsEl.classList.remove('hidden');
+                }
+
+                normalBody.classList.remove('hidden');
+                blockedBody.classList.add('hidden');
+            }
+            openModal('modal-track');
+        });
+    });
+
+    /* ── Event delete button ── */
+    var eventDeleteBtn = document.getElementById('delete-event-btn');
+    if (eventDeleteBtn) {
+        eventDeleteBtn.addEventListener('click', function () {
+            document.getElementById('modal-event-name').textContent = eventDeleteBtn.dataset.eventName;
+            document.getElementById('modal-event-confirm').href     = eventDeleteBtn.dataset.deleteUrl;
+            openModal('modal-event');
+        });
+    }
+})();
+</script>
+{% endblock %}

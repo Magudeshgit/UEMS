@@ -1,0 +1,380 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+{% block btr_url %}{% url 'event_dashboard' uuid=event.uuid event_name=event.event_name %}{% endblock %}
+{% block btr_txt %}Back to Event Dashboard{% endblock %}
+{% block dashboard_title %}Registration Configuration{% endblock %}
+
+{% block body %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- ── Page Header ── -->
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">Registration Configuration</h1>
+            <p class="mt-1 text-sm text-slate-500">
+                Define who can register, when, and under what conditions for each round of
+                <strong class="text-slate-700">{{ event.event_name }}</strong>.
+            </p>
+        </div>
+        <a href="{% url 'create_registration_config' uuid=event.uuid event_name=event.event_name %}"
+            class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 transition-colors focus:outline-none focus:ring-4 focus:ring-blue-100 flex-shrink-0">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Registration Config
+        </a>
+    </div>
+
+    {% if reg_configs %}
+
+    <!-- ── Config Cards Grid ── -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {% for config in reg_configs %}
+        <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+
+            <!-- Card Header: Round identity -->
+            <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex-shrink-0 w-9 h-9 rounded-full bg-orange-50 flex items-center justify-center text-orange-500">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="font-semibold text-slate-900 text-sm leading-tight truncate">{{ config.round.round_name }}</p>
+                        <span class="inline-flex items-center gap-1 mt-0.5 text-[11px] text-slate-500 font-medium">
+                            <svg class="h-2.5 w-2.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                            </svg>
+                            {{ config.round.track.track_name }}
+                        </span>
+                    </div>
+                </div>
+                <!-- Action buttons -->
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <a href="{% url 'edit_registration_config' uuid=event.uuid event_name=event.event_name config_id=config.id %}" title="Edit"
+                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-colors">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        Edit
+                    </a>
+                    {% if not config.round.default_round %}
+                    <button type="button"
+                        class="delete-config-btn inline-flex items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+                        data-round-name="{{ config.round.round_name }}"
+                        title="Delete">
+                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70">
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Card Body: sectioned info -->
+            <div class="flex-1 divide-y divide-slate-100">
+
+                <!-- ── Section: Registration Window ── -->
+                <div class="px-5 py-4">
+                    <div class="flex justify-between items-center mb-3">
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Registration Window</p>
+                    {% if config.active_state == "Ongoing" %}
+                    <span
+                        class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 flex-shrink-0">
+                        Ongoing
+                    </span>
+                    {% elif config.active_state == "Upcoming" %}
+                    <span
+                        class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800 flex-shrink-0">
+                        Upcoming
+                    </span>
+                    {% elif config.active_state == "Completed" %}
+                    <span
+                        class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 flex-shrink-0">
+                        Completed
+                    </span>
+                    {% endif %}
+                    </div>
+                    <div class="flex items-stretch gap-3">
+                        <!-- Open -->
+                        <div class="flex-1 rounded-lg bg-green-50 border border-green-100 px-3 py-2.5">
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-green-600 mb-0.5">Opens</p>
+                            <p class="text-sm font-semibold text-slate-800">{{ config.registration_start|date:"M d, Y" }}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ config.registration_start|date:"g:i A" }}</p>
+                        </div>
+                        <!-- Arrow -->
+                        <div class="flex items-center text-slate-300">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                            </svg>
+                        </div>
+                        <!-- Close -->
+                        <div class="flex-1 rounded-lg bg-red-50 border border-red-100 px-3 py-2.5">
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-red-500 mb-0.5">Closes</p>
+                            <p class="text-sm font-semibold text-slate-800">{{ config.registration_end|date:"M d, Y" }}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ config.registration_end|date:"g:i A" }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Section: Allowed Profiles ── -->
+                <div class="px-5 py-4">
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Allowed User Profiles</p>
+                    <div class="flex flex-wrap gap-2">
+                        {% if config.allow_internal_registration %}
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                            MCET Student
+                        </span>
+                        {% endif %}
+                        {% if config.allow_external_registration %}
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-3 py-1 text-xs font-semibold text-indigo-700">
+                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            External Student
+                        </span>
+                        {% endif %}
+                        {% if config.allow_faculty_registration %}
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600">
+                            <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0112 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+                            </svg>
+                            Faculty / Jury
+                        </span>
+                        {% endif %}
+                        {% if not config.allow_internal_registration and not config.allow_external_registration and not config.allow_faculty_registration %}
+                        <span class="text-xs text-red-400 italic font-medium">No profiles allowed — check configuration</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ── Section: Scope Restrictions ── -->
+                <div class="px-5 py-4">
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Scope Restrictions</p>
+                    {% with cohorts=config.only_cohort_registration.all depts=config.department_exemptions.all yos=config.yos_exemptions.all %}
+                    {% if cohorts %}
+                    <!-- Cohort override (highest specificity) -->
+                    <div class="mb-2.5">
+                        <p class="text-[10px] font-semibold text-violet-500 uppercase tracking-wide mb-1.5">Cohort Restricted</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            {% for cohort in cohorts %}
+                            <span class="inline-flex items-center rounded-full bg-violet-50 border border-violet-200 px-2.5 py-0.5 text-[11px] font-medium text-violet-700">
+                                {{ cohort.cohort_name }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                        {% if depts %}
+                        <div class="mb-2.5">
+                            <p class="text-[10px] font-semibold text-blue-500 uppercase tracking-wide mb-1.5">Department Exemptions</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                {% for dept in depts %}
+                                <span class="inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
+                                    {{ dept.name }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if yos %}
+                        <div>
+                            <p class="text-[10px] font-semibold text-amber-600 uppercase tracking-wide mb-1.5">Year of Study Exemptions</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                {% for y in yos %}
+                                <span class="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-medium text-amber-700">
+                                    {{ y.name }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if not depts and not yos %}
+                        <p class="text-xs text-slate-400 italic">No scope restrictions — open to all eligible profiles.</p>
+                        {% endif %}
+                    {% endif %}
+                    {% endwith %}
+                </div>
+
+                <!-- ── Section: Capacity & Team ── -->
+                <div class="px-5 py-4">
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Capacity & Team</p>
+                    <div class="flex flex-wrap gap-4">
+                        <!-- Participant cap -->
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
+                                <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-400 uppercase tracking-wide font-semibold">Max Registrations</p>
+                                {% if config.max_participants %}
+                                <p class="text-sm font-bold text-slate-800">{{ config.max_participants }}</p>
+                                {% else %}
+                                <p class="text-sm font-semibold text-slate-400 italic">Unlimited</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <!-- Team config -->
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-teal-50 flex items-center justify-center flex-shrink-0">
+                                <svg class="h-4 w-4 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-400 uppercase tracking-wide font-semibold">Team Config</p>
+                                {% if config.team_configuration %}
+                                <p class="text-sm font-semibold text-slate-800 truncate max-w-[140px]">{{ config.team_configuration.team_configuration_name }}</p>
+                                <p class="text-xs text-teal-600 font-medium">{{ config.team_configuration.min_team_size }}–{{ config.team_configuration.max_team_size }} members</p>
+                                {% else %}
+                                <p class="text-sm font-semibold text-slate-400 italic">Individual</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /card body -->
+        </div>
+        {% endfor %}
+    </div><!-- /grid -->
+
+    {% else %}
+    <!-- ── Empty State ── -->
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+            <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center">
+                <svg class="h-7 w-7 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                </svg>
+            </div>
+            <div>
+                <p class="text-sm font-semibold text-slate-700">No registration configurations yet</p>
+                <p class="mt-1 text-xs text-slate-400 max-w-xs">
+                    Add a registration configuration to define who can register, when, and under what rules for each round.
+                </p>
+            </div>
+            <a href="#"
+                class="mt-2 inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 transition-colors">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add First Configuration
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Round Coverage Summary ── -->
+    {% if event.tracks.all %}
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div class="flex items-center gap-2 border-b border-slate-100 px-6 py-3 bg-slate-50">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700">Round Coverage</span>
+            <div class="flex-1 h-px bg-slate-100"></div>
+            <span class="text-xs text-slate-400">Rounds without a configuration need attention</span>
+        </div>
+        <div class="divide-y divide-slate-100">
+            {% for track in event.tracks.all %}
+            {% for round in track.rounds.all %}
+            {% with has_config=round.registrationconfiguration %}
+            <div class="flex items-center gap-4 px-6 py-3">
+                <div class="flex-shrink-0 w-2 h-2 rounded-full {% if has_config %}bg-emerald-500{% else %}bg-amber-400{% endif %}"></div>
+                <div class="flex-1 min-w-0 flex items-center gap-2">
+                    <span class="text-sm font-medium text-slate-800 truncate">{{ round.round_name }}</span>
+                    <span class="text-[11px] text-slate-400 truncate">/ {{ track.track_name }}</span>
+                </div>
+                {% if has_config %}
+                <span class="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Configured
+                </span>
+                {% else %}
+                <span class="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                    <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                    Not Configured
+                </span>
+                <a href="#" class="flex-shrink-0 text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors">+ Add Config</a>
+                {% endif %}
+            </div>
+            {% endwith %}
+            {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div><!-- /outer container -->
+
+<!-- ── Delete Confirmation Modal ── -->
+<div id="modal-delete-config" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4"
+    role="dialog" aria-modal="true" aria-labelledby="modal-delete-config-title">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" id="modal-delete-config-backdrop"></div>
+    <div class="relative w-full max-w-sm bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div class="h-1 bg-red-500 w-full"></div>
+        <div class="p-6">
+            <div class="flex items-start gap-4 mb-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="modal-delete-config-title" class="text-base font-bold text-slate-900">Delete Configuration</h3>
+                    <p class="text-sm text-slate-500 mt-0.5">This action cannot be undone.</p>
+                </div>
+            </div>
+            <p class="text-sm text-slate-700">
+                You are about to delete the registration configuration for
+                <strong id="modal-delete-config-round" class="text-slate-900"></strong>.
+                All associated settings will be permanently removed.
+            </p>
+            <div class="flex gap-3 justify-end mt-6">
+                <button type="button" id="modal-delete-config-cancel"
+                    class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
+                    Cancel
+                </button>
+                <a id="modal-delete-config-confirm" href="#"
+                    class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
+                    Yes, Delete
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var modal     = document.getElementById('modal-delete-config');
+    var backdrop  = document.getElementById('modal-delete-config-backdrop');
+    var cancelBtn = document.getElementById('modal-delete-config-cancel');
+    var roundLabel = document.getElementById('modal-delete-config-round');
+
+    function openModal()  { modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+    function closeModal() { modal.classList.add('hidden');    document.body.style.overflow = ''; }
+
+    backdrop.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+    document.querySelectorAll('.delete-config-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            roundLabel.textContent = btn.dataset.roundName;
+            openModal();
+        });
+    });
+})();
+</script>
+{% endblock %}

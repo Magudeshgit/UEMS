@@ -1,0 +1,253 @@
+{% extends "orchestrate/dashboard_base.html" %}
+{% load static %}
+{% block title %}Edit Round{% endblock %}
+{% block dashboard_title %}Edit Round{% endblock %}
+
+{% block body %}
+<div class="mx-auto p-4 sm:p-6 lg:p-8">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div class="mb-4">
+            <a href="{% url 'event_dashboard' uuid=event.uuid event_name=event.event_name %}"
+                class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                </svg>
+                Back to Event Dashboard
+            </a>
+        </div>
+        <!-- Page Header -->
+        <div class="mb-6 border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">Edit Round</h1>
+            <p class="mt-1 text-sm text-slate-500">Configure a competition round within a track.</p>
+        </div>
+
+        <form id="create-round-form" class="space-y-4 primary-form" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <!-- Track -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="track" class="text-sm font-medium text-slate-700">
+                    Track
+                    <span class="ml-1 text-red-500">*</span>
+                </label>
+                <div>
+                    <input id="round_name" name="round_name" value="{{round.track.track_name}}" disabled type="text" required placeholder="e.g. Preliminary Round"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                    <p class="mt-1 text-xs text-slate-500">Track cannot be changed</p>
+                </div>
+            </div>
+
+            <!-- Round Name -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="round_name" class="text-sm font-medium text-slate-700">
+                    Round Name
+                    <span class="ml-1 text-red-500">*</span>
+                </label>
+                <input id="round_name" name="round_name" value="{{round.round_name}}" type="text" required placeholder="e.g. Preliminary Round"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+            </div>
+
+            <!-- Round Description -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="round_description" class="text-sm font-medium text-slate-700">
+                    Round Description
+                    <span class="ml-1 text-xs font-normal text-slate-400">(optional)</span>
+                </label>
+                <div>
+                    <textarea id="round_description" name="round_description" rows="3"
+                        placeholder="Describe what participants should expect in this round…"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                    {{round.round_description.strip}}
+                    </textarea>
+                </div>
+            </div>
+
+            <!-- Round Start & End Date/Time -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label class="text-sm font-medium text-slate-700">Round Schedule</label>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div>
+                        <label for="round_start"  class="text-xs font-medium text-slate-600 mb-1 block">Start Date &amp;
+                            Time</label>
+                        <input id="round_start" value="{{ round.round_start|date:'Y-m-d\TH:i' }}" name="round_start" type="datetime-local" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                    </div>
+                    <div>
+                        <label for="round_end" class="text-xs font-medium text-slate-600 mb-1 block">End Date &amp;
+                            Time</label>
+                        <input id="round_end" value="{{ round.round_end|date:'Y-m-d\TH:i' }}" name="round_end" type="datetime-local" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Round Venue -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="round_venue" class="text-sm font-medium text-slate-700">
+                    Round Venue
+                    <span class="ml-1 text-xs font-normal text-slate-400">(optional for online)</span>
+                </label>
+                <input id="round_venue" name="round_venue" value="{{round.round_venue}}" type="text"
+                    placeholder="e.g. Main Auditorium, Room 204, or Google Meet"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+            </div>
+
+            <!-- Round Generic -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <span class="text-sm font-medium text-slate-700">Round Generic</span>
+                <fieldset class="space-y-3">
+                    <p class="text-xs text-slate-500">Round type determines how participants advance. Progressive rounds
+                        carry forward only qualifying participants; Public rounds allow open participation across the
+                        board.</p>
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        <label for="round_generic_progressive"
+                            class="flex cursor-pointer flex-col gap-1 rounded-lg border border-slate-300 px-3 py-2">
+                            <span class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                                <input id="round_generic_progressive" name="round_generic" type="radio"
+                                    value="PROGRESSIVE" {% if round.round_generic == "PROGRESSIVE" %}checked{% endif %}
+                                    class="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500" />
+                                Progressive
+                            </span>
+                            <span class="text-xs/5 text-slate-600">Only participants who <b>qualify from a prior
+                                    stage</b> are eligible. This round filters and narrows down participants based on
+                                performance. Example: Semi-finals, Finals.</span>
+                        </label>
+                        <label for="round_generic_public"
+                            class="flex cursor-pointer flex-col gap-1 rounded-lg border border-slate-300 px-3 py-2">
+                            <span class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                                <input id="round_generic_public" name="round_generic" type="radio" value="PUBLIC"
+                                    {% if round.round_generic == "PUBLIC" %}checked{% endif %}
+                                    class="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500" />
+                                Public Round
+                            </span>
+                            <span class="text-xs/5 text-slate-600">Open to <b>all registered participants</b> without
+                                prerequisite qualification. Typically used as an entry-level or initial screening stage.
+                                Example: Preliminary, Registration Round.</span>
+                        </label>
+                    </div>
+                </fieldset>
+            </div>
+
+            <!-- Round Mode -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="round_mode" class="text-sm font-medium text-slate-700">
+                    Round Mode
+                    <span class="ml-1 text-red-500">*</span>
+                </label>
+                <div>
+                    <select id="round_mode" name="round_mode" required
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                        <option value="ONLINE"  {% if round.round_mode == "ONLINE"  %}selected{% endif %}>Online</option>
+                        <option value="OFFLINE" {% if round.round_mode == "OFFLINE" %}selected{% endif %}>Offline</option>
+                    </select>
+                    <p class="mt-1 text-xs text-slate-500">Indicates whether this round is conducted virtually or
+                        in-person.</p>
+                </div>
+            </div>
+
+            <!-- Previous Round -->
+
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="previous_round" class="text-sm font-medium text-slate-700">
+                    Previous Round
+                    <span class="ml-1 text-xs font-normal text-slate-400">(optional)</span>
+                </label>
+                <div>
+                    <select id="previous_round" name="previous_round_id"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                        <option value="0" {% if not round.previous_round %}selected{% endif %}>None (first round / open entry)</option>
+                        {% for track in event.tracks.all %}
+                        {% for r in track.rounds.all %}
+                        {% if r.id != round.id %}
+                        <option value="{{ r.id }}" {% if round.previous_round.id == r.id %}selected{% endif %}>
+                            {{ r.round_name }} &mdash; {{ track.track_name }}
+                        </option>
+                        {% endif %}
+                        {% endfor %}
+                        {% endfor %}
+                    </select>
+                    <p class="mt-1 text-xs text-slate-500">The round which the participant progressed from <b>before</b> this round</p>
+                </div>
+            </div>
+
+            <!-- Compulsory Participation -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <span class="text-sm font-medium text-slate-700">Compulsory Participation</span>
+                <label for="compulsory_participation"
+                    class="inline-flex w-fit cursor-pointer items-center gap-3 rounded-lg border border-slate-300 px-3 py-2">
+                    <input id="compulsory_participation" name="compulsory_participation" type="checkbox" {% if round.compulsory_participation %}checked{% endif %} class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                    <span class="text-sm text-slate-700">Attendance in this round is mandatory for all eligible
+                        participants</span>
+                </label>
+            </div>
+
+            <!-- Round Poster -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="round_poster" class="text-sm font-medium text-slate-700">
+                    Round Poster
+                    <span class="ml-1 text-xs font-normal text-slate-400">(optional)</span>
+                </label>
+                <div>
+                    <input id="round_poster" data-purpose="round_poster" name="round_poster" type="file" accept="image/*"
+                        class="file-inp block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:border-0 file:bg-slate-100 file:px-6 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200" />
+                    {% if round.poster %}
+                    <p class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-slate-500">
+                        <svg class="h-3.5 w-3.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        Current poster: <span class="font-medium text-slate-700">{{ round.poster.original_name }}</span>
+                        &mdash; uploading a new file will replace it.
+                    </p>
+                    {% else %}
+                    <p class="mt-1 text-xs text-slate-500">Upload a poster image for this round. Recommended ratio: 9:16.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <div class="pt-4">
+                <button type="submit"
+                    class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-slate-800 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    Save Changes
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="{% static 'js/fileHandler.js' %}"></script>
+<script>
+    // Auto-validate: round_end >= round_start
+    document.addEventListener('DOMContentLoaded', function () {
+        const startInput = document.getElementById('round_start');
+        const endInput = document.getElementById('round_end');
+
+        startInput.addEventListener('change', function () {
+            if (endInput.value && endInput.value < startInput.value) {
+                endInput.value = startInput.value;
+            }
+            endInput.min = startInput.value;
+        });
+    });
+</script>
+{% endblock %}

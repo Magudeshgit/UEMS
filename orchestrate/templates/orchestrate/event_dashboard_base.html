@@ -1,0 +1,519 @@
+{% load static tailwind_tags %}
+{% load permission_filters %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UEMS | {% block title %}Event Dashboard{% endblock %}</title>
+    {% tailwind_css %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.css" rel="stylesheet" />
+</head>
+
+<body class="font-poppins bg-slate-50 text-slate-800 relative">
+    <div class="drawer lg:drawer-open">
+        <input id="my-drawer-4" type="checkbox" class="drawer-toggle" />
+
+        <!-- Sidebar -->
+        <div class="drawer-side z-40 transition-all duration-300 ease-in-out">
+            <label for="my-drawer-4" aria-label="close sidebar" class="drawer-overlay"></label>
+            <div id="sidebar-container"
+                class="menu p-0 h-screen bg-white text-gray-900 border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out w-64">
+                <!-- Sidebar Header -->
+                <div class="h-16 flex items-center gap-3 md:px-3 border-b border-gray-200">
+                    <img src="{% static 'images/mcetlogo.png' %}" alt="Logo" class="h-8 w-auto">
+                    <div id="sidebar-logo-text" class="flex flex-col transition-opacity duration-300">
+                        <span class="font-bold text-sm text-slate-800">Unified Event</span>
+                        <span class="text-[12px] text-slate-500">Management System</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <div class="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+
+                    <!-- Core Section -->
+                    <div>
+                        <p class="px-3 text-xs font-semibold text-slate-800 uppercase tracking-wider mb-2 sidebar-text">
+                            Core</p>
+                        <ul class="space-y-1">
+                            <li>
+                                <a href="{% url 'event_dashboard' uuid=event.uuid event_name=event.event_name %}"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg active:bg-gray-200 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">Overview</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'orchestrate_dashboard' %}"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg active:bg-gray-200 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">Organizer Dashboard</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'participant_dashboard' %}"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg bg-white text-gray-800 hover:bg-gray-200 hover:text-gray-800 font-medium transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 19a4 4 0 00-8 0M12 12a4 4 0 100-8 4 4 0 000 8zm0 0a9 9 0 110 18 9 9 0 010-18z" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">
+                                        Participant Dashboard
+                                    </span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Extensions Section -->
+                    <div>
+                        <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text">
+                            Configurations</p>
+                        <ul class="space-y-1">
+                            {% if request|is_event_creator:event.id %}
+                            <li>
+                                <a href="{% url 'manage_access' uuid=event.uuid event_name=event.event_name %}"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 -960 960 960" width="24px" fill="#1f1f1f"><path d="M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z"/></svg>
+                                    <span class="sidebar-text truncate">Manage Access</span>
+                                </a>
+                            </li>
+                            {% endif %}
+                            <li>
+                                <a href="{% url 'registration_configuration' uuid=event.uuid event_name=event.event_name %}"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 3h6v4h4v14H5V7h4V3zm0 4h6M9 12l2 2 4-4" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">Registration</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">Team Formation</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zm0 0v6h6M12 18v-6m0 0l-3 3m3-3l3 3" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">File Submission</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 -960 960 960" width="24px" fill="#1f1f1f"><path d="M160-120v-80h480v80H160Zm226-194L160-540l84-86 228 226-86 86Zm254-254L414-796l86-84 226 226-86 86Zm184 408L302-682l56-56 522 522-56 56Z"/></svg>
+                                    <span class="sidebar-text truncate">Jury Panel</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">Support Files</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M16 11c1.657 0 3-1.343 3-3S17.657 5 16 5s-3 1.343-3 3 1.343 3 3 3zM8 11c1.657 0 3-1.343 3-3S9.657 5 8 5 5 6.343 5 8s1.343 3 3 3zM2 19a6 6 0 0112 0M14 19a6 6 0 013-5.197M19 16v4m-2-2h4" />
+
+                                    </svg>
+                                    <span class="sidebar-text truncate">Create Cohort</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Config Section -->
+                    <div>
+                        <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text">
+                            Reports</p>
+                        <ul class="space-y-1">
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M4 20h16M7 16V9m5 7V6m5 10v-4" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">Event Registrations</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M7 3v2m10-2v2M5 7h14M5 7v12a2 2 0 002 2h10a2 2 0 002-2V7M9 14l2 2 4-4" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">Participant Attendance</span>
+                                </a>
+                            </li>
+
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 3h6v4h4v14H5V7h4V3zm0 4h6M9 12h6m-6 4h4" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">Jury Evaluation Sheets</span>
+                                </a>
+                            </li>
+
+                            <li>
+                                <a href="#"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zm0 0v6h6M12 18v-6m0 0l-3 3m3-3l3 3" />
+                                    </svg>
+                                    <span class="sidebar-text truncate">File Submissions</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Sidebar Footer -->
+                <div class="p-3 border-t bg-white">
+                    <button id="desktop-sidebar-toggle"
+                        class="hidden lg:flex items-center justify-center w-8 h-8 rounded-full hover:bg-gray-200 transition-colors mx-auto">
+                        <svg id="toggle-icon-left" xmlns="http://www.w3.org/2000/svg"
+                            class="h-5 w-5 text-slate-500 group-hover:text-gray-800" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                        </svg>
+                        <svg id="toggle-icon-right" xmlns="http://www.w3.org/2000/svg"
+                            class="h-5 w-5 text-slate-500 hidden group-hover:text-gray-800" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="drawer-content flex flex-col h-screen overflow-hidden bg-slate-50">
+            <!-- Navbar -->
+            <nav
+                class="navbar w-full bg-white border-b border-slate-200 h-16 flex justify-between items-center px-4 z-30">
+                <div class="flex items-center gap-2">
+                    <label for="my-drawer-4" aria-label="open sidebar"
+                        class="btn btn-square btn-ghost btn-sm lg:hidden text-slate-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                            class="inline-block w-6 h-6 stroke-current">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </label>
+                    <div class="font-bold text-xl text-slate-900">
+                        {% block dashboard_title %}
+                        Event Dashboard
+                        {% endblock %}
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <!-- Notifications -->
+                    <div class="relative">
+                        <button id="notification-btn"
+                            class="btn btn-ghost btn-circle btn-sm text-slate-600 hover:bg-slate-100">
+                            <div class="indicator">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                </svg>
+                                <span class="badge badge-xs badge-primary indicator-item"></span>
+                            </div>
+                        </button>
+                        <!-- Popup -->
+                        <div id="notification-popup"
+                            class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-slate-200 z-50 overflow-hidden transform transition-all duration-200 origin-top-right">
+                            <div class="px-4 py-3 border-b border-slate-100 flex justify-between items-center">
+                                <h3 class="font-semibold text-sm text-slate-900">Notifications</h3>
+                                <button class="text-xs text-blue-600 hover:text-blue-800">Mark all read</button>
+                            </div>
+                            <div id="notification-list" class="max-h-64 overflow-y-auto">
+                                <!-- Populated by JS -->
+                                <p class="p-4 text-sm text-slate-500 text-center">No new notifications</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile -->
+                    <div class="dropdown dropdown-end">
+                        <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar ring-1 ring-slate-200">
+                            <div class="w-9 rounded-full">
+                                <img alt="User Avatar"
+                                    src="https://img.daisyui.com/images/profile/demo/spiderperson@192.webp" />
+                            </div>
+                        </div>
+                        <ul tabindex="0"
+                            class="mt-3 z-[1] p-2 shadow-lg menu menu-sm dropdown-content bg-white border border-slate-100 rounded-lg w-52">
+                            <li><a href="#" class="text-slate-700 hover:bg-slate-50">Profile</a></li>
+                            <li><a href="#" class="text-slate-700 hover:bg-slate-50">Settings</a></li>
+                            <div class="divider my-1"></div>
+                            <li><a href="{% url 'logout' %}" class="text-red-600 hover:bg-red-50">Logout</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Page Content -->
+            <main class="flex-1 overflow-y-auto relative p-6">
+                <!-- Event Header -->
+                <div class="bg-white mb-8 rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <!-- Back link -->
+                    <div class="mb-4">
+                        
+                        <a href="{% block btr_url %}{% url 'orchestrate_dashboard' %}{% endblock %}"
+                            class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors font-medium">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                            </svg>
+                            {% block btr_txt %}
+                            Back to Organizer Dashboard
+                            {% endblock %}
+                        </a> 
+                    </div>
+
+                    <!-- Event Identity Row -->
+                    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-3 mb-1">
+                                <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl truncate">
+                                    {{ event.event_name|default:"Event Name" }}
+                                </h1>
+                                <!-- Status Badge -->
+                                {% if event.active_state == "Ongoing" %}
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 flex-shrink-0">
+                                    Ongoing
+                                </span>
+                                {% elif event.active_state == "Upcoming" %}
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-800 flex-shrink-0">
+                                    Upcoming
+                                </span>
+                                {% elif event.active_state == "Completed" %}
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 flex-shrink-0">
+                                    Completed
+                                </span>
+                                {% else %}
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 flex-shrink-0">
+                                    Draft
+                                </span>
+                                {% endif %}
+                            </div>
+                            <p class="text-sm text-slate-500 mt-1">
+                                {{ event.event_start|default:"–" }} &mdash; {{ event.event_end|default:"–" }}
+                            </p>
+                            {% if event.description %}
+                            <p class="mt-2 text-sm text-slate-600 max-w-2xl">{{ event.description }}</p>
+                            {% endif %}
+
+                            <!-- Metadata strip: Creator + Auth Scope -->
+                            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+
+                                <!-- Event Creator -->
+                                <div class="flex items-center gap-2">
+                                    <!-- Avatar initial -->
+                                    <div class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold uppercase text-slate-500">
+                                        {{ event.creator.first_name|slice:":1"|default:"?" }}
+                                    </div>
+                                    <div class="flex flex-col leading-tight">
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Created by</span>
+                                        <span class="text-xs font-medium text-slate-700">
+                                            {{ event.creator.get_full_name|default:event.creator.username }}
+                                            <span class="text-slate-400 font-normal">&bull; {{ event.creator.email }}</span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Separator -->
+                                <div class="hidden sm:block h-7 w-px bg-slate-200"></div>
+
+                                <!-- Authorization Scope -->
+                                <div class="flex flex-col leading-tight">
+                                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-0.5">Your scope</span>
+                                    {% if event in request.user.created_events.all %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-md bg-blue-50 border border-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                                        <svg class="h-3 w-3 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                        </svg>
+                                        Event Creator &amp; Organizer &mdash; Full Access
+                                    </span>
+                                    {% else %}
+                                    <span class="inline-flex items-center gap-1.5 rounded-md bg-slate-50 border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                                        <svg class="h-3 w-3 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                        </svg>
+                                        Delegate &mdash; Partial Access
+                                    </span>
+                                    {% endif %}
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- Header Actions -->
+                        <div class="flex gap-3 flex-shrink-0">
+                            
+                            {% if request|can_edit_event:event.id or request|is_event_creator:event.id %}
+                            <a href="{% url 'edit_event' event.uuid event.event_name %}"
+                                class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors focus:outline-none focus:ring-4 focus:ring-slate-100">
+                                <svg class="mr-2 -ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                                Edit Event
+                            </a>
+                            {% endif %}
+                            
+                            <a href="{% url 'event_detail' event.uuid event.event_name %}" target="_blank"
+                                class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors focus:outline-none focus:ring-4 focus:ring-blue-200">
+                                <svg class="mr-2 -ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                                View Public Page
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% block body %}
+
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {% block script %}
+    {% endblock %}
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- 1. Sidebar Toggle Logic ---
+            const sidebarContainer = document.getElementById('sidebar-container');
+            const toggleBtn = document.getElementById('desktop-sidebar-toggle');
+            const toggleIconLeft = document.getElementById('toggle-icon-left');
+            const toggleIconRight = document.getElementById('toggle-icon-right');
+            const logoText = document.getElementById('sidebar-logo-text');
+            const textElements = document.querySelectorAll('.sidebar-text');
+
+            // Mock State
+            let isExpanded = true;
+            sidebarToggle(); // Init state
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', sidebarToggle);
+            }
+
+            function sidebarToggle() {
+                isExpanded = !isExpanded;
+
+                if (isExpanded) {
+                    sidebarContainer.classList.remove('lg:w-20');
+                    sidebarContainer.classList.add('w-64');
+                    logoText.classList.remove('opacity-0', 'hidden');
+                    textElements.forEach(el => el.classList.remove('hidden'));
+                    toggleIconLeft.classList.remove('hidden');
+                    toggleIconRight.classList.add('hidden');
+                } else {
+                    sidebarContainer.classList.remove('w-64');
+                    sidebarContainer.classList.add('lg:w-20');
+                    logoText.classList.add('opacity-0', 'hidden');
+                    textElements.forEach(el => el.classList.add('hidden'));
+                    toggleIconLeft.classList.add('hidden');
+                    toggleIconRight.classList.remove('hidden');
+                }
+            }
+            // --- 2. Notification Popup Toggle ---
+            const notifyBtn = document.getElementById('notification-btn');
+            const notifyPopup = document.getElementById('notification-popup');
+            let isNotifyOpen = false;
+
+            if (notifyBtn && notifyPopup) {
+                notifyBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    isNotifyOpen = !isNotifyOpen;
+                    if (isNotifyOpen) {
+                        notifyPopup.classList.remove('hidden');
+                    } else {
+                        notifyPopup.classList.add('hidden');
+                    }
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!notifyPopup.contains(e.target) && !notifyBtn.contains(e.target)) {
+                        notifyPopup.classList.add('hidden');
+                        isNotifyOpen = false;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

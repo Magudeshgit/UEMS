@@ -1,0 +1,235 @@
+{% extends "orchestrate/dashboard_base.html" %}
+{% load static %}
+{% block title %}Create Event{% endblock %}
+{% block dashboard_title %}Create Event{% endblock %}
+
+{% block body %}
+<div class="mx-auto p-4 sm:p-6 lg:p-8">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div class="mb-4">
+                        
+            <a href="{% block btr_url %}{% url 'orchestrate_dashboard' %}{% endblock %}"
+                class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                </svg>
+                {% block btr_txt %}
+                Back to Organizer Dashboard
+                {% endblock %}
+            </a> 
+        </div>
+
+        <div class="mb-6 border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">New Event</h1>
+            <p class="mt-1 text-sm text-slate-500">Fill in the event details and media assets.</p>
+        </div>
+
+        <form id="create-event-form" class="space-y-4 primary-form" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="event_name" class="text-sm font-medium text-slate-700">Event Name</label>
+                <input id="event_name" name="event_name" type="text" required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="event_short_description" class="text-sm font-medium text-slate-700">Event Tags</label>
+                <div>
+                    <textarea id="event_short_description" name="event_tags" rows="3"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></textarea>
+                    <p class="mt-1 text-xs text-slate-500">Comma Separated Values</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="event_short_description" class="text-sm font-medium text-slate-700">Short Description</label>
+                <div>
+                    <textarea id="event_short_description" name="event_short_description" maxlength="100" rows="3" required
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></textarea>
+                    <p class="mt-1 text-xs text-slate-500">Maximum 100 characters.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <span class="text-sm font-medium text-slate-700">Long Description</span>
+                <div>
+                    <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+                    <div id="event_long_description_editor" class="rounded-lg border border-slate-300"></div>
+                    <input type="hidden" id="event_long_description" name="event_long_description">
+                </div>
+            </div>
+            <div class="grid md:grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-center md:gap-4">
+                <label for="event_start" class="text-sm font-medium text-slate-700">Event Date/Time</label>
+                <div class="">
+                <label for="event_start" class="text-xs font-medium text-slate-700">Start Date/Time</label>
+                <input id="event_start" name="event_start" type="datetime-local" required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <div>
+                <label for="event_end" class="text-xs font-medium text-slate-700">Event End Date/Time</label>
+                <input id="event_end" name="event_end" type="datetime-local" required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="event_venue" class="text-sm font-medium text-slate-700">Event Venue</label>
+                <input id="event_venue" name="event_venue" type="text" required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="organizer_name" class="text-sm font-medium text-slate-700">Organizer Name</label>
+                <input id="organizer_name" name="organizer_name" type="text" required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="banner" class="text-sm font-medium text-slate-700">Banner Image Upload</label>
+                <div>
+                    <input id="banner" data-purpose="banner" name="banner" multiple type="file" accept="image/*" required
+                        class="file-inp block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:border-0 file:bg-slate-100 file:px-6 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200" />
+                    <p class="mt-1 text-xs text-slate-500">Recommended image ratio: 21:9</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="poster" class="text-sm font-medium text-slate-700">Poster Image Upload</label>
+                <div>
+                    <input id="poster" name="poster" data-purpose="poster" type="file" accept="image/*" required
+                        class="file-inp block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:border-0 file:bg-slate-100 file:px-6 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200" />
+                    <p class="mt-1 text-xs text-slate-500">Recommended image ratio: 9:16</p>
+                </div>
+            </div>
+
+
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <span class="text-sm font-medium text-slate-700">Event Generic</span>
+                <fieldset class="space-y-3">
+                    <p class="text-xs text-slate-500">Event Type determines how this event is used: Execution events are conducted directly; container events group multiple execution events.</p>
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        <label for="event_generic_execution" class="flex cursor-pointer flex-col gap-1 rounded-lg border border-slate-300 px-3 py-2">
+                            <span class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                                <input id="event_generic_execution" name="event_generic" type="radio" value="EXECUTION" checked
+                                    class="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500" />
+                                Execution Unit
+                            </span>
+                            <span class="text-xs/5 text-slate-600">Events that are actively <b>conducted either as standalone or sub event</b> to an container unit and can have operational features like registration, jury evaluation, and attendance. Example: Hackathons, Workshops (e.g., Sakthi Hackathon, IPR Workshop)</span>
+                        </label>
+                        <label for="event_generic_container" class="flex cursor-pointer flex-col gap-1 rounded-lg border border-slate-300 px-3 py-2">
+                            <span class="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+                                <input id="event_generic_container" name="event_generic" type="radio" value="CONTAINER"
+                                    class="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500" />
+                                Container Unit
+                            </span>
+                            <span class="text-xs/5 text-slate-600">Events that act as a parent or umbrella for multiple execution events, but are <b>not conducted on their own</b>. Example: Technical Symposiums (e.g., TechnoFete’26)</span>
+                        </label>
+                    </div>
+                </fieldset>
+            </div>
+
+            <div id="standalone-event-row" class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <span class="text-sm font-medium text-slate-700">Stand Alone Event</span>
+                <label for="is_standalone_event" class="inline-flex w-fit cursor-pointer items-center gap-3 rounded-lg border border-slate-300 px-3 py-2">
+                    <input id="is_standalone_event" name="stand_alone_event" type="checkbox" checked value="1"
+                        class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                    <span class="text-sm text-slate-700">Is this a standalone event</span>
+                </label>
+            </div>
+
+            <div id="macro-event-row"
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="macro_event" class="text-sm font-medium text-slate-700">Container Event</label>
+                <select id="macro_event" name="macroevent_id"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                    <option value="" disabled selected>Select parent event</option>
+                    {% for event in created_events %}
+                    <option value="{{event.id}}">{{event.event_name}}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="pt-4">
+                <button type="submit"
+                    class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-slate-800 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    Create Event
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                        class="h-5 w-5 flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<script src="{% static 'js/fileHandler.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const form = document.getElementById('create-event-form');
+        const hiddenLongDescription = document.getElementById('event_long_description');
+        const eventGenericExecution = document.getElementById('event_generic_execution');
+        const eventGenericContainer = document.getElementById('event_generic_container');
+        const standaloneEventRow = document.getElementById('standalone-event-row');
+        const standaloneEventCheckbox = document.getElementById('is_standalone_event');
+        const macroEventRow = document.getElementById('macro-event-row');
+        const macroEventSelect = document.getElementById('macro_event');
+
+        const quill = new Quill('#event_long_description_editor', {
+            theme: 'snow',
+            placeholder: 'Write a detailed event description...',
+            modules: {
+                toolbar: [
+                    [{ header: [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike'],
+                    [{ list: 'ordered' }, { list: 'bullet' }],
+                    [{ align: [] }],
+                    ['link', 'blockquote', 'code-block'],
+                    ['clean']
+                ]
+            }
+        });
+
+        function updateEventHierarchyFields() {
+            const isExecutionUnit = eventGenericExecution.checked;
+            standaloneEventRow.classList.toggle('hidden', !isExecutionUnit);
+
+            if (!isExecutionUnit) {
+                standaloneEventCheckbox.checked = true;
+            }
+
+            const showParentEvent = isExecutionUnit && !standaloneEventCheckbox.checked;
+            macroEventRow.classList.toggle('hidden', !showParentEvent);
+            macroEventSelect.required = showParentEvent;
+            macroEventSelect.disabled = !showParentEvent;
+            if (!showParentEvent) {
+                macroEventSelect.value = '';
+            }
+        }
+
+        eventGenericExecution.addEventListener('change', updateEventHierarchyFields);
+        eventGenericContainer.addEventListener('change', updateEventHierarchyFields);
+        standaloneEventCheckbox.addEventListener('change', updateEventHierarchyFields);
+
+        form.addEventListener('submit', function () {
+            hiddenLongDescription.value = quill.root.innerHTML;
+        });
+
+        updateEventHierarchyFields();
+    });
+</script>
+{% endblock %}
