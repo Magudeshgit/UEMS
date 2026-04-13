@@ -1,0 +1,208 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+{% block btr_url %}{% url 'event_dashboard' uuid=event.uuid event_name=event.event_name %}{% endblock %}
+{% block btr_txt %}Back to Event Dashboard{% endblock %}
+{% block dashboard_title %} Organizer Access{% endblock %}
+
+{% block body %}
+<div class="space-y-6 max-w-7xl mx-auto">
+        {% for message in messages %}
+        <div class="w-full bg-green-100 p-3 rounded-lg ring-1 ring-gray-300/70 flex items-center gap-3">
+            <img src="{% static 'images/alert-circle.svg' %}" class="rotate-90 w-4 h-4">
+            <p class="text-center text-sm font-medium text-slate-900">{{message}}</p>
+        </div> 
+        {% endfor %} 
+  
+
+    <!-- Page header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">Manage Access</h1>
+            <p class="mt-1 text-sm text-slate-500">Users who have been delegated access to this event's dashboard.</p>
+        </div>
+        <a href="{% url 'delegate_permission_scope' uuid=event.uuid event_name=event.event_name %}"
+            class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 transition-colors focus:outline-none focus:ring-4 focus:ring-blue-100">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 4v16m8-8H4" />
+            </svg>
+            Delegate Access
+        </a>
+    </div>
+
+    <!-- Core Permissions Info Callout -->
+    <!-- <div class="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
+        <svg class="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20A10 10 0 0012 2z"/>
+        </svg>
+        <div>
+            <p class="text-sm font-semibold text-amber-800">Core Access Permissions — Required for Dashboard Access</p>
+            <p class="mt-0.5 text-xs text-amber-700 leading-relaxed">
+                When managing a delegate's permissions, ensure they have at least <strong>Read</strong> access to
+                <strong>Event Configurations</strong>, <strong>Event Tracks</strong>, and <strong>Event Rounds</strong>.
+                These are foundational permissions — without them the delegate cannot access the event dashboard.
+            </p>
+        </div>
+    </div> -->
+
+     <!-- Access Provision Table card -->
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+
+        <!-- Table header bar -->
+        <div class="flex items-center gap-2 border-b border-slate-100 px-6 py-3 bg-slate-50">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700">User Delegate Scope</span>
+            <div class="flex-1 h-px bg-slate-100"></div>
+        </div>
+
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-slate-100 bg-slate-50/60">
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">User</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-400">Manage Scope</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for delegate_scope in delegatoryScopes %}
+                <tr class="group hover:bg-slate-50/60 transition-colors">
+                    <!-- User column -->
+                    {% if delegate_scope.user__id %}
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <!-- Avatar initial -->
+                            <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 uppercase">
+                                {{ delegate_scope.user__first_name|slice:":1" }} {{ delegate_scope.user__last_name|slice:":1" }}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="font-medium text-slate-800 truncate">{{ delegate_scope.user__first_name}} {{ delegate_scope.user__last_name}}</p>
+                            </div>
+                        </div>
+                    </td>
+                    {% else %}
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 uppercase">
+                                ?
+                            </div>
+                            <div class="min-w-0">
+                                <p class="font-medium text-slate-800 truncate">Invited User - Unconfirmed</p>
+                            </div>
+                        </div>
+                    </td>
+                    {% endif %}
+
+                    {% if delegate_scope.user__id %}
+                    <td class="px-6 py-4 text-right">
+                        <a href="{% url 'manage_user_scope' uuid=event.uuid event_name=event.event_name user_id=delegate_scope.user__id %}"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-100">
+                            <svg class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                            Manage User's Scope
+                        </a>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="px-6 py-12 text-center">
+                        <div class="flex flex-col items-center gap-2">
+                            <svg class="h-8 w-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <p class="text-sm font-medium text-slate-500">No access has been delegated yet.</p>
+                            <p class="text-xs text-slate-400">Use the <strong>Delegate Access</strong> button above to grant users access.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+
+    <!-- Access Provision Table card -->
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+
+        <!-- Table header bar -->
+        <div class="flex items-center gap-2 border-b border-slate-100 px-6 py-3 bg-slate-50">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700">Round-Level Module Permissions</span>
+            <div class="flex-1 h-px bg-slate-100"></div>
+        </div>
+
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-slate-100 bg-slate-50/60">
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">User</th>
+                    <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">Round &amp; Track</th>
+                    <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-400">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for access in accessProvided %}
+                <tr class="group hover:bg-slate-50/60 transition-colors">
+                    <!-- User column -->
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <!-- Avatar initial -->
+                            {% if access.user__id %}
+                            <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 uppercase">
+                                {{ access.user__first_name|slice:":1" }}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="font-medium text-slate-800 truncate">{{ access.user__first_name }} {{ access.user__last_name }}</p>
+                            </div>
+                            {% else %}
+                            <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 uppercase">
+                                ?
+                            </div>
+                            <div class="min-w-0">
+                                <p class="font-medium text-slate-800 truncate">Invited User - Unconfirmed</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                    <!-- Round & Track column -->
+                    <td class="px-6 py-4">
+                        <p class="font-medium text-slate-800">{{ access.round_name }} {{access.id}}</p>
+                        <span class="mt-1 inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-500">
+                            {{ access.track_name }}
+                        </span>
+                    </td>
+
+                    <!-- Actions column -->
+                    {% if access.user__id %}
+                    <td class="px-6 py-4 text-right">
+                        <a href="{% url 'edit_permission' uuid=event.uuid event_name=event.event_name round_id=access.object_id user_id=access.user__id %}"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-100">
+                            <svg class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                            </svg>
+                            Manage Round-Level Permissions
+                        </a>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="px-6 py-12 text-center">
+                        <div class="flex flex-col items-center gap-2">
+                            <svg class="h-8 w-8 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <p class="text-sm font-medium text-slate-500">No access has been delegated yet.</p>
+                            <p class="text-xs text-slate-400">Use the <strong>Delegate Access</strong> button above to grant users access.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    </div>
+</div>
+{% endblock %}

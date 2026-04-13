@@ -1,0 +1,462 @@
+{% extends "orchestrate/dashboard_base.html" %}
+{% load static %}
+{% load custom_filter %}
+{% block title %}Manage User Scope{% endblock %}
+{% block dashboard_title %}Manage User Scope{% endblock %}
+
+{% block body %}
+<div class="mx-auto p-4 sm:p-6 lg:p-8">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+
+        <!-- Back link -->
+        <div class="mb-4">
+            <a href="{% url 'manage_access' uuid=event.uuid event_name=event.event_name %}"
+                class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                </svg>
+                Back to Manage Access
+            </a>
+        </div>
+
+        <!-- Page Header -->
+        <div class="mb-6 border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">Manage User Scope</h1>
+            <p class="mt-1 text-sm text-slate-500">Modify the permission scope for this delegate across the event hierarchy.</p>
+        </div>
+
+        <form id="manage-scope-form" class="space-y-6 primary-form" method="post">
+            {% csrf_token %}
+
+            <!-- ══════════════════════════════════════════════ -->
+            <!--  SECTION 1 · Assigned User                    -->
+            <!-- ══════════════════════════════════════════════ -->
+            <div class="pb-1 pt-1">
+                <h2 class="text-base font-semibold text-slate-800">Assigned User</h2>
+                <p class="text-xs text-slate-500 mt-0.5">The assigned user cannot be changed. To add more users, use the Delegate Access button on the Manage Access page.</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label class="text-sm font-medium text-slate-700">
+                    User
+                    <span class="ml-1 text-red-500">*</span>
+                </label>
+                <div class="flex items-center gap-3">
+                    <!-- Avatar initial -->
+                    <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-600 uppercase">
+                        {{ delegate_user.first_name|slice:":1" }}
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-slate-800">{{ delegate_user.first_name }} {{ delegate_user.last_name }}</p>
+                        <p class="text-xs text-slate-400 mt-0.5">{{ delegate_user.email }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ══════════════════════════════════════════════════════════════ -->
+            <!--  SECTION 2 · Permission Scope (Event → Track → Round)         -->
+            <!-- ══════════════════════════════════════════════════════════════ -->
+            <div class="pb-1 pt-2">
+                <h2 class="text-base font-semibold text-slate-800">Permission Scope</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Adjust access levels across the event hierarchy. Permissions follow the Event → Track → Round structure.</p>
+            </div>
+
+            <!-- Core Access block -->
+            <div class="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+
+                <!-- Section label row -->
+                <div class="flex items-center gap-2 px-4 py-2.5 border-b border-slate-100 bg-slate-50">
+                    <svg class="h-4 w-4 text-slate-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Core Access Permissions</span>
+                </div>
+
+                <!-- ── Event Detail Config ── -->
+                <div class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 hover:bg-slate-50/60 transition-colors border-b border-slate-100">
+                    <div class="flex items-center gap-2">
+                        <div class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-slate-100">
+                            <svg class="h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-800">Event Detail Configuration</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Access to event meta information such as title, description, date, etc.</p>
+                        </div>
+                    </div>
+                    <div class="relative perm-dropdown-wrap z">
+                        <button type="button"
+                            class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                            <span class="perm-summary">Read</span>
+                            <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                            <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm">
+                                <input type="checkbox" data-accesstype="default_exist" disabled
+                                    class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                <span class="font-medium text-slate-500">No Access</span>
+                            </label>
+                            <div class="my-1 border-t border-slate-100"></div>
+                            <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
+                                <input type="checkbox" name="perm_create_tracks_{{event.id}}" value="event"
+                                {% if scope_data|dict_key:event.id|has_code:"create_tracks" %} checked {% endif %}
+                                    class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Can Create Tracks
+                            </label>
+                            <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
+                                <input type="checkbox" name="perm_read_event_config_{{event.id}}" value="event" checked disabled
+                                    class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                            </label>
+                            <input type="hidden" name="perm_read_event_config_{{event.id}}" value="event" />
+                            <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                <input type="checkbox" name="perm_update_event_config_{{event.id}}" value="event"
+                                    {% if scope_data|dict_key:event.id|has_code:"update_event_config" %} checked {% endif %}
+                                    class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update
+                            </label>
+                            <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                <input type="checkbox" name="perm_delete_event_config_{{event.id}}" value="event"
+                                    {% if scope_data|dict_key:event.id|has_code:"delete_event_config" %} checked {% endif %}
+                                    class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Track & Round sub-header -->
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Track &amp; Round Access</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Expand each track to configure track-level and per-round permissions.</p>
+                </div>
+
+                <!-- ══ Tracks Accordion ══ -->
+                <div class="divide-y divide-slate-100" id="tracks-accordion">
+                    {% for track in event.tracks.all %}
+
+                    <div class="track-accordion-item" data-track-id="{{ track.id }}">
+
+                        <!-- Accordion trigger -->
+                        <button type="button"
+                            class="track-accordion-trigger w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 transition-colors text-left"
+                            aria-expanded="false">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <svg class="track-chevron h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-200"
+                                    fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                                <div class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-blue-50 border border-blue-100">
+                                    <svg class="h-4 w-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                                    </svg>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-slate-800 truncate">{{ track.track_name }}</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">{{ track.rounds.count }} round{{ track.rounds.count|pluralize }}</p>
+                                </div>
+                            </div>
+                            <svg class="track-chevron h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-200"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+
+                        <!-- Accordion body -->
+                        <div class="track-accordion-body hidden bg-white border-t border-slate-100">
+
+                            <!-- ── Track-Level Permission ── -->
+                            <div class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center pl-11 pr-4 py-3 bg-slate-50 hover:bg-slate-100/60 transition-colors border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <div class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-blue-100">
+                                        <svg class="h-3.5 w-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-slate-700">Track Configuration Access</p>
+                                        <p class="text-xs text-slate-400">Track specific meta configurations such as track name, description</p>
+                                    </div>
+                                </div>
+                                <div class="relative perm-dropdown-wrap">
+                                    <button type="button"
+                                        class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                        <span class="perm-summary">Read</span>
+                                        <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </button>
+                                    <div class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm">
+                                            <input type="checkbox" data-accesstype="default_exist" disabled
+                                                class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb cursor-not-allowed" />
+                                            <span class="font-medium text-slate-500">No Access</span>
+                                        </label>
+                                        <div class="my-1 border-t border-slate-100"></div>
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                            <input type="checkbox" name="perm_create_rounds_{{track.id}}" value="eventtrack"
+                                                {% if scope_data|dict_key:track.id|has_code:"create_rounds" %} checked {% endif %}
+                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb"/>Can Create Rounds
+                                        </label>
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
+                                            <input type="checkbox" name="perm_read_track_config_{{track.id}}" value="eventtrack" checked disabled
+                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                        </label>
+                                        <input type="hidden" name="perm_read_track_config_{{track.id}}" value="eventtrack" />
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                            <input type="checkbox" name="perm_update_track_config_{{track.id}}" value="eventtrack"
+                                                {% if scope_data|dict_key:track.id|has_code:"update_track_config" %} checked {% endif %}
+                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update
+                                        </label>
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                            <input type="checkbox" name="perm_delete_track_config_{{track.id}}" value="eventtrack"
+                                                {% if scope_data|dict_key:track.id|has_code:"delete_track_config" %} checked {% endif %}
+                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ── Round Configurations header ── -->
+                            <div class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center pl-20 pr-4 py-3 hover:bg-slate-50/60 transition-colors border-b border-slate-100">
+                                <div class="flex items-center gap-2">
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-700">Round Configurations Access</p>
+                                        <p class="text-xs text-slate-400 mt-0.5">Allow access of rounds configurations such as round_name, round_description, etc.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ── Rounds under this track ── -->
+                            {% for round in track.rounds.all %}
+                            <div class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center pl-20 pr-4 py-3 hover:bg-slate-50/60 transition-colors {% if not forloop.last %}border-b border-slate-100{% endif %}">
+                                <div class="flex items-center gap-2">
+                                    <div class="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100">
+                                        <svg class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-medium text-slate-700">{{ round.round_name }}</p>
+                                        <p class="text-xs text-slate-400 mt-0.5">Round &bull; {{ round.round_mode|title }}</p>
+                                    </div>
+                                </div>
+                                <div class="relative perm-dropdown-wrap">
+                                    <button type="button"
+                                        class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                        <span class="perm-summary">Read</span>
+                                        <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                        </svg>
+                                    </button>
+                                    <div class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm">
+                                            <input type="checkbox" data-accesstype="default_exist" disabled
+                                                class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb cursor-not-allowed" />
+                                            <span class="font-medium text-slate-500">No Access</span>
+                                        </label>
+                                        <div class="my-1 border-t border-slate-100"></div>
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
+                                            <input type="checkbox" name="perm_read_round_config_{{round.id}}" value="eventround" disabled checked
+                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read 
+                                        </label>
+                                        <input type="hidden" name="perm_read_round_config_{{round.id}}" value="eventround" />
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                            <input type="checkbox" name="perm_update_round_config_{{round.id}}" value="eventround"
+                                                {% if scope_data|dict_key:round.id|has_code:"update_round_config" %} checked {% endif %}
+                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update
+                                        </label>
+                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                            <input type="checkbox" name="perm_delete_round_config_{{round.id}}" value="eventround"
+                                                {% if scope_data|dict_key:round.id|has_code:"delete_round_config" %} checked {% endif %}
+                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="pl-20 pr-4 py-3 text-sm text-slate-400 italic">No rounds created for this track yet.</div>
+                            {% endfor %}
+
+                        </div><!-- /accordion body -->
+                    </div><!-- /accordion item -->
+
+                    {% empty %}
+                    <div class="px-4 py-4 text-sm text-slate-400 italic">No tracks found for this event.</div>
+                    {% endfor %}
+                </div><!-- /tracks-accordion -->
+
+            </div><!-- /core access block -->
+
+            <!-- Submit + Revoke actions -->
+            <div class="pt-2 flex gap-3 flex-wrap">
+                <button type="submit"
+                    class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-slate-800 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    Update Scope
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </button>
+                <a href="{% url 'revoke_scope' uuid=event.uuid event_name=event.event_name user_id=delegate_user.id %}"
+                    class="inline-flex items-center gap-2 justify-center rounded-lg bg-red-600 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-100"
+                    onclick="return confirm('Are you sure you want to revoke all scope permissions for this user?')">
+                    Revoke Scope
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                    </svg>
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        /* ── 1. Track Accordion ────────────────────────────────────── */
+        document.querySelectorAll('.track-accordion-trigger').forEach(function (trigger) {
+            trigger.addEventListener('click', function () {
+                const item     = this.closest('.track-accordion-item');
+                const body     = item.querySelector('.track-accordion-body');
+                const chevrons = item.querySelectorAll('.track-chevron');
+                const isOpen   = !body.classList.contains('hidden');
+
+                if (isOpen) {
+                    body.classList.add('hidden');
+                    chevrons.forEach(function (c) { c.style.transform = ''; });
+                    this.setAttribute('aria-expanded', 'false');
+                } else {
+                    body.classList.remove('hidden');
+                    chevrons.forEach(function (c) { c.style.transform = 'rotate(90deg)'; });
+                    this.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+
+        /* ── 2. Permission dropdown (body-portal + registry) ───────── */
+
+        /*  dropRegistry holds {wrap, trigger, panel, arrow, summaryEl,
+            noAccessCb, permCbs} for every .perm-dropdown-wrap.
+            We NEVER re-query '.perm-panel' after init because the panel
+            may have been moved to document.body by the portal logic.       */
+        var dropRegistry = [];
+
+        function closeEntry(entry) {
+            if (!entry) return;
+            var panel = entry.panel;
+            /* Return panel to its original wrap if it was portaled */
+            if (panel.parentNode === document.body) {
+                entry.wrap.appendChild(panel);
+            }
+            panel.style.cssText = '';
+            panel.classList.add('hidden');
+            entry.arrow.style.transform = '';
+        }
+
+        function closeAllDropdowns(exceptEntry) {
+            dropRegistry.forEach(function (e) {
+                if (e !== exceptEntry) closeEntry(e);
+            });
+        }
+
+        function openEntry(entry) {
+            var rect  = entry.trigger.getBoundingClientRect();
+            var panel = entry.panel;
+
+            document.body.appendChild(panel);          /* portal to body */
+
+            panel.style.position = 'fixed';
+            panel.style.zIndex   = '9999';
+            panel.style.width    = '208px';
+            panel.style.top      = (rect.bottom + 4) + 'px';
+            panel.style.right    = (window.innerWidth - rect.right) + 'px';
+            panel.style.left     = 'auto';
+            panel.style.margin   = '0';
+            panel.classList.remove('hidden');
+
+            entry.arrow.style.transform = 'rotate(180deg)';
+        }
+
+        document.querySelectorAll('.perm-dropdown-wrap').forEach(function (wrap) {
+            var trigger    = wrap.querySelector('.perm-trigger');
+            var panel      = wrap.querySelector('.perm-panel');
+            var arrow      = wrap.querySelector('.perm-arrow');
+            var summaryEl  = trigger.querySelector('.perm-summary');
+            var noAccessCb = wrap.querySelector('.no-access-cb');
+            var permCbs    = wrap.querySelectorAll('.perm-cb');
+
+            var entry = { wrap: wrap, trigger: trigger, panel: panel,
+                          arrow: arrow, summaryEl: summaryEl,
+                          noAccessCb: noAccessCb, permCbs: permCbs };
+            dropRegistry.push(entry);
+
+            /* Toggle open / close */
+            trigger.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var isOpen = !panel.classList.contains('hidden');
+                if (isOpen) {
+                    closeEntry(entry);
+                } else {
+                    closeAllDropdowns(entry);
+                    openEntry(entry);
+                }
+            });
+
+            /* Keep clicks inside the panel from bubbling to document */
+            panel.addEventListener('click', function (e) { e.stopPropagation(); });
+
+            /* Summary label */
+            function updateSummary() {
+                var labels = [].filter.call(permCbs, function (cb) { return cb.checked; })
+                               .map(function (cb) { return cb.closest('label').textContent.trim(); });
+                if (labels.length === 0) {
+                    summaryEl.textContent = 'No Access';
+                    summaryEl.classList.remove('text-blue-700', 'font-semibold');
+                } else {
+                    summaryEl.textContent = labels.join(', ');
+                    summaryEl.classList.add('text-blue-700', 'font-semibold');
+                }
+            }
+            updateSummary();
+
+            if (noAccessCb) {
+                noAccessCb.addEventListener('change', function () {
+                    if (this.getAttribute('data-accesstype') === 'default_exist' && this.checked) return;
+                    if (this.checked) {
+                        [].forEach.call(permCbs, function (cb) { cb.checked = false; });
+                    }
+                    updateSummary();
+                });
+            }
+
+            [].forEach.call(permCbs, function (cb) {
+                cb.addEventListener('change', function () {
+                    if (noAccessCb && noAccessCb.getAttribute('data-accesstype') !== 'default_exist') {
+                        noAccessCb.checked = [].every.call(permCbs, function (c) { return !c.checked; });
+                    }
+                    updateSummary();
+                });
+            });
+        });
+
+        /* Close all on outside click or scroll */
+        document.addEventListener('click', function () { closeAllDropdowns(null); });
+        window.addEventListener('scroll', function () { closeAllDropdowns(null); }, true);
+
+    });
+</script>
+{% endblock %}

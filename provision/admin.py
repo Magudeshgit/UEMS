@@ -1,3 +1,15 @@
 from django.contrib import admin
+from .models import *
 
-# Register your models here.
+admin.site.register(Event)
+admin.site.register(EventTrack)
+admin.site.register(EventRound)
+admin.site.register(RegistrationConfiguration)
+admin.site.register(JuryPanelConfiguration)
+admin.site.register(EvaluationCriteria)
+admin.site.register(FileSubmissionConfiguration)
+admin.site.register(File)
+admin.site.register(SupportFileConfiguration)
+admin.site.register(Cohort)
+admin.site.register(TeamConfiguration)
+admin.site.register(RegistrationScopeMap)

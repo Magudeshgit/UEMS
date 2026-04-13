@@ -1,0 +1,665 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+{% block btr_url %}{% url 'registration_configuration' uuid=event.uuid event_name=event.event_name %}{% endblock %}
+{% block btr_txt %}Back to Registration Configuration{% endblock %}
+{% block dashboard_title %}Edit Registration Config{% endblock %}
+
+{% block body %}
+
+{# ── Inject pre-populated scope data for JS initialisation ── #}
+<script>
+    var SCOPE_PREFILL = {{ scope_prefill|safe }};
+    var COHORT_LIST = [
+        {% for c in cohorts %}
+        { id: {{ c.id }}, name: "{{ c.cohort_name|escapejs }}" }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
+    var PREFILL_COHORT_IDS = {{ selected_cohort_ids|safe }};
+</script>
+
+<div class="mx-auto">
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+
+        {# ── Form header ── #}
+        <div class="px-6 py-5 border-b border-slate-100">
+            <h1 class="text-lg font-semibold text-slate-900">Edit Registration Configuration</h1>
+            <p class="mt-0.5 text-sm text-slate-500">
+                Modifying configuration for
+                <strong class="text-slate-700">{{ config.round.round_name }}</strong>
+                &mdash; {{ event.event_name }}
+            </p>
+        </div>
+
+        <form id="edit-reg-config-form" method="POST"
+            action="{% url 'edit_registration_config' uuid=event.uuid event_name=event.event_name config_id=config.id %}"
+            class="divide-y divide-slate-100">
+            {% csrf_token %}
+
+            {# ══════════════════════════════════════════ #}
+            {# 1 · ROUND #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <div class="pt-0.5">
+                    <label for="round_id" class="text-sm font-semibold text-slate-800">Round</label>
+                    <p class="mt-0.5 text-xs text-slate-400">The event round this configuration applies to.</p>
+                </div>
+                <div>
+                    <input type="hidden" id="round_id" name="round_id" value="{{ config.round.id }}">
+                    <input type="text" value="{{ config.round.round_name }}" disabled class="cursor-not-allowed w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 2 · REGISTRATION WINDOW #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-start">
+                <div class="pt-0.5">
+                    <p class="text-sm font-semibold text-slate-800">Registration Window</p>
+                    <p class="mt-0.5 text-xs text-slate-400">When registrations open and close for this round.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="registration_start" class="block text-xs font-medium text-slate-600 mb-1.5">
+                            Start Date &amp; Time <span class="text-red-400">*</span>
+                        </label>
+                        <input type="datetime-local" id="registration_start" name="registration_start" required
+                            value="{{ config.registration_start|date:'Y-m-d' }}T{{ config.registration_start|date:'H:i' }}"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                    </div>
+                    <div>
+                        <label for="registration_end" class="block text-xs font-medium text-slate-600 mb-1.5">
+                            End Date &amp; Time <span class="text-red-400">*</span>
+                        </label>
+                        <input type="datetime-local" id="registration_end" name="registration_end" required
+                            value="{{ config.registration_end|date:'Y-m-d' }}T{{ config.registration_end|date:'H:i' }}"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                    </div>
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 3 · MAXIMUM PARTICIPANTS #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-start">
+                <div class="pt-0.5">
+                    <label for="max_participants" class="text-sm font-semibold text-slate-800">Max Participants</label>
+                    <p class="mt-0.5 text-xs text-slate-400">Leave blank for unlimited registrations.</p>
+                </div>
+                <div class="max-w-xs">
+                    <input type="number" id="max_participants" name="max_participants" min="1"
+                        value="{{ config.max_participants|default:'' }}" placeholder="e.g. 200"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 4 · TEAM CONFIGURATION #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-start">
+                <div class="pt-0.5">
+                    <label for="team_configuration" class="text-sm font-semibold text-slate-800">Team
+                        Configuration</label>
+                    <p class="mt-0.5 text-xs text-slate-400">Attach a team config, or leave empty for individual
+                        registration.</p>
+                </div>
+                <div class="max-w-sm">
+                    <select id="team_configuration" name="team_configuration"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                        <option value="">— Individual (no team) —</option>
+                        {% for tc in team_configs %}
+                        <option value="{{ tc.id }}" {% if config.team_configuration and tc.id == config.team_configuration.id %}selected{% endif %}>
+                            {{ tc.team_configuration_name }} ({{ tc.min_team_size }}–{{ tc.max_team_size }} members)
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════════════════════ #}
+            {# 5 · SCOPE SPECIFICATION #}
+            {# ══════════════════════════════════════════════════════════ #}
+            <div class="px-6 py-5">
+                <div class="mb-4">
+                    <p class="text-sm font-semibold text-slate-800">Scope Specification</p>
+                    <p class="mt-0.5 text-xs text-slate-400">
+                        Each profile type is allowed by default. Uncheck to restrict and define a custom scope.
+                    </p>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-100">
+
+                    {# ── EXCLUSIVELY FOR COHORT (priority override) ── #}
+                    <div id="scope-cohort-override" class="bg-gradient-to-r from-violet-50 to-purple-50 border-b border-violet-200">
+                        <div class="flex items-center justify-between gap-4 px-5 py-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-violet-100 flex items-center justify-center flex-shrink-0">
+                                    <svg class="h-4 w-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <p class="text-sm font-semibold text-violet-900">Exclusively for Cohort</p>
+                                        <span class="inline-flex items-center rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wide">High Priority</span>
+                                    </div>
+                                    <p class="text-xs text-violet-500 mt-0.5">Overrides all other scope conditions — only cohort members may register</p>
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="exclusively_for_cohort"
+                                    class="h-4 w-4 rounded border-violet-300 text-violet-600 focus:ring-violet-500">
+                                <span class="text-xs font-medium text-violet-700">Enable</span>
+                            </label>
+                        </div>
+
+                        {# Cohort selector panel — hidden until toggled #}
+                        <div id="cohort-selector-panel" class="hidden px-5 pb-4">
+                            <div class="rounded-lg border border-violet-200 bg-white overflow-hidden">
+                                <div class="flex items-center justify-between px-3 py-2 bg-violet-50 border-b border-violet-100">
+                                    <p class="text-xs font-semibold text-violet-700 uppercase tracking-wider">Select Cohorts</p>
+                                    <span id="cohort-count-badge" class="text-xs font-medium text-violet-500">None selected</span>
+                                </div>
+                                <div id="cohort-checkbox-list" class="max-h-48 overflow-y-auto divide-y divide-slate-50 py-1">
+                                    {# Populated by JS from COHORT_LIST #}
+                                    <p class="px-4 py-3 text-xs text-slate-400 italic" id="cohort-empty-msg">No cohorts available. Create cohorts first.</p>
+                                </div>
+                            </div>
+                            {# Hidden inputs for selected cohorts are injected by JS #}
+                            <div id="cohort-hidden-inputs"></div>
+                        </div>
+                    </div>
+
+                    {# Scope categories — wrapped so they can be disabled as a group #}
+                    <div id="scope-standard-controls">
+                    <div class="scope-category" id="scope-student">
+                        {# Header row with checkbox #}
+                        <div
+                            class="flex items-center justify-between gap-4 px-5 py-4 bg-white hover:bg-slate-50/60 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center flex-shrink-0">
+                                    <svg class="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">MCET Students</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Internal students registered under MCET</p>
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="allow_student" name="allow_internal_registration"
+                                    value="true" {% if config.allow_internal_registration %}checked{% endif %}
+                                    class="scope-toggle h-4 w-4 rounded border-slate-300 text-gray-600 focus:ring-gray-500"
+                                    data-target="scope-student-body">
+                                <span class="text-xs font-medium text-slate-600">Allow all</span>
+                            </label>
+                        </div>
+                        {# Expandable body #}
+                        <div id="scope-student-body"
+                            class="scope-body px-5 py-4 bg-slate-50/60 border-t border-slate-100 {% if config.allow_internal_registration %}hidden{% endif %}">
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Custom Scope —
+                                MCET Students</p>
+                            {# Dynamic list builder #}
+                            <div class="scope-builder" data-category="student">
+                                {# Input row #}
+                                <div class="scope-input-row flex flex-wrap gap-2 items-end mb-3">
+                                    <div class="flex-1 min-w-[160px]">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Department</label>
+                                        <select
+                                            class="scope-dept-select w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500/20">
+                                            <option value="">— Select Department —</option>
+                                            {% for dept in depts %}
+                                            <option value="{{ dept.id }}" data-label="{{ dept.name }}">{{ dept.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="flex-1 min-w-[180px]">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Year of
+                                            Study</label>
+                                        <div class="scope-yos-multiselect relative">
+                                            <button type="button"
+                                                class="yos-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition">
+                                                <span class="yos-summary truncate">Select years…</span>
+                                                <svg class="h-4 w-4 text-slate-400 flex-shrink-0" fill="none"
+                                                    stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </button>
+                                            <div
+                                                class="yos-panel hidden absolute z-20 mt-1 w-full min-w-[180px] rounded-xl border border-slate-200 bg-white shadow-lg py-1.5">
+                                                {% for y in yos %}
+                                                <label
+                                                    class="flex items-center gap-2.5 px-3 py-1.5 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                                    <input type="checkbox"
+                                                        class="yos-cb h-4 w-4 rounded border-slate-300 text-slate-800"
+                                                        value="{{ y.id }}" data-label="{{ y.name }}">
+                                                    {{ y.name }}
+                                                </label>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button"
+                                        class="scope-add-btn flex-shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 transition-colors">
+                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        Add
+                                    </button>
+                                </div>
+                                {# Cards container #}
+                                <div class="scope-cards space-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# ── External Students ── #}
+                    <div class="scope-category" id="scope-external">
+                        <div
+                            class="flex items-center justify-between gap-4 px-5 py-4 bg-white hover:bg-slate-50/60 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center flex-shrink-0">
+                                    <svg class="h-4 w-4 text-indigo-600" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">External Students</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Students from other institutions</p>
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="allow_external" name="allow_external_registration"
+                                    value="true" {% if config.allow_external_registration %}checked{% endif %}
+                                    class="scope-toggle h-4 w-4 rounded border-slate-300 text-gray-600 focus:ring-gray-500"
+                                    data-target="scope-external-body">
+                                <span class="text-xs font-medium text-slate-600">Allow all</span>
+                            </label>
+                        </div>
+                        <div id="scope-external-body"
+                            class="scope-body px-5 py-4 bg-slate-50/60 border-t border-slate-100 {% if config.allow_external_registration %}hidden{% endif %}">
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Custom Scope —
+                                External Students</p>
+                            <div class="scope-builder" data-category="external">
+                                <div class="scope-input-row flex flex-wrap gap-2 items-end mb-3">
+                                    <div class="flex-1 min-w-[160px]">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Department</label>
+                                        <select
+                                            class="scope-dept-select w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500/20">
+                                            <option value="">— Select Department —</option>
+                                            {% for dept in depts %}
+                                            <option value="{{ dept.id }}" data-label="{{ dept.name }}">{{ dept.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="flex-1 min-w-[180px]">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Year of
+                                            Study</label>
+                                        <div class="scope-yos-multiselect relative">
+                                            <button type="button"
+                                                class="yos-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition">
+                                                <span class="yos-summary truncate">Select years…</span>
+                                                <svg class="h-4 w-4 text-slate-400 flex-shrink-0" fill="none"
+                                                    stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </button>
+                                            <div
+                                                class="yos-panel hidden absolute z-20 mt-1 w-full min-w-[180px] rounded-xl border border-slate-200 bg-white shadow-lg py-1.5">
+                                                {% for y in yos %}
+                                                <label
+                                                    class="flex items-center gap-2.5 px-3 py-1.5 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                                    <input type="checkbox"
+                                                        class="yos-cb h-4 w-4 rounded border-slate-300 text-slate-800"
+                                                        value="{{ y.id }}" data-label="{{ y.name }}">
+                                                    {{ y.name }}
+                                                </label>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button type="button"
+                                        class="scope-add-btn flex-shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 transition-colors">
+                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        Add
+                                    </button>
+                                </div>
+                                <div class="scope-cards space-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# ── Faculty / Jury ── #}
+                    <div class="scope-category" id="scope-faculty">
+                        <div
+                            class="flex items-center justify-between gap-4 px-5 py-4 bg-white hover:bg-slate-50/60 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center flex-shrink-0">
+                                    <svg class="h-4 w-4 text-slate-600" fill="none" stroke="currentColor"
+                                        viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0112 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+                                    </svg>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">Faculty / Jury Members</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Faculty and event jury participants</p>
+                                </div>
+                            </div>
+                            <label class="flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="allow_faculty" name="allow_faculty_registration" value="true"
+                                    {% if config.allow_faculty_registration %}checked{% endif %}
+                                    class="scope-toggle h-4 w-4 rounded border-slate-300 text-slate-600 focus:ring-slate-500"
+                                    data-target="scope-faculty-body">
+                                <span class="text-xs font-medium text-slate-600">Allow all</span>
+                            </label>
+                        </div>
+                        {# Faculty: dept only — no YoS #}
+                        <div id="scope-faculty-body"
+                            class="scope-body px-5 py-4 bg-slate-50/60 border-t border-slate-100 {% if config.allow_faculty_registration %}hidden{% endif %}">
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Custom Scope —
+                                Faculty / Jury</p>
+                            <div class="scope-builder" data-category="faculty">
+                                <div class="scope-input-row flex flex-wrap gap-2 items-end mb-3">
+                                    <div class="flex-1 min-w-[200px]">
+                                        <label class="block text-xs font-medium text-slate-600 mb-1">Department</label>
+                                        <select
+                                            class="scope-dept-select w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-500/20">
+                                            <option value="">— Select Department —</option>
+                                            {% for dept in depts %}
+                                            <option value="{{ dept.id }}" data-label="{{ dept.name }}">{{ dept.name }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    {# No YoS for faculty #}
+                                    <button type="button"
+                                        class="scope-add-btn flex-shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700 transition-colors">
+                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M12 4v16m8-8H4" />
+                                        </svg>
+                                        Add
+                                    </button>
+                                </div>
+                                <div class="scope-cards space-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    </div>{# /scope-standard-controls #}
+
+                </div>{# /scope categories card #}
+            </div>
+
+            {# ── Form Actions ── #}
+            <div class="px-6 py-5 flex items-center gap-3">
+                <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-6 py-2.5 text-sm font-medium text-white hover:bg-slate-700 transition-colors focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Save Changes
+                </button>
+                <a href="{% url 'registration_configuration' uuid=event.uuid event_name=event.event_name %}"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                    Cancel
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        'use strict';
+
+        /* ══════════════════════════════════════════════════════
+           0.  Cohort override — render list + toggle behaviour
+        ══════════════════════════════════════════════════════ */
+        var cohortToggle     = document.getElementById('exclusively_for_cohort');
+        var cohortPanel      = document.getElementById('cohort-selector-panel');
+        var cohortList       = document.getElementById('cohort-checkbox-list');
+        var cohortBadge      = document.getElementById('cohort-count-badge');
+        var cohortEmptyMsg   = document.getElementById('cohort-empty-msg');
+        var cohortHiddenWrap = document.getElementById('cohort-hidden-inputs');
+        var standardControls = document.getElementById('scope-standard-controls');
+
+        // Build cohort checkboxes from server-injected list
+        if (COHORT_LIST.length > 0) {
+            cohortEmptyMsg.remove();
+            COHORT_LIST.forEach(function (c) {
+                var lbl = document.createElement('label');
+                lbl.className = 'cohort-option flex items-center gap-2.5 px-4 py-2 hover:bg-violet-50 cursor-pointer text-sm text-slate-700 transition-colors';
+                var cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'cohort-cb h-4 w-4 rounded border-slate-300 text-violet-600 focus:ring-violet-500';
+                cb.value = c.id;
+                cb.dataset.name = c.name;
+                if (PREFILL_COHORT_IDS.indexOf(c.id) !== -1) cb.checked = true;
+                cb.addEventListener('change', syncCohortHiddens);
+                lbl.appendChild(cb);
+                lbl.appendChild(document.createTextNode(c.name));
+                cohortList.appendChild(lbl);
+            });
+        }
+
+        function syncCohortHiddens() {
+            cohortHiddenWrap.innerHTML = '';
+            var checked = cohortList.querySelectorAll('.cohort-cb:checked');
+            checked.forEach(function (c) {
+                var inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'only_cohort_registration[]';
+                inp.value = c.value;
+                cohortHiddenWrap.appendChild(inp);
+            });
+            cohortBadge.textContent = checked.length ? checked.length + ' selected' : 'None selected';
+        }
+
+        function applyOverrideState(enabled) {
+            if (enabled) {
+                cohortPanel.classList.remove('hidden');
+                standardControls.querySelectorAll('input, select, button').forEach(function (el) {
+                    el.disabled = true;
+                });
+                standardControls.style.opacity = '0.4';
+                standardControls.style.pointerEvents = 'none';
+                standardControls.style.userSelect = 'none';
+            } else {
+                cohortPanel.classList.add('hidden');
+                standardControls.querySelectorAll('input, select, button').forEach(function (el) {
+                    el.disabled = false;
+                });
+                standardControls.style.opacity = '';
+                standardControls.style.pointerEvents = '';
+                standardControls.style.userSelect = '';
+                cohortHiddenWrap.innerHTML = '';
+            }
+        }
+
+        cohortToggle.addEventListener('change', function () {
+            applyOverrideState(this.checked);
+        });
+
+        // Initialise from prefill (edit form: restore saved state)
+        if (PREFILL_COHORT_IDS.length > 0) {
+            cohortToggle.checked = true;
+            applyOverrideState(true);
+            syncCohortHiddens();
+        }
+
+        /* ══════════════════════════════════════════════════════
+           1.  Scope toggle (checkbox → show/hide body)
+        ══════════════════════════════════════════════════════ */
+        document.querySelectorAll('.scope-toggle').forEach(function (cb) {
+            var targetId = cb.dataset.target;
+            var body = document.getElementById(targetId);
+
+            function sync() {
+                if (cb.checked) {
+                    body.classList.add('hidden');
+                } else {
+                    body.classList.remove('hidden');
+                }
+            }
+            cb.addEventListener('change', sync);
+            sync();
+        });
+
+        /* ══════════════════════════════════════════════════════
+           2.  YoS multi-select dropdown
+        ══════════════════════════════════════════════════════ */
+        document.querySelectorAll('.scope-yos-multiselect').forEach(function (wrap) {
+            var trigger = wrap.querySelector('.yos-trigger');
+            var panel = wrap.querySelector('.yos-panel');
+            var summary = wrap.querySelector('.yos-summary');
+            var cbs = wrap.querySelectorAll('.yos-cb');
+
+            function updateSummary() {
+                var labels = [];
+                cbs.forEach(function (c) { if (c.checked) labels.push(c.dataset.label); });
+                summary.textContent = labels.length ? labels.join(', ') : 'Select years…';
+            }
+
+            trigger.addEventListener('click', function (e) {
+                e.stopPropagation();
+                panel.classList.toggle('hidden');
+            });
+            panel.addEventListener('click', function (e) { e.stopPropagation(); });
+            cbs.forEach(function (c) { c.addEventListener('change', updateSummary); });
+            document.addEventListener('click', function () { panel.classList.add('hidden'); });
+        });
+
+        /* ══════════════════════════════════════════════════════
+           3.  Dynamic scope card builder
+        ══════════════════════════════════════════════════════ */
+        function buildCard(deptId, deptLabel, yosData, category) {
+            var card = document.createElement('div');
+            card.className = 'scope-card flex flex-wrap items-start gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3';
+            card.dataset.deptId = deptId;
+
+            var payload = {
+                dept: parseInt(deptId, 10),
+                yos: yosData.map(function (y) { return parseInt(y.id, 10); })
+            };
+            var hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'scope_' + category + '[]';
+            hiddenInput.value = JSON.stringify(payload);
+            card.appendChild(hiddenInput);
+
+            var deptBadge = document.createElement('span');
+            deptBadge.className = 'inline-flex items-center rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs font-semibold text-blue-700';
+            deptBadge.textContent = deptLabel;
+            card.appendChild(deptBadge);
+
+            yosData.forEach(function (y) {
+                var yb = document.createElement('span');
+                yb.className = 'inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-medium text-amber-700';
+                yb.textContent = y.label;
+                card.appendChild(yb);
+            });
+
+            var removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'ml-auto flex-shrink-0 text-slate-400 hover:text-red-500 transition-colors';
+            removeBtn.innerHTML = '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+            removeBtn.addEventListener('click', function () { card.remove(); });
+            card.appendChild(removeBtn);
+
+            return card;
+        }
+
+        document.querySelectorAll('.scope-builder').forEach(function (builder) {
+            var category = builder.dataset.category;
+            var isFaculty = category === 'faculty';
+            var deptSelect = builder.querySelector('.scope-dept-select');
+            var addBtn = builder.querySelector('.scope-add-btn');
+            var cardsWrap = builder.querySelector('.scope-cards');
+            var yosWrap = builder.querySelector('.scope-yos-multiselect');
+
+            addBtn.addEventListener('click', function () {
+                var deptId = deptSelect.value;
+                var deptLabel = deptSelect.options[deptSelect.selectedIndex].dataset.label;
+                if (!deptId) { deptSelect.focus(); return; }
+
+                var yosData = [];
+                if (!isFaculty && yosWrap) {
+                    yosWrap.querySelectorAll('.yos-cb:checked').forEach(function (c) {
+                        yosData.push({ id: c.value, label: c.dataset.label });
+                    });
+                }
+
+                cardsWrap.appendChild(buildCard(deptId, deptLabel, yosData, category));
+
+                deptSelect.value = '';
+                if (!isFaculty && yosWrap) {
+                    yosWrap.querySelectorAll('.yos-cb').forEach(function (c) { c.checked = false; });
+                    yosWrap.querySelector('.yos-summary').textContent = 'Select years…';
+                }
+            });
+        });
+
+        /* ══════════════════════════════════════════════════════
+           4.  Escape key closes any open YoS panel
+        ══════════════════════════════════════════════════════ */
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.yos-panel').forEach(function (p) { p.classList.add('hidden'); });
+            }
+        });
+
+        /* ══════════════════════════════════════════════════════
+           5.  Pre-populate scope cards from saved data (SCOPE_PREFILL)
+               Note: only runs when cohort override is NOT active
+        ══════════════════════════════════════════════════════ */
+        (function initScopePrefill() {
+            var CATEGORY_MAP = {
+                student:  'student',
+                external: 'external',
+                faculty:  'faculty',
+            };
+            Object.keys(CATEGORY_MAP).forEach(function (cat) {
+                var entries = SCOPE_PREFILL[cat];
+                if (!entries || entries.length === 0) return;
+
+                var toggleId = { student: 'allow_student', external: 'allow_external', faculty: 'allow_faculty' }[cat];
+                var bodyId   = 'scope-' + cat + '-body';
+                var toggle   = document.getElementById(toggleId);
+                var body     = document.getElementById(bodyId);
+                if (toggle) toggle.checked = false;
+                if (body)   body.classList.remove('hidden');
+
+                var builder   = document.querySelector('.scope-builder[data-category="' + cat + '"]');
+                if (!builder) return;
+                var cardsWrap = builder.querySelector('.scope-cards');
+
+                entries.forEach(function (entry) {
+                    cardsWrap.appendChild(
+                        buildCard(entry.dept, entry.dept_label, entry.yos || [], cat)
+                    );
+                });
+            });
+        })();
+
+    })();
+</script>
+{% endblock %}

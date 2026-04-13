@@ -1,0 +1,959 @@
+{% extends "orchestrate/dashboard_base.html" %}
+{% load static %}
+{% load custom_filter %}
+{% block title %}Manage Permissions{% endblock %}
+{% block dashboard_title %}Manage Permissions{% endblock %}
+
+{% block body %}
+<div class="mx-auto p-4 sm:p-6 lg:p-8">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+
+        <!-- Back link -->
+        <div class="mb-4">
+            <a href="{% url 'manage_access' uuid=event.uuid event_name=event.event_name %}"
+                class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                </svg>
+                Back to Manage Access
+            </a>
+        </div>
+
+        <!-- Page Header -->
+        <div class="mb-6 border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">Manage Permissions</h1>
+            <p class="mt-1 text-sm text-slate-500">Manage user access to this event's dashboard with specific module
+                permissions and allowed operations.</p>
+        </div>
+
+        <form id="delegate-permissions-form" class="space-y-4 primary-form" method="post">
+            {% csrf_token %}
+
+            <!-- ══════════════════════════════════════════════ -->
+            <!--  SECTION 1 · User Assignment                  -->
+            <!-- ══════════════════════════════════════════════ -->
+            <div class="pb-1 pt-1">
+                <h2 class="text-base font-semibold text-slate-800">Assigned User</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Assigned User can not be changed, if you'd like to duplicate the permission values, do so in the manage access page</p>
+            </div>
+
+            <!-- Existing user: autocomplete text input -->
+            <div id="panel-existing"
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="user" class="text-sm font-medium text-slate-700">
+                    User
+                    <span class="ml-1 text-red-500">*</span>
+                </label>
+                <div class="relative">
+                    <input id="user" type="text" disabled
+                        value="{{user.first_name}} {{user.last_name}}"
+                        class="cursor-not-allowed w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                </div>
+            </div>
+
+            <!-- ══════════════════════════════════════════════ -->
+            <!--  SECTION 2 · Round Access                     -->
+            <!-- ══════════════════════════════════════════════ -->
+            <div class="pt-4 pb-2">
+                <h2 class="text-base font-semibold text-slate-800">Round Permission</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Permitted Rounds cannot be changed, if you'd like to add rounds, do so from manage access page</p>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-100">
+                <div class="flex items-center justify-between gap-4 px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                    <!-- Left: round info -->
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-slate-800 truncate">{{ round.round_name }}</p>
+                        <p class="text-xs text-slate-400 mt-0.5 truncate">{{ round.track.track_name }}</p>
+                    </div>
+                    <!-- Right: checkbox + state label -->
+                    <label class="round-access-label cursor-not-allowed inline-flex flex-shrink-0 items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 transition-colors hover:bg-slate-100 select-none">
+                        <input type="checkbox" checked disabled name="round_access" value="{{ round.id }}"
+                            class="round-access-cb h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                        <span class="round-state-text text-xs font-medium text-slate-400">Selected</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- ══════════════════════════════════════════════ -->
+            <!--  SECTION 3 · Permission Matrix                -->
+            <!-- ══════════════════════════════════════════════ -->
+
+            <!-- Guard wrapper: disabled until at least one round is selected -->
+            <div id="perm-matrix-section" class="relative mt-2">
+
+                <div class="pt-4 pb-2">
+                    <h2 class="text-base font-semibold text-slate-800">Permissions</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Define what operations this delegate can perform on each
+                        module. All permissions default to <em>No Access</em>.</p>
+                </div>
+
+                <!-- Matrix visible column headings (desktop) -->
+                <!-- <div
+                    class="hidden md:grid md:grid-cols-[1fr_260px] gap-3 px-4 py-2 bg-slate-50 rounded-lg border border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    <span>Permission Attribute</span>
+                    <span>Permission Level</span>
+                </div> -->
+
+                 <!-- ─── Reports Access ─── -->
+                <!-- <div class="mt-6">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reports Access</span>
+                        <div class="flex-1 h-px bg-slate-100"></div>
+                    </div>
+
+                <div class="rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-100">
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-slate-800">Access Event Report</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Report</p>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox" checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_event_report" value="read_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                    Access</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_download_event_report" value="download_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
+                                    Access</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-slate-800">Access Participation Attendance</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Report</p>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_attendance_report" value="read_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                    Access</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_download_attendance_report" value="download_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
+                                    Access</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-slate-800">Access Jury Evaluation Sheet</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Report</p>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_evaluation_report" value="read_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                    Access</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_download_evaluation_report" value="download_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
+                                    Access</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-slate-800">Access File Submission Report</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Report</p>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_file_submission_report" value="read_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                    Access</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_download_file_submission_report" value="download_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
+                                    Access</label>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div> -->
+
+            <!-- ─── Configuration Permissions ─── -->
+            <div class="mt-4">
+
+                <!-- ══ Module Permissions ══ -->
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Module Permissions</span>
+                    <div class="flex-1 h-px bg-slate-100"></div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
+                    <!-- Registration Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-muted">Access Registration Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox" name="no_access_re"
+                                        {% if not accessProvisoned.registrationconfiguration %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                    <input
+                                        type="checkbox" name="perm_create_registration_config" value="registrationconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb"
+                                        {% if accessProvisoned.registrationconfiguration|array_contains:"create" %} checked {% endif %}
+                                        /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_registration_config" value="registrationconfiguration"
+                                        {% if accessProvisoned.registrationconfiguration|array_contains:"read" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_registration_config" value="registrationconfiguration"
+                                        {% if accessProvisoned.registrationconfiguration|array_contains:"update" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_registration_config" value="registrationconfiguration"
+                                        {% if accessProvisoned.registrationconfiguration|array_contains:"delete" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Team Formation Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Team Formation Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"
+                                        {% if not accessProvisoned.teamconfiguration %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_team_configuration" value="teamconfiguration"
+                                        {% if accessProvisoned.teamconfiguration|array_contains:"create" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_team_configuration" value="teamconfiguration"
+                                        {% if accessProvisoned.teamconfiguration|array_contains:"read" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_team_configuration" value="teamconfiguration"
+                                        {% if accessProvisoned.teamconfiguration|array_contains:"update" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_team_configuration" value="teamconfiguration"
+                                        {% if accessProvisoned.teamconfiguration|array_contains:"delete" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Submission Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access File Submission Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"
+                                        {% if not accessProvisoned.filesubmissionconfiguration %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_file_submission" value="filesubmissionconfiguration"
+                                        {% if accessProvisoned.filesubmissionconfiguration|array_contains:"create" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_file_submission" value="filesubmissionconfiguration"
+                                        {% if accessProvisoned.filesubmissionconfiguration|array_contains:"read" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_file_submission" value="filesubmissionconfiguration"
+                                        {% if accessProvisoned.filesubmissionconfiguration|array_contains:"update" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_file_submission" value="filesubmissionconfiguration"
+                                        {% if accessProvisoned.filesubmissionconfiguration|array_contains:"delete" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Jury Panel Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Jury Panel Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"
+                                    {% if not accessProvisoned.jurypanelconfiguration %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_jury_panel" value="jurypanelconfiguration"
+                                        {% if accessProvisoned.jurypanelconfiguration|array_contains:"create" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_jury_panel" value="jurypanelconfiguration"
+                                        {% if accessProvisoned.jurypanelconfiguration|array_contains:"read" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_jury_panel" value="jurypanelconfiguration"
+                                         {% if accessProvisoned.jurypanelconfiguration|array_contains:"update" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_jury_panel" value="jurypanelconfiguration"
+                                         {% if accessProvisoned.jurypanelconfiguration|array_contains:"delete" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Configurations -->
+                     <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Attendance Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"
+                                    {% if not accessProvisoned.attendanceconfiguration %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_attendance_configuration" value="attendanceconfiguration"
+                                        {% if accessProvisoned.attendanceconfiguration|array_contains:"create" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_attendance_configuration" value="attendanceconfiguration"
+                                        {% if accessProvisoned.attendanceconfiguration|array_contains:"read" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_attendance_configuration" value="attendanceconfiguration"
+                                        {% if accessProvisoned.attendanceconfiguration|array_contains:"update" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_attendance_configuration" value="attendanceconfiguration"
+                                        {% if accessProvisoned.attendanceconfiguration|array_contains:"delete" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Support Files Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Support Files Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"
+                                        {% if not accessProvisoned.supportfileconfiguration %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_support_file_config" value="supportfileconfiguration"
+                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"create" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_support_file_config" value="supportfileconfiguration"
+                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"read" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_support_file_config" value="supportfileconfiguration"
+                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"update" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_support_file_config" value="supportfileconfiguration"
+                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"delete" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Create Cohort Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Create Cohort Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-[100] mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"
+                                    {% if not accessProvisoned.cohort %} checked {% endif %}  
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_cohort_config" value="cohort"
+                                        {% if accessProvisoned.cohort|array_contains:"create" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_cohort_config" value="cohort"
+                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"read" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_cohort_config" value="cohort"
+                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"update" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_cohort_config" value="cohort"
+                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"delete" %} checked {% endif %}
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!-- /config rows -->
+                </div><!-- /config section -->
+
+            </div><!-- /perm-matrix-section guard wrapper -->
+
+
+            <!-- Submit -->
+            <div class="pt-5 flex gap-3 flex-wrap">
+                <button type="submit"
+                    class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-slate-800 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    Modify Permissions
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </button>
+                <a
+                    href="{% url 'revoke_permission' uuid=event.uuid round_id=round.id user_id=user.id %}"
+                    class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-red-600 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    Revoke Access
+                    <img src="{% static 'images/alert-circle.svg' %}" class="h-4 w-4 flex-shrink-0 invert" alt="Revoke Icon" />
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        /* ── 1. User-type radio toggle ────────────────────────── */
+        // const radios = document.querySelectorAll('input[name="user_type"]');
+        // const panelExisting = document.getElementById('panel-existing');
+        // const panelNew = document.getElementById('panel-new');
+        // const userTypeCards = document.querySelectorAll('.user-type-card');
+        // const round_selections = document.querySelectorAll('.round_selection')
+
+        // function highlightCards() {
+        //     userTypeCards.forEach(card => {
+        //         const radio = card.querySelector('input[type="radio"]');
+        //         if (radio.checked) {
+        //             card.classList.add('border-blue-500', 'bg-blue-50/40');
+        //             card.classList.remove('border-slate-300');
+        //         } else {
+        //             card.classList.remove('border-blue-500', 'bg-blue-50/40');
+        //             card.classList.add('border-slate-300');
+        //         }
+        //     });
+        // }
+
+        // function syncPanels() {
+        //     const val = document.querySelector('input[name="user_type"]:checked').value;
+        //     const existingUser = document.getElementById('existing_user');
+        //     const newUsername = document.getElementById('new_username');
+        //     const newPassword = document.getElementById('new_password');
+
+
+        //     if (val === 'existing') {
+        //         panelExisting.classList.remove('hidden');
+        //         panelNew.classList.add('hidden');
+        //         existingUser.setAttribute('required', '');
+        //         newUsername.removeAttribute('required');
+        //         newPassword.removeAttribute('required');
+        //     } else {
+        //         panelExisting.classList.add('hidden');
+        //         panelNew.classList.remove('hidden');
+        //         existingUser.removeAttribute('required');
+        //         newUsername.setAttribute('required', '');
+        //         newPassword.setAttribute('required', '');
+        //     }
+        //     highlightCards();
+        // }
+
+        // radios.forEach(r => r.addEventListener('change', syncPanels));
+        // syncPanels();
+
+        /* ── 3. Existing-user autocomplete ───────────────────── */
+        // const userSearchInput = document.getElementById('existing_user');
+        // const userIdHidden = document.getElementById('existing_user_id');
+        // const autocompleteList = document.getElementById('user-autocomplete-list');
+        // const AUTOFILL_URL = 'http://127.0.0.1:8000/api/provision/user-autofill/';
+        // let acDebounceTimer = null;
+        // let acLastQuery = '';
+
+        // function showAutocomplete(results) {
+        //     autocompleteList.innerHTML = '';
+        //     if (!results || results.length === 0) {
+        //         autocompleteList.classList.add('hidden');
+        //         return;
+        //     }
+        //     results.forEach(function (user) {
+        //         const fullName = (user.first_name + ' ' + user.last_name).trim() || user.email;
+        //         const li = document.createElement('li');
+        //         li.setAttribute('role', 'option');
+        //         li.className = 'flex flex-col px-4 py-2.5 cursor-pointer hover:bg-slate-50 transition-colors';
+        //         li.innerHTML =
+        //             '<span class="text-sm font-medium text-slate-800">' + fullName + '</span>' +
+        //             '<span class="text-xs text-slate-400 mt-0.5">' + user.email + '</span>';
+        //         li.addEventListener('mousedown', function (e) {
+        //             /* mousedown fires before blur so the value is captured */
+        //             e.preventDefault();
+        //             userSearchInput.value = user.email;
+        //             userIdHidden.value = user.email;   /* mark as a valid selection */
+        //             acLastQuery = user.email;
+        //             autocompleteList.classList.add('hidden');
+        //             /* Visual: clear any error, show the selected state */
+        //             setUserInputState('valid');
+        //         });
+        //         autocompleteList.appendChild(li);
+        //     });
+        //     autocompleteList.classList.remove('hidden');
+        // }
+
+        // function fetchSuggestions(query) {
+        //     fetch(AUTOFILL_URL, {
+        //         method: 'POST',
+        //         headers: { 'Content-Type': 'application/json' },
+        //         body: JSON.stringify({ query: query })
+        //     })
+        //         .then(function (res) { return res.ok ? res.json() : []; })
+        //         .then(function (data) {
+        //             /* Only render if the query is still current (guards stale responses) */
+        //             if (query === acLastQuery) showAutocomplete(data);
+        //         })
+        //         .catch(function () { autocompleteList.classList.add('hidden'); });
+        // }
+
+        /* ── Helper: switch the input between neutral / valid / error visual states ── */
+        // const userSelectionError = document.getElementById('user-selection-error');
+        // const userSelectionHint = document.getElementById('user-selection-hint');
+        // function setUserInputState(state) {
+        //     /* Reset classes */
+        //     userSearchInput.classList.remove(
+        //         'border-red-400', 'focus:border-red-400', 'focus:ring-red-100',
+        //         'border-green-400', 'focus:border-green-400', 'focus:ring-green-100'
+        //     );
+        //     userSelectionError.classList.add('hidden');
+        //     userSelectionHint.classList.remove('hidden');
+
+        //     if (state === 'error') {
+        //         userSearchInput.classList.add('border-red-400', 'focus:border-red-400', 'focus:ring-red-100');
+        //         userSelectionError.classList.remove('hidden');
+        //         userSelectionHint.classList.add('hidden');
+        //     } else if (state === 'valid') {
+        //         userSearchInput.classList.add('border-green-400', 'focus:border-green-400', 'focus:ring-green-100');
+        //     }
+        // }
+
+        // userSearchInput.addEventListener('input', function () {
+        //     const val = this.value.trim();
+        //     /* Any keystroke invalidates a prior selection */
+        //     userIdHidden.value = '';
+        //     clearTimeout(acDebounceTimer);
+        //     /* Clear any lingering error / valid state while the user is searching */
+        //     setUserInputState('neutral');
+
+        //     if (val.length < 3) {
+        //         autocompleteList.classList.add('hidden');
+        //         acLastQuery = '';
+        //         return;
+        //     }
+
+        //     acLastQuery = val;
+        //     acDebounceTimer = setTimeout(function () {
+        //         fetchSuggestions(val);
+        //     }, 250);   /* 250 ms debounce */
+        // });
+
+        /* Hide dropdown when focus leaves the input */
+        // userSearchInput.addEventListener('blur', function () {
+        //     /* Small delay so mousedown on an item fires first */
+        //     setTimeout(function () {
+        //         autocompleteList.classList.add('hidden');
+        //     }, 150);
+        // });
+
+        /* Re-open list if user clicks back into the field and already has results */
+        // userSearchInput.addEventListener('focus', function () {
+        //     /* Clear error once the user actively re-engages the field */
+        //     if (userIdHidden.value === '') setUserInputState('neutral');
+        //     if (this.value.trim().length >= 3 && autocompleteList.children.length > 0) {
+        //         autocompleteList.classList.remove('hidden');
+        //     }
+        // });
+
+        /* ── 5. Permission matrix guard: lock until a round is chosen ─ */
+        // const permSection  = document.getElementById('perm-matrix-section');
+        // const permOverlay  = document.getElementById('perm-lock-overlay');
+        // const submitBtn    = document.querySelector('#delegate-permissions-form .form-submit');
+        // function syncPermissionsGuard() {
+        //     const anyRoundChecked = [...document.querySelectorAll('.round-access-cb')].some(cb => cb.checked);
+        //     if (anyRoundChecked) {
+        //         permOverlay.classList.add('hidden');
+        //         permSection.style.pointerEvents = '';
+        //         permSection.style.userSelect    = '';
+        //         submitBtn.disabled = false;
+        //         submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        //     } else {
+        //         permOverlay.classList.remove('hidden');
+        //         permSection.style.pointerEvents = 'none';
+        //         permSection.style.userSelect    = 'none';
+        //         submitBtn.disabled = true;
+        //         submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        //     }
+        // }
+
+        /* ── Form submit guard: reject if existing mode but no suggestion selected ── */
+        // const delegateForm = document.getElementById('delegate-permissions-form');
+        // delegateForm.addEventListener('submit', function (e) {
+        //     const mode = document.querySelector('input[name="user_type"]:checked').value;
+        //     if (mode === 'existing' && userIdHidden.value.trim() === '') {
+        //         e.preventDefault();
+        //         userSearchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        //         userSearchInput.focus();
+        //         setUserInputState('error');
+        //     }
+        // });
+
+        /* ── 2. Permission dropdown (body-portal) ──────────────────── */
+        const allDropWraps = document.querySelectorAll('.perm-dropdown-wrap');
+
+        function returnPanel(panel) {
+            if (!panel) return;                                  /* null guard */
+            if (panel._portalWrap && panel.parentNode === document.body) {
+                panel._portalWrap.appendChild(panel);
+            }
+            panel.style.cssText = '';
+            panel.classList.add('hidden');
+        }
+
+        function closeAllDropdowns(exceptWrap) {
+            allDropWraps.forEach(function (w) {
+                if (w !== exceptWrap) {
+                    /* Use the stored reference — panel may have been moved to body */
+                    returnPanel(w._panel);
+                    if (w._arrow) w._arrow.style.transform = '';
+                }
+            });
+        }
+
+        function openPanel(wrap, panel, arrow) {
+            const rect = wrap.querySelector('.perm-trigger').getBoundingClientRect();
+
+            panel._portalWrap = wrap;
+            document.body.appendChild(panel);
+
+            panel.style.position  = 'fixed';
+            panel.style.zIndex    = '9999';
+            panel.style.width     = '208px';
+            panel.style.top       = (rect.bottom + 4) + 'px';
+            panel.style.right     = (window.innerWidth - rect.right) + 'px';
+            panel.style.left      = 'auto';
+            panel.style.margin    = '0';
+            panel.classList.remove('hidden');
+
+            arrow.style.transform = 'rotate(180deg)';
+        }
+
+        allDropWraps.forEach(function (wrap) {
+            const trigger    = wrap.querySelector('.perm-trigger');
+            const panel      = wrap.querySelector('.perm-panel');
+            const arrow      = wrap.querySelector('.perm-arrow');
+            const summaryEl  = trigger.querySelector('.perm-summary');
+            const noAccessCb = wrap.querySelector('.no-access-cb');
+            const permCbs    = wrap.querySelectorAll('.perm-cb');
+
+            /* Pin references onto the wrap so closeAllDropdowns can find them
+               even after the panel has been moved to document.body */
+            wrap._panel = panel;
+            wrap._arrow = arrow;
+
+            trigger.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const isOpen = !panel.classList.contains('hidden');
+                if (isOpen) {
+                    closeAllDropdowns(null);
+                } else {
+                    closeAllDropdowns(wrap);
+                    openPanel(wrap, panel, arrow);
+                }
+            });
+
+            panel.addEventListener('click', function (e) { e.stopPropagation(); });
+
+            function updateSummary() {
+                const labels = [...permCbs]
+                    .filter(function (cb) { return cb.checked; })
+                    .map(function (cb) { return cb.closest('label').textContent.trim(); });
+
+                if (labels.length === 0) {
+                    summaryEl.textContent = 'No Access';
+                    summaryEl.classList.remove('text-blue-700', 'font-semibold');
+                } else {
+                    summaryEl.textContent = labels.join(', ');
+                    summaryEl.classList.add('text-blue-700', 'font-semibold');
+                }
+            }
+            updateSummary();
+
+            noAccessCb.addEventListener('change', function () {
+                if (this.getAttribute('data-accesstype') === 'default_exist' && this.checked) {
+                    this.checked = false;
+                    return;
+                }
+                if (this.checked) {
+                    permCbs.forEach(function (cb) { cb.checked = false; });
+                }
+                updateSummary();
+            });
+
+            permCbs.forEach(function (cb) {
+                cb.addEventListener('change', function () {
+                    if (this.checked) {
+                        noAccessCb.checked = false;
+                    } else {
+                        const anyChecked = [...permCbs].some(function (c) { return c.checked; });
+                        if (!anyChecked) noAccessCb.checked = true;
+                    }
+                    updateSummary();
+                });
+            });
+        });
+
+        document.addEventListener('click', function () { closeAllDropdowns(null); });
+        window.addEventListener('scroll', function () { closeAllDropdowns(null); }, true);
+
+    });
+</script>
+{% endblock %}

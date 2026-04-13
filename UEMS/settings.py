@@ -11,6 +11,9 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
 from pathlib import Path
+from dotenv import load_dotenv
+import os
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -41,7 +44,8 @@ INSTALLED_APPS = [
 
     'identity',
     'provision',
-    'operations',
+    'participate',
+    'orchestrate',
     'audit',
 
     'tailwind',
@@ -59,6 +63,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+
+    'identity.objectaccessmiddleware.ObjectAccessMiddleware',
 ]
 
 ROOT_URLCONF = 'UEMS.urls'
@@ -131,14 +137,6 @@ STATICFILES_DIRS = [
 ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Where `collectstatic` will gather files (mainly for production)
-# STATIC_ROOT = BASE_DIR / 'staticfiles'
-
-# Extra project-level static directory (in addition to each app's `static/`)
-# STATICFILES_DIRS = [
-#     BASE_DIR / 'static',
-# ]
-
 # Media (uploads) – optional but useful baseline
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -152,7 +150,11 @@ CELERY_TIMEZONE = TIME_ZONE
 EMAIL_USE_TLS = True
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_HOST_USER = 'teammghproduction@gmail.com'
-EMAIL_HOST_PASSWORD = 'hbhd ztth wdog zppb'
+EMAIL_HOST_PASSWORD = os.getenv('SMTP_PASS')
 EMAIL_PORT = 587
 
 PASSWORD_RESET_TIMEOUT = 60 * 15
+
+ENDPOINT_URL=os.getenv('ENDPOINT_URL'),
+R2_ACCESS_KEY_ID=os.getenv('R2_ACCESS_KEY_ID'),
+R2_SECRET_KEY=os.getenv('R2_SECRET_KEY'),

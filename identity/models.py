@@ -4,6 +4,7 @@ from django.utils.translation import gettext_lazy as _
 from .authmanager import CustomUserManager
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
+from provision.models import Event
 
 """
 The actors in the portal are discretized into 3 categories
@@ -72,6 +73,10 @@ class CustomUser(AbstractUser):
             return "external_student"
         else:
             return "unknown"
+    
+    def is_organizer(self):
+        return self.groups.filter(name="organizer").exists()
+    
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}" 
@@ -142,14 +147,43 @@ class YearOfStudy(models.Model):
         return self.name
     
 class AccessControl(models.Model):
-    user = models.ForeignKey(CustomUser, on_delete=models.PROTECT)
+    user = models.ForeignKey(CustomUser, on_delete=models.PROTECT, null=True, blank=True)
     content_type = models.ForeignKey(ContentType, 
                                      on_delete=models.CASCADE,
                                      )
-    object_id = models.BigIntegerField()
+    object_id = models.BigIntegerField(null=True)
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, null=True, blank=True)
+    
+    name = models.CharField(max_length=100, null=True, blank=True)
     code_name = models.CharField(max_length=100)
-    reason = models.CharField(max_length=100, null=True, blank=True)
-    granted_by = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="granted_by")
+    granted_by = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="granted_by", null=True, blank=True)
 
     def __str__(self):
-        return f"{self.user.first_name} {self.user.last_name} - {self.code_name}"
+        return f"{self.user.first_name} {self.user.last_name} - {self.code_name}" if self.user else self.code_name 
+    
+class AccessControlMap(models.Model):
+    acls = models.ManyToManyField(AccessControl)
+    name = models.CharField(max_length=100)
+    user_invite = models.ForeignKey("UserInvitation", on_delete=models.CASCADE, null=True, blank=True)
+
+    def process_user_attachment(self, user):
+        self.acls.update(user=user)
+        self.name = f"Access Control Map for {user.first_name} {user.last_name}"
+        self.save()
+    def __str__(self):
+        return self.user_invite.email if self.user_invite else self.name
+    
+class UserInvitation(models.Model):
+    email = models.EmailField()
+    invited_by = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="invited_by")
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, null=True, blank=True)
+    accepted = models.BooleanField(default=False)
+    timestamp = models.DateTimeField(auto_now=True)
+
+    context_model = models.ForeignKey(ContentType, on_delete=models.CASCADE, null=True, blank=True)
+    context_object_id = models.BigIntegerField(null=True, blank=True)
+    purpose = models.CharField(max_length=200, null=True, blank=True)
+
+    
+    def __str__(self):
+        return f"{self.email} invited by {self.invited_by.first_name} {self.invited_by.last_name} for {self.event.event_name}"

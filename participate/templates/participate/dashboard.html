@@ -1,0 +1,528 @@
+{% extends 'participate/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Dashboard | UEMS{% endblock %}
+
+{% block body %}
+{% if not request.user.verified %}
+<div class="w-full p-3 bg-yellow-100 flex gap-2 items-center justify-center">
+    <p class="text-sm font-medium">Your account is pending verification, please complete the verification process
+    </p>
+    <a
+        class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-5 py-1 text-center text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300 transition-colors"
+        href="{% url 'voluntary-verification' %}">
+        Verify Now
+    </a>
+</div>
+{% endif %}
+{% for message in messages %}
+<div class="w-full p-3 bg-green-100 flex gap-2 items-center justify-center">
+    <p class="text-sm font-medium">{{ message }}</p>
+</div>
+{% endfor %}
+<div class="space-y-8 max-w-7xl mx-auto p-6">
+    <!-- Header / Welcome -->
+    <div class="sm:flex sm:items-center sm:justify-between">
+        <div class="md:max-w-[80%]">
+            <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">Welcome back, {{request.user.first_name}} {{request.user.last_name}}!</h1>
+            <p class="mt-1.5 text-sm text-gray-500">Here's what's happening with your events today.</p>
+        </div>
+        <div class="mt-4 sm:mt-0">
+            <button id="find-events-btn"
+                class="inline-flex items-center justify-center rounded-lg bg-slate-900 px-5 py-2.5 text-center text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300 transition-colors">
+                <svg class="mr-2 -ml-1 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+                Find Events
+            </button>
+        </div>
+    </div>
+
+    <!-- Search Bar (Hidden by default) -->
+    <div id="search-container" class="hidden transition-all duration-300 ease-in-out">
+        <div class="relative">
+            <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                <svg class="w-4 h-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none"
+                    viewBox="0 0 20 20">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z" />
+                </svg>
+            </div>
+            <input type="search" id="event-search"
+                class="block w-full p-4 pl-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Search events, workshops, or competitions..." required>
+        </div>
+    </div>
+
+    <!-- 1. Stats Overview -->
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-8">
+        <!-- Stat Card 1 -->
+        <div
+            class="relative flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center gap-3 text-slate-500">
+                <div class="p-2 rounded-lg bg-blue-50 text-blue-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium uppercase tracking-wider">Total Points</span>
+            </div>
+            <p class="text-3xl font-bold text-slate-900">2,450</p>
+        </div>
+
+        <!-- Stat Card 2 -->
+        <div
+            class="relative flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center gap-3 text-slate-500">
+                <div class="p-2 rounded-lg bg-green-50 text-green-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z">
+                        </path>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium uppercase tracking-wider">Rank</span>
+            </div>
+            <p class="text-3xl font-bold text-slate-900">#12</p>
+        </div>
+
+        <!-- Stat Card 3 -->
+        <div
+            class="relative flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center gap-3 text-slate-500">
+                <div class="p-2 rounded-lg bg-purple-50 text-purple-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 3.214L18.857 21l-5.572-3.429L7.714 21l2.286-5.786L4.286 12l6.857-1.143L13.428 3z">
+                        </path>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium uppercase tracking-wider">Won</span>
+            </div>
+            <p class="text-3xl font-bold text-slate-900">5</p>
+        </div>
+
+        <!-- Stat Card 4 -->
+        <div
+            class="relative flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex items-center gap-3 text-slate-500">
+                <div class="p-2 rounded-lg bg-orange-50 text-orange-600">
+                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                    </svg>
+                </div>
+                <span class="text-xs font-medium uppercase tracking-wider">Registered</span>
+            </div>
+            <p class="text-3xl font-bold text-slate-900">8</p>
+        </div>
+    </div>
+
+    <!-- 2. Featured Events (Carousel) -->
+    <div class="relative w-full rounded-2xl overflow-hidden shadow-lg h-64 md:h-80 lg:h-96 group">
+        <!-- Carousel Items Container -->
+        <div id="carousel-track" class="relative h-full w-full">
+            <!-- Rendered by JS -->
+        </div>
+
+        <!-- Controls -->
+        <button id="carousel-prev"
+            class="absolute top-0 start-0 z-30 flex items-center justify-center h-full px-4 cursor-pointer group focus:outline-none">
+            <span
+                class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/30 dark:bg-gray-800/30 group-hover:bg-white/50 dark:group-hover:bg-gray-800/60 group-focus:ring-4 group-focus:ring-white dark:group-focus:ring-gray-800/70 group-focus:outline-none">
+                <svg class="w-4 h-4 text-white rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                    fill="none" viewBox="0 0 6 10">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M5 1 1 5l4 4" />
+                </svg>
+                <span class="sr-only">Previous</span>
+            </span>
+        </button>
+        <button id="carousel-next"
+            class="absolute top-0 end-0 z-30 flex items-center justify-center h-full px-4 cursor-pointer group focus:outline-none">
+            <span
+                class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/30 dark:bg-gray-800/30 group-hover:bg-white/50 dark:group-hover:bg-gray-800/60 group-focus:ring-4 group-focus:ring-white dark:group-focus:ring-gray-800/70 group-focus:outline-none">
+                <svg class="w-4 h-4 text-white rtl:rotate-180" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                    fill="none" viewBox="0 0 6 10">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="m1 9 4-4-4-4" />
+                </svg>
+                <span class="sr-only">Next</span>
+            </span>
+        </button>
+
+        <!-- Indicators -->
+        <div id="carousel-indicators"
+            class="absolute z-30 flex -translate-x-1/2 bottom-5 left-1/2 space-x-3 rtl:space-x-reverse">
+            <!-- Rendered by JS -->
+        </div>
+    </div>
+
+    <!-- 3. Upcoming Events -->
+    <div>
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-xl font-bold text-slate-900">Upcoming Events</h2>
+            <a href="#" class="text-sm font-medium text-blue-600 hover:text-blue-800 flex items-center">
+                View All
+                <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </a>
+        </div>
+        <div id="uptcoming-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Event items rendered by JS or kept static but I'll make them match grid -->
+            <!-- Event Card 1 -->
+            <div
+                class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden group">
+                <div class="relative h-48 overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1517048676732-d65bc937f952?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60"
+                        alt="Event"
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div
+                        class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-lg text-xs font-bold text-slate-900 shadow-sm">
+                        24 MAR
+                    </div>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">Technical</span>
+                        <span class="text-xs text-slate-500">• 2 Days left</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">RoboWar 2024</h3>
+                    <p class="text-sm text-slate-600 mb-4 line-clamp-2">Battle of the bots. Design, build, and destroy.
+                    </p>
+                    <button class="w-full btn btn-outline btn-sm hover:bg-slate-900 hover:text-white">Register
+                        Now</button>
+                </div>
+            </div>
+
+            <!-- Event Card 2 -->
+            <div
+                class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden group">
+                <div class="relative h-48 overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60"
+                        alt="Event"
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div
+                        class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-lg text-xs font-bold text-slate-900 shadow-sm">
+                        28 MAR
+                    </div>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">Workshop</span>
+                        <span class="text-xs text-slate-500">• Limited Seats</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">AI Workshop</h3>
+                    <p class="text-sm text-slate-600 mb-4 line-clamp-2">Learn the basics of Artificial Intelligence and
+                        Machine Learning.</p>
+                    <button class="w-full btn btn-outline btn-sm hover:bg-slate-900 hover:text-white">Register
+                        Now</button>
+                </div>
+            </div>
+
+            <!-- Event Card 3 -->
+            <div
+                class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden group">
+                <div class="relative h-48 overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1505373877841-8d25f7d46678?ixlib=rb-4.0.3&auto=format&fit=crop&w=500&q=60"
+                        alt="Event"
+                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div
+                        class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-lg text-xs font-bold text-slate-900 shadow-sm">
+                        05 APR
+                    </div>
+                </div>
+                <div class="p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800">Esports</span>
+                        <span class="text-xs text-slate-500">• Online</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">Valorant Tournament</h3>
+                    <p class="text-sm text-slate-600 mb-4 line-clamp-2">Compete with the best teams and win cash prizes.
+                    </p>
+                    <button class="w-full btn btn-outline btn-sm hover:bg-slate-900 hover:text-white">Register
+                        Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- 4. Registered/Ongoing Events -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col h-full">
+            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center">
+                <svg class="w-5 h-5 mr-2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01">
+                    </path>
+                </svg>
+                My Registrations
+            </h2>
+            <div id="registrations-container" class="space-y-3 flex-1">
+                <!-- Rendered by JS -->
+            </div>
+            <!-- Pagination -->
+            <div id="reg-pagination"
+                class="flex justify-between items-center mt-4 pt-2 border-t border-slate-100 text-sm">
+                <button id="reg-prev"
+                    class="text-slate-500 hover:text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+                <span id="reg-page-info" class="text-slate-400">Page 1 of 3</span>
+                <button id="reg-next"
+                    class="text-slate-500 hover:text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+            </div>
+        </div>
+
+        <!-- 5. Team Configurations -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col h-full">
+            <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center">
+                <svg class="w-5 h-5 mr-2 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
+                    </path>
+                </svg>
+                My Teams
+            </h2>
+            <div id="teams-container" class="space-y-4 flex-1">
+                <!-- Rendered by JS -->
+            </div>
+            <!-- Pagination -->
+            <div id="team-pagination"
+                class="flex justify-between items-center mt-4 pt-2 border-t border-slate-100 text-sm">
+                <button id="team-prev"
+                    class="text-slate-500 hover:text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">Previous</button>
+                <span id="team-page-info" class="text-slate-400">Page 1 of 2</span>
+                <button id="team-next"
+                    class="text-slate-500 hover:text-slate-800 disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // --- 1. Find Events Toggle ---
+        const findEventsBtn = document.getElementById('find-events-btn');
+        const searchContainer = document.getElementById('search-container');
+        const searchInput = document.getElementById('event-search');
+
+        findEventsBtn.addEventListener('click', () => {
+            searchContainer.classList.toggle('hidden');
+            if (!searchContainer.classList.contains('hidden')) {
+                searchInput.focus();
+            }
+        });
+
+        // Mock Search Filter (just logs for now, or visual feedback)
+        searchInput.addEventListener('input', (e) => {
+            // In a real app, this would filter the upcoming grid
+            console.log("Searching for:", e.target.value);
+        });
+
+
+        // --- 2. Featured Events Carousel ---
+        const carouselTrack = document.getElementById('carousel-track');
+        const carouselIndicators = document.getElementById('carousel-indicators');
+        const prevBtn = document.getElementById('carousel-prev');
+        const nextBtn = document.getElementById('carousel-next');
+
+        const slides = [
+            {
+                title: "Hackathon 2024",
+                desc: "Join the biggest coding competition of the year. Build, innovate, and win amazing prizes.",
+                tag: "Featured",
+                tagColor: "bg-primary", // Tailwind class
+                btnColor: "btn-primary",
+                img: "https://images.unsplash.com/photo-1540575467063-178a50935339?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+            },
+            {
+                title: "Music Fest",
+                desc: "A night of rhythm and beats. Show your talent on the big stage.",
+                tag: "Cultural",
+                tagColor: "bg-pink-600",
+                btnColor: "bg-pink-600 hover:bg-pink-700 text-white",
+                img: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+            },
+            {
+                title: "Tech Summit",
+                desc: "Explore the future of technology with industry leaders.",
+                tag: "Seminar",
+                tagColor: "bg-indigo-600",
+                btnColor: "bg-indigo-600 hover:bg-indigo-700 text-white",
+                img: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
+            }
+        ];
+
+        let currentSlide = 0;
+
+        function renderCarousel() {
+            // Render Slides
+            carouselTrack.innerHTML = slides.map((slide, index) => `
+                <div class="absolute inset-0 transition-opacity duration-700 ease-in-out ${index === currentSlide ? 'opacity-100 z-20' : 'opacity-0 z-0'}">
+                    <div class="absolute inset-0 bg-gradient-to-r from-slate-900/90 to-transparent z-10"></div>
+                    <img src="${slide.img}" class="absolute block w-full h-full object-cover">
+                    <div class="absolute bottom-0 left-0 p-8 z-20 max-w-lg text-white">
+                        <span class="px-3 py-1 text-xs font-bold uppercase tracking-wider ${slide.tagColor} text-white rounded-full mb-3 inline-block shadow-sm shadow-slate-900/20">${slide.tag}</span>
+                        <h2 class="text-3xl md:text-4xl font-bold mb-2">${slide.title}</h2>
+                        <p class="text-slate-200 mb-6 line-clamp-2">${slide.desc}</p>
+                        <button class="btn btn-sm md:btn-md border-none ${slide.btnColor}">View Details</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Render Indicators
+            carouselIndicators.innerHTML = slides.map((_, index) => `
+                <button type="button" class="w-3 h-3 rounded-full transition-colors ${index === currentSlide ? 'bg-white' : 'bg-white/50 hover:bg-white/80'}" aria-label="Slide ${index + 1}"></button>
+            `).join('');
+
+            // Re-attach indicator events
+            Array.from(carouselIndicators.children).forEach((btn, idx) => {
+                btn.onclick = () => {
+                    currentSlide = idx;
+                    renderCarousel();
+                };
+            });
+        }
+
+        prevBtn.addEventListener('click', () => {
+            currentSlide = (currentSlide === 0) ? slides.length - 1 : currentSlide - 1;
+            renderCarousel();
+        });
+
+        nextBtn.addEventListener('click', () => {
+            currentSlide = (currentSlide === slides.length - 1) ? 0 : currentSlide + 1;
+            renderCarousel();
+        });
+
+        // Auto-advance
+        // setInterval(() => {
+        //     currentSlide = (currentSlide === slides.length - 1) ? 0 : currentSlide + 1;
+        //     renderCarousel();
+        // }, 5000);
+
+        renderCarousel();
+
+
+        // --- 3. Pagination Logic (Generic) ---
+        class Paginator {
+            constructor(data, containerId, paginationId, itemsPerPage, renderItemFn) {
+                this.data = data;
+                this.container = document.getElementById(containerId);
+                this.prevBtn = document.querySelector(`#${paginationId} button:first-child`);
+                this.nextBtn = document.querySelector(`#${paginationId} button:last-child`);
+                this.infoSpan = document.querySelector(`#${paginationId} span`);
+                this.itemsPerPage = itemsPerPage;
+                this.renderItemFn = renderItemFn;
+                this.currentPage = 1;
+                this.totalPages = Math.ceil(data.length / itemsPerPage);
+
+                this.init();
+            }
+
+            init() {
+                this.render();
+                this.prevBtn.addEventListener('click', () => this.prevPage());
+                this.nextBtn.addEventListener('click', () => this.nextPage());
+                this.updateControls();
+            }
+
+            render() {
+                const start = (this.currentPage - 1) * this.itemsPerPage;
+                const end = start + this.itemsPerPage;
+                const pageData = this.data.slice(start, end);
+
+                this.container.innerHTML = pageData.map(this.renderItemFn).join('');
+                this.infoSpan.textContent = `Page ${this.currentPage} of ${this.totalPages}`;
+                this.updateControls();
+            }
+
+            prevPage() {
+                if (this.currentPage > 1) {
+                    this.currentPage--;
+                    this.render();
+                }
+            }
+
+            nextPage() {
+                if (this.currentPage < this.totalPages) {
+                    this.currentPage++;
+                    this.render();
+                }
+            }
+
+            updateControls() {
+                this.prevBtn.disabled = this.currentPage === 1;
+                this.nextBtn.disabled = this.currentPage === this.totalPages;
+            }
+        }
+
+        // --- Mock Data & Renderers ---
+
+        // Registrations
+        const registrationsData = [
+            { code: "RW", name: "RoboWar 2024", detail: "Technical • Round 1", status: "Selected", statusClass: "bg-green-100 text-green-700" },
+            { code: "MF", name: "Music Fest", detail: "Cultural • Auditions", status: "Pending", statusClass: "bg-yellow-100 text-yellow-700" },
+            { code: "CH", name: "CodeHunt", detail: "Online • Prelims", status: "Eliminated", statusClass: "bg-red-100 text-red-700" },
+            { code: "TS", name: "Tech Summit", detail: "Seminar • Day 1", status: "Registered", statusClass: "bg-blue-100 text-blue-700" },
+            { code: "HT", name: "Hackathon", detail: "Innovation • Finals", status: "Waitlist", statusClass: "bg-slate-100 text-slate-700" },
+        ];
+
+        const renderRegistration = (item) => `
+            <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50 hover:bg-slate-100 transition-colors animate-fade-in">
+                <div class="flex items-center gap-3">
+                     <div class="w-10 h-10 rounded-lg bg-slate-200 flex items-center justify-center font-bold text-slate-600">${item.code}</div>
+                     <div>
+                         <p class="font-medium text-slate-900 text-sm">${item.name}</p>
+                         <p class="text-xs text-slate-500">${item.detail}</p>
+                     </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${item.statusClass}">${item.status}</span>
+            </div>
+        `;
+
+        // Teams
+        const teamsData = [
+            { name: "Alpha Protocol", event: "RoboWar", role: "Leader", members: 3 },
+            { name: "Code Breakers", event: "Hackathon", role: "Member", members: 4, leader: "Sarah J." },
+            { name: "Pixel Artists", event: "Poster Design", role: "Member", members: 2, leader: "Mike T." },
+        ];
+
+        const renderTeam = (item) => `
+            <div class="border border-slate-100 rounded-lg p-3 animate-fade-in">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-sm text-slate-900">${item.name}</h3>
+                    <span class="text-xs bg-slate-100 px-2 py-0.5 rounded text-slate-600">${item.event}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                     <div class="flex -space-x-2 overflow-hidden">
+                        ${item.role === 'Leader' ?
+                `<div class="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-blue-500 flex items-center justify-center text-white text-xs font-bold" title="You (Leader)">L</div>` :
+                `<div class="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold" title="Leader">L</div>`
+            }
+                        <div class="inline-block h-8 w-8 rounded-full ring-2 ring-white bg-slate-100 flex items-center justify-center text-slate-500 text-xs font-bold">+${item.members - 1}</div>
+                    </div>
+                    <div class="text-xs text-slate-500">
+                        ${item.role === 'Leader' ? '<span class="font-semibold text-slate-700">You</span> are Leader' : `Leader: ${item.leader}`}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        // Initialize Pagination
+        new Paginator(registrationsData, 'registrations-container', 'reg-pagination', 3, renderRegistration);
+        new Paginator(teamsData, 'teams-container', 'team-pagination', 2, renderTeam);
+
+    });
+</script>
+{% endblock %}

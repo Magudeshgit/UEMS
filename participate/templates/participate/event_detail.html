@@ -1,0 +1,423 @@
+{% extends 'participate/dashboard_base.html' %}
+{% load static %}
+
+{% block title %}Event Details | UEMS{% endblock %}
+{% block dashboard_title %} RoboWar 2024 Registration {% endblock %}
+
+{% block body %}
+<div class="max-w-7xl mx-auto space-y-6 pb-12">
+
+    <!-- Hero Section -->
+    <div class="relative w-full rounded-2xl overflow-hidden bg-slate-900 shadow-md group">
+        <!-- 21:9 Aspect Ratio Container for Banner -->
+        <div class="aspect-[21/9] w-full relative">
+            <!-- Banner Image -->
+            <img src="https://images.unsplash.com/photo-1595790217471-cc501a17e15e?q=80&w=1929&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                alt="Event Banner"
+                class="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700">
+
+            <!-- Gradient Overlay -->
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/60 to-transparent"></div>
+
+            <!-- Content Overlay -->
+            <div class="absolute bottom-0 left-0 w-full p-6 md:p-8 lg:p-10 flex flex-col md:flex-row gap-6 items-end">
+                <!-- 9:16 Poster (Hidden on mobile, visible on md+) -->
+                <div
+                    class="hidden md:block w-32 lg:w-40 aspect-[9/16] rounded-lg overflow-hidden shadow-2xl border-4 border-white/10 shrink-0 relative top-16 transition-transform hover:-translate-y-2">
+                    <img src="https://images.unsplash.com/photo-1604311795833-25e1d5c128c6?q=80&w=627&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+                        alt="Event Poster" class="w-full h-full object-cover">
+                </div>
+
+                <!-- Text Content -->
+                <div class="flex-1 space-y-2 mb-2">
+                    <div class="flex items-center gap-3">
+                        {% for tag in event.get_event_tags %}
+                            <span
+                                class="px-3 py-1 rounded-full bg-blue-500/20 text-blue-100 border border-blue-500/30 text-xs font-semibold backdrop-blur-md">{{ tag }}</span>
+                        {% endfor %}
+                        <!-- <span
+                            class="px-3 py-1 rounded-full bg-white/10 text-slate-100 border border-white/10 text-xs font-semibold backdrop-blur-md flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Closing in 2 days
+                        </span> -->
+                    </div>
+                    <h1 class="text-3xl md:text-5xl font-bold text-white tracking-tight">{{ event.event_name }}</h1>
+                    <p class="text-slate-300 text-lg max-w-2xl font-light">{{event.event_short_description}}</p>
+
+                    <div class="flex flex-wrap gap-4 pt-2 text-sm text-slate-300">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                                </path>
+                            </svg>
+                            <span>{{event.formatted_date}}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z">
+                                </path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            </svg>
+                            <span>{{event.event_venue}}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z">
+                                </path>
+                            </svg>
+                            <span>Organized by {{event.organizer_name}}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 pt-8 md:pt-12">
+
+        <!-- Left Column: Context (2/3) -->
+        <div class="lg:col-span-2 space-y-10 px-4">
+
+            <!-- 1. Activity Description -->
+            <section class="prose prose-slate max-w-none">
+                <h3 class="flex items-center gap-2 text-xl font-bold text-slate-900 mb-4">
+                    <span class="w-1.5 h-6 bg-blue-600 rounded-full"></span>
+                    About the Event
+                </h3>
+                <p class="text-slate-700 leading-relaxed">
+                    RoboWar is the flagship technical event of TechFest 2024. Teams will design and construct a wireless
+                    remote-controlled combat robot capable of fighting in a gladiatorial arena. The bot that immobilizes
+                    the opponent wins. This year, we've introduced new hazards in the arena including floor flippers and
+                    pit drops.
+                </p>
+                <p class="text-slate-600 leading-relaxed mt-2">
+                    Prepare for high-octane action, strategic maneuvering, and engineering excellence. May the best bot
+                    win!
+                </p>
+            </section>
+
+            <!-- 2. Rounds & Timeline (Stepper) -->
+            <section>
+                <h3 class="flex items-center gap-2 text-xl font-bold text-slate-900 mb-6">
+                    <span class="w-1.5 h-6 bg-purple-600 rounded-full"></span>
+                    Rounds & Timeline
+                </h3>
+                <ol class="relative border-l border-slate-200 ml-3 space-y-8">
+                    <li class="mb-10 ml-6 group">
+                        <span
+                            class="absolute flex items-center justify-center w-8 h-8 bg-blue-100 rounded-full -left-4 ring-4 ring-white group-hover:bg-blue-200 transition-colors">
+                            <svg class="w-3.5 h-3.5 text-blue-600" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                                fill="currentColor" viewBox="0 0 20 20">
+                                <path
+                                    d="M20 4a2 2 0 0 0-2-2h-2V1a1 1 0 0 0-2 0v1h-3V1a1 1 0 0 0-2 0v1H6V1a1 1 0 0 0-2 0v1H2a2 2 0 0 0-2 2v2h20V4ZM0 18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8H0v10Zm5-8h10a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2Z" />
+                            </svg>
+                        </span>
+                        <div
+                            class="p-4 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                            <h3 class="flex items-center mb-1 text-lg font-semibold text-slate-900">Abstract Submission
+                                <span
+                                    class="bg-blue-100 text-blue-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded ml-3">Online</span>
+                            </h3>
+                            <time class="block mb-2 text-sm font-normal leading-none text-slate-400">Released on January
+                                15th, 2024</time>
+                            <p class="mb-4 text-base font-normal text-slate-500">Submit a detailed abstract of your bot
+                                design including dimensions, weapon mechanism, and safety features.</p>
+                            <a href="#"
+                                class="inline-flex items-center px-4 py-2 text-sm font-medium text-slate-900 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 hover:text-blue-700 focus:z-10 focus:ring-4 focus:outline-none focus:ring-slate-200"><svg
+                                    class="w-3.5 h-3.5 mr-2.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"
+                                    fill="currentColor" viewBox="0 0 20 20">
+                                    <path
+                                        d="M14.707 7.793a1 1 0 0 0-1.414 0L11 10.086V1.5a1 1 0 0 0-2 0v8.586L6.707 7.793a1 1 0 1 0-1.414 1.414l4 4a1 1 0 0 0 1.416 0l4-4a1 1 0 0 0-.002-1.414Z" />
+                                </svg> Download Template</a>
+                        </div>
+                    </li>
+                    <li class="mb-10 ml-6 group">
+                        <span
+                            class="absolute flex items-center justify-center w-8 h-8 bg-slate-100 rounded-full -left-4 ring-4 ring-white group-hover:bg-slate-200 transition-colors">
+                            <span class="text-slate-600 text-xs font-bold">2</span>
+                        </span>
+                        <div
+                            class="p-4 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                            <h3 class="mb-1 text-lg font-semibold text-slate-900">Live Evaluation (Qualifiers)</h3>
+                            <time class="block mb-2 text-sm font-normal leading-none text-slate-400">March 24th, 2024 •
+                                10:00 AM</time>
+                            <p class="text-base font-normal text-slate-500">Bots will go through a safety check and a
+                                basic mobility test. Only qualified bots proceed to the arena.</p>
+                        </div>
+                    </li>
+                    <li class="ml-6 group">
+                        <span
+                            class="absolute flex items-center justify-center w-8 h-8 bg-slate-100 rounded-full -left-4 ring-4 ring-white group-hover:bg-slate-200 transition-colors">
+                            <span class="text-slate-600 text-xs font-bold">3</span>
+                        </span>
+                        <div
+                            class="p-4 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-shadow">
+                            <h3 class="mb-1 text-lg font-semibold text-slate-900">Grand Finale</h3>
+                            <time class="block mb-2 text-sm font-normal leading-none text-slate-400">March 26th, 2024 •
+                                02:00 PM</time>
+                            <p class="text-base font-normal text-slate-500">The final showdown between the top 2 bots in
+                                the Main Arena.</p>
+                        </div>
+                    </li>
+                </ol>
+            </section>
+
+            <!-- 3. Rules & Guidelines (Accordion) -->
+            <section>
+                <h3 class="flex items-center gap-2 text-xl font-bold text-slate-900 mb-6">
+                    <span class="w-1.5 h-6 bg-red-600 rounded-full"></span>
+                    Rules & Regulations
+                </h3>
+                <div id="accordion-collapse" data-accordion="collapse" class="space-y-2">
+                    <!-- Item 1 -->
+                    <h2 id="accordion-collapse-heading-1">
+                        <button type="button"
+                            class="flex items-center justify-between w-full p-4 font-medium text-left text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 focus:ring-4 focus:ring-slate-200 bg-white transition-all"
+                            data-accordion-target="#accordion-collapse-body-1" aria-expanded="true"
+                            aria-controls="accordion-collapse-body-1">
+                            <span>Bot Specifications</span>
+                            <svg data-accordion-icon class="w-3 h-3 rotate-180 shrink-0" aria-hidden="true"
+                                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                    stroke-width="2" d="M9 5 5 1 1 5" />
+                            </svg>
+                        </button>
+                    </h2>
+                    <div id="accordion-collapse-body-1" class="hidden" aria-labelledby="accordion-collapse-heading-1">
+                        <div class="p-5 border border-t-0 border-slate-200 bg-white rounded-b-xl text-slate-500">
+                            <ul class="list-disc pl-5 space-y-2">
+                                <li>Weight: Max 60kg (Wireless), 65kg (Wired).</li>
+                                <li>Dimensions: Must fit in a 75x75x75 cm box.</li>
+                                <li>Voltage: Max 36V DC.</li>
+                                <li>Prohibited weapons: Projectiles, flames, EMPs, liquids.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Item 2 -->
+                    <h2 id="accordion-collapse-heading-2">
+                        <button type="button"
+                            class="flex items-center justify-between w-full p-4 font-medium text-left text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 focus:ring-4 focus:ring-slate-200 bg-white transition-all"
+                            data-accordion-target="#accordion-collapse-body-2" aria-expanded="false"
+                            aria-controls="accordion-collapse-body-2">
+                            <span>Arena Rules</span>
+                            <svg data-accordion-icon class="w-3 h-3 rotate-180 shrink-0" aria-hidden="true"
+                                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                    stroke-width="2" d="M9 5 5 1 1 5" />
+                            </svg>
+                        </button>
+                    </h2>
+                    <div id="accordion-collapse-body-2" class="hidden" aria-labelledby="accordion-collapse-heading-2">
+                        <div class="p-5 border border-t-0 border-slate-200 bg-white rounded-b-xl text-slate-500">
+                            <p>Matches last 3 minutes. The bot that is immobilized for 10 seconds loses. If both bots
+                                are moving after 3 mins, judges decide based on aggression, damage, and control.</p>
+                        </div>
+                    </div>
+
+                    <!-- Item 3 -->
+                    <h2 id="accordion-collapse-heading-3">
+                        <button type="button"
+                            class="flex items-center justify-between w-full p-4 font-medium text-left text-slate-600 border border-slate-200 rounded-xl hover:bg-slate-50 focus:ring-4 focus:ring-slate-200 bg-white transition-all"
+                            data-accordion-target="#accordion-collapse-body-3" aria-expanded="false"
+                            aria-controls="accordion-collapse-body-3">
+                            <span>Team Eligibility</span>
+                            <svg data-accordion-icon class="w-3 h-3 rotate-180 shrink-0" aria-hidden="true"
+                                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 10 6">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+                                    stroke-width="2" d="M9 5 5 1 1 5" />
+                            </svg>
+                        </button>
+                    </h2>
+                    <div id="accordion-collapse-body-3" class="hidden" aria-labelledby="accordion-collapse-heading-3">
+                        <div class="p-5 border border-t-0 border-slate-200 bg-white rounded-b-xl text-slate-500">
+                            <p>All members must be valid students of an engineering college. Cross-college teams are
+                                allowed. Max 5 members per team.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. Downloads & Resources -->
+            <section>
+                <h3 class="flex items-center gap-2 text-xl font-bold text-slate-900 mb-6">
+                    <span class="w-1.5 h-6 bg-emerald-600 rounded-full"></span>
+                    Resources
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <a href="#"
+                        class="flex items-center p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-400 hover:shadow-md transition-all group">
+                        <div class="p-2 bg-red-50 text-red-600 rounded-lg group-hover:bg-red-100 transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 2H7a2 2 0 00-2 2v15a2 2 0 002 2z">
+                                </path>
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-semibold text-slate-900">Rulebook v2.0</p>
+                            <p class="text-xs text-slate-500">PDF • 2.5 MB</p>
+                        </div>
+                        <svg class="w-5 h-5 text-slate-400 ml-auto group-hover:text-blue-500" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                    </a>
+                    <a href="#"
+                        class="flex items-center p-4 bg-white border border-slate-200 rounded-xl hover:border-blue-400 hover:shadow-md transition-all group">
+                        <div class="p-2 bg-blue-50 text-blue-600 rounded-lg group-hover:bg-blue-100 transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                                </path>
+                            </svg>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm font-semibold text-slate-900">Abstract Template</p>
+                            <p class="text-xs text-slate-500">DOCX • 1.2 MB</p>
+                        </div>
+                        <svg class="w-5 h-5 text-slate-400 ml-auto group-hover:text-blue-500" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <!-- Right Column: Action & Sticky Card (1/3) -->
+        <div class="lg:col-span-1">
+            <div class="sticky top-24 space-y-6">
+
+                <!-- Action Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-lg p-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <svg class="w-32 h-32" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z">
+                            </path>
+                        </svg>
+                    </div>
+
+                    <h3 class="text-lg font-bold text-slate-900 mb-2">Registration</h3>
+                    <div class="flex items-end gap-2 mb-4">
+                        <span class="text-3xl font-bold text-slate-900">₹500</span>
+                        <span class="text-sm text-slate-500 mb-1">/ Team</span>
+                    </div>
+
+                    <div class="space-y-3 mb-6">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-slate-500">Registration Closes</span>
+                            <span class="font-medium text-slate-900">Mar 22, 11:59 PM</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-slate-500">Participation</span>
+                            <span class="font-medium text-slate-900">Team (3-5)</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-slate-500">Eligibility</span>
+                            <span
+                                class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                Open to All
+                            </span>
+                        </div>
+                    </div>
+
+                    <button type="button"
+                        class="w-full text-white bg-blue-600 hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-3 mb-2 transition-colors flex items-center justify-center">
+                        Register Now
+                        <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                        </svg>
+                    </button>
+                    <p class="text-xs text-center text-slate-400">By registering, you agree to the rules and
+                        regulations.</p>
+                </div>
+
+                <!-- Organizers Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">Organizers</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-3">
+                            <img class="w-10 h-10 rounded-full object-cover ring-2 ring-slate-100"
+                                src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp"
+                                alt="Avatar">
+                            <div>
+                                <p class="text-sm font-medium text-slate-900">Alex Morgan</p>
+                                <p class="text-xs text-slate-500">+91 98765 43210</p>
+                            </div>
+                            <a href="mailto:alex@example.com"
+                                class="ml-auto p-2 text-slate-400 hover:text-blue-600 bg-slate-50 rounded-lg hover:bg-blue-50 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
+                                    </path>
+                                </svg>
+                            </a>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <img class="w-10 h-10 rounded-full object-cover ring-2 ring-slate-100"
+                                src="https://img.daisyui.com/images/stock/photo-1534528741775-53994a69daeb.webp"
+                                alt="Avatar">
+                            <div>
+                                <p class="text-sm font-medium text-slate-900">Sarah Connor</p>
+                                <p class="text-xs text-slate-500">+91 98765 12345</p>
+                            </div>
+                            <a href="mailto:sarah@example.com"
+                                class="ml-auto p-2 text-slate-400 hover:text-blue-600 bg-slate-50 rounded-lg hover:bg-blue-50 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z">
+                                    </path>
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prize Card -->
+                <div
+                    class="bg-gradient-to-br from-amber-100 to-yellow-50 rounded-2xl border border-amber-200 p-6 shadow-sm">
+                    <h3 class="text-sm font-bold text-amber-800 uppercase tracking-wider mb-4 flex items-center">
+                        <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M5 15h11v2H5zm0-7h14v2H5zm0 3.5h14v2H5z"></path>
+                        </svg>
+                        Prizes
+                    </h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center bg-white/60 p-2 rounded-lg backdrop-blur-sm">
+                            <span class="text-sm font-medium text-amber-900">1st Place</span>
+                            <span class="font-bold text-amber-700">₹25,000</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white/60 p-2 rounded-lg backdrop-blur-sm">
+                            <span class="text-sm font-medium text-amber-900">2nd Place</span>
+                            <span class="font-bold text-amber-700">₹15,000</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-white/60 p-2 rounded-lg backdrop-blur-sm">
+                            <span class="text-sm font-medium text-amber-900">3rd Place</span>
+                            <span class="font-bold text-amber-700">₹5,000</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<!-- No additional custom JS needed for this static view as flowbite handles accordion -->
+<script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
+{% endblock %}

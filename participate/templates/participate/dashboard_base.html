@@ -1,0 +1,295 @@
+{% load static tailwind_tags %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %} UEMS |{% endblock %}</title>
+    {% tailwind_css %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.css" rel="stylesheet" />
+</head>
+
+<body class="font-poppins bg-slate-50 text-slate-800 relative">
+    <div class="drawer lg:drawer-open">
+        <input id="my-drawer-4" type="checkbox" class="drawer-toggle" />
+
+        <!-- Sidebar -->
+        <div class="drawer-side z-40 transition-all duration-300 ease-in-out">
+            <label for="my-drawer-4" aria-label="close sidebar" class="drawer-overlay"></label>
+            <div id="sidebar-container"
+                class="menu p-0 min-h-full bg-white text-slate-700 border-r border-slate-200 flex flex-col transition-all duration-300 ease-in-out w-64">
+                <!-- Sidebar Header -->
+                <div class="h-16 flex items-center gap-3 md:px-3 border-b border-slate-100">
+                    <img src="{% static 'images/mcetlogo.png' %}" alt="Logo" class="h-8 w-auto">
+                    <span id="sidebar-logo-text"
+                        class="font-bold text-xs  text-slate-900 transition-opacity duration-300">
+                        Unified Event Management System
+                    </span>
+                </div>
+
+                <!-- Navigation Links -->
+                <ul class="flex-1 px-3 py-4 space-y-1">
+                    <li>
+                        <a href=""
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                            </svg>
+                            <span class="sidebar-text truncate">Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span class="sidebar-text truncate">Upcoming</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                            </svg>
+                            <span class="sidebar-text truncate">Registrations</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                            <span class="sidebar-text truncate">Teams</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 3.214L18.857 21l-5.572-3.429L7.714 21l2.286-5.786L4.286 12l6.857-1.143L13.428 3z" />
+                            </svg>
+                            <span class="sidebar-text truncate">Achievements</span>
+                        </a>
+                    </li>
+                    {% if request.user.is_organizer %}
+                    <li id="organizer-cta" class="mt-4 pt-4 border-t border-slate-100">
+                        <a href="{% url 'orchestrate_dashboard' %}"
+                            class="flex items-center gap-3 px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-medium transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                            </svg>
+                            <span class="sidebar-text truncate">Organizer Dashboard</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                <!-- Sidebar Footer -->
+                <div class="p-4 border-t border-slate-100">
+                    <button id="desktop-sidebar-toggle"
+                        class="hidden lg:flex items-center justify-center w-8 h-8 rounded-full hover:bg-slate-100 transition-colors mx-auto">
+                        <svg id="toggle-icon-left" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500"
+                            fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                        </svg>
+                        <svg id="toggle-icon-right" xmlns="http://www.w3.org/2000/svg"
+                            class="h-5 w-5 text-slate-500 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="drawer-content flex flex-col h-screen overflow-hidden bg-slate-50">
+            <!-- Navbar -->
+            <nav
+                class="navbar w-full bg-white border-b border-slate-200 h-16 flex justify-between items-center px-4 z-30">
+                <div class="flex items-center gap-2">
+                    <label for="my-drawer-4" aria-label="open sidebar"
+                        class="btn btn-square btn-ghost btn-sm lg:hidden text-slate-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                            class="inline-block w-6 h-6 stroke-current">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </label>
+                    <div class="font-bold text-xl text-slate-900">
+                        {% block dashboard_title %}
+                        Participant Dashboard
+                        {% endblock %}
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <!-- Notifications -->
+                    <div class="relative">
+                        <button id="notification-btn"
+                            class="btn btn-ghost btn-circle btn-sm text-slate-600 hover:bg-slate-100">
+                            <div class="indicator">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                </svg>
+                                <span class="badge badge-xs badge-primary indicator-item"></span>
+                            </div>
+                        </button>
+                        <!-- Popup -->
+                        <div id="notification-popup"
+                            class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-slate-200 z-50 overflow-hidden transform transition-all duration-200 origin-top-right">
+                            <div class="px-4 py-3 border-b border-slate-100 flex justify-between items-center">
+                                <h3 class="font-semibold text-sm text-slate-900">Notifications</h3>
+                                <button class="text-xs text-blue-600 hover:text-blue-800">Mark all read</button>
+                            </div>
+                            <div id="notification-list" class="max-h-64 overflow-y-auto">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile -->
+                    <div class="dropdown dropdown-end">
+                        <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar ring-1 ring-slate-200">
+                            <div class="w-9 rounded-full">
+                                <img alt="User Avatar"
+                                    src="https://img.daisyui.com/images/profile/demo/spiderperson@192.webp" />
+                            </div>
+                        </div>
+                        <ul tabindex="0"
+                            class="mt-3 z-[1] p-2 shadow-lg menu menu-sm dropdown-content bg-white border border-slate-100 rounded-lg w-52">
+                            <li><a href="#" class="text-slate-700 hover:bg-slate-50">Profile</a></li>
+                            <li><a href="#" class="text-slate-700 hover:bg-slate-50">Settings</a></li>
+                            <div class="divider my-1"></div>
+                            <li><a href="{% url 'logout' %}" class="text-red-600 hover:bg-red-50">Logout</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Page Content -->
+            <main class="flex-1 overflow-y-auto relative">
+                {% block body %}
+                {% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {% block script %}
+    {% endblock %}
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- 1. Sidebar Toggle Logic ---
+            const sidebarContainer = document.getElementById('sidebar-container');
+            const toggleBtn = document.getElementById('desktop-sidebar-toggle');
+            const toggleIconLeft = document.getElementById('toggle-icon-left');
+            const toggleIconRight = document.getElementById('toggle-icon-right');
+            const logoText = document.getElementById('sidebar-logo-text');
+            const textElements = document.querySelectorAll('.sidebar-text');
+
+            // Mock State
+            let isExpanded = true;
+            sidebarToggle(); // Init state
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', sidebarToggle);
+            }
+
+            function sidebarToggle() {
+                isExpanded = !isExpanded;
+
+                if (isExpanded) {
+                    sidebarContainer.classList.remove('lg:w-20');
+                    sidebarContainer.classList.add('w-64');
+                    logoText.classList.remove('opacity-0', 'hidden');
+                    textElements.forEach(el => el.classList.remove('hidden'));
+                    toggleIconLeft.classList.remove('hidden');
+                    toggleIconRight.classList.add('hidden');
+                } else {
+                    sidebarContainer.classList.remove('w-64');
+                    sidebarContainer.classList.add('lg:w-20');
+                    logoText.classList.add('opacity-0', 'hidden');
+                    textElements.forEach(el => el.classList.add('hidden'));
+                    toggleIconLeft.classList.add('hidden');
+                    toggleIconRight.classList.remove('hidden');
+                }
+            }
+
+            // --- 2. Notification Popup ---
+            const notifyBtn = document.getElementById('notification-btn');
+            const notifyPopup = document.getElementById('notification-popup');
+            const notifyList = document.getElementById('notification-list');
+            let isNotifyOpen = false;
+
+            // Mock Data
+            const notifications = [
+                { id: 1, title: 'Event Selection', msg: 'You have been selected for RoboWar 2024!', time: '2m ago', type: 'success' },
+                { id: 2, title: 'Team Invite', msg: 'John invited you to join "Code Breakers"', time: '1h ago', type: 'info' },
+                { id: 3, title: 'Reminder', msg: 'Music Fest auditions start tomorrow', time: '5h ago', type: 'warning' }
+            ];
+
+            // Render Notifications
+            function renderNotifications() {
+                notifyList.innerHTML = notifications.map(n => `
+                <div class="px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0 cursor-pointer">
+                    <div class="flex items-start gap-3">
+                        <div class="mt-1 w-2 h-2 rounded-full ${n.type === 'success' ? 'bg-green-500' : n.type === 'info' ? 'bg-blue-500' : 'bg-yellow-500'}"></div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-800">${n.title}</p>
+                            <p class="text-xs text-slate-500 line-clamp-2">${n.msg}</p>
+                            <p class="text-[10px] text-slate-400 mt-1">${n.time}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            }
+
+            if (notifyBtn && notifyPopup) {
+                renderNotifications();
+
+                notifyBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    isNotifyOpen = !isNotifyOpen;
+                    if (isNotifyOpen) {
+                        notifyPopup.classList.remove('hidden');
+                    } else {
+                        notifyPopup.classList.add('hidden');
+                    }
+                });
+
+                // Close when clicking outside
+                document.addEventListener('click', function (e) {
+                    if (!notifyPopup.contains(e.target) && !notifyBtn.contains(e.target)) {
+                        notifyPopup.classList.add('hidden');
+                        isNotifyOpen = false;
+                    }
+                });
+            }
+        });
+    </script>
+</body>

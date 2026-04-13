@@ -1,0 +1,87 @@
+{% extends "orchestrate/dashboard_base.html" %}
+{% load static %}
+{% block title %}Create Track{% endblock %}
+{% block dashboard_title %}Create Track{% endblock %}
+
+{% block body %}
+<div class="mx-auto p-4 sm:p-6 lg:p-8">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div class="mb-4">
+            <a href="{% url 'event_dashboard' uuid=event.uuid event_name=event.event_name %}"
+                class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                </svg>
+                Back to Event Dashboard
+            </a>
+        </div>
+        <!-- Page Header -->
+        <div class="mb-6 border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">New Track</h1>
+            <p class="mt-1 text-sm text-slate-500">Define a competition track under an existing event.</p>
+        </div>
+
+        <form id="create-track-form" class="space-y-4 primary-form" method="post">
+            {% csrf_token %}
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="event" class="text-sm font-medium text-slate-700">
+                    Event
+                    <span class="ml-1 text-red-500">*</span>
+                </label>
+                <div>
+                    <input type="text" disabled id="event" name="event_id" required
+                        class="w-full cursor-not-allowed rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        value="{{ event.event_name }}">
+                    <p class="mt-1 text-xs text-slate-500">The track will be associated with this event.</p>
+                </div>
+            </div>
+
+            <!-- Track Name -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="track_name" class="text-sm font-medium text-slate-700">
+                    Track Name
+                    <span class="ml-1 text-red-500">*</span>
+                </label>
+                <input id="track_name" name="track_name" type="text" required
+                    placeholder="e.g. Software Development Track"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+            </div>
+
+            <!-- Track Description -->
+            <div
+                class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="track_description" class="text-sm font-medium text-slate-700">
+                    Track Description
+                    <span class="ml-1 text-xs font-normal text-slate-400">(optional)</span>
+                </label>
+                <div>
+                    <textarea id="track_description" name="track_description" rows="3"
+                        placeholder="Briefly describe the scope, theme, or focus area of this track…"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></textarea>
+                    <p class="mt-1 text-xs text-slate-500">A short description helps participants understand what this
+                        track covers.</p>
+                </div>
+            </div>
+
+
+            <!-- Submit -->
+            <div class="pt-4">
+                <button type="submit"
+                    class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-slate-800 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    Create Track
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}

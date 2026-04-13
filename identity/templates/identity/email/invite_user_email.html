@@ -1,0 +1,429 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <meta name="format-detection" content="telephone=no,address=no,email=no,date=no,url=no" />
+  <title>You're Invited to Join — UEMS</title>
+
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
+
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; }
+    body, html {
+      margin: 0; padding: 0;
+      width: 100% !important;
+      -webkit-text-size-adjust: 100%;
+      -ms-text-size-adjust: 100%;
+    }
+    table { border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; -ms-interpolation-mode: bicubic; display: block; }
+    a { text-decoration: none; }
+
+    /* ── Page background ── */
+    body {
+      background-color: #eef1f5;
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    }
+
+    /* ── Outer wrapper ── */
+    .email-wrapper {
+      background-color: #eef1f5;
+      padding: 40px 16px 48px;
+    }
+
+    /* ── Card ── */
+    .card {
+      max-width: 580px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 40px rgba(26, 35, 50, 0.10);
+    }
+
+    /* ── Header ── */
+    .header {
+      background-color: #1a2332;
+      padding: 36px 48px 32px;
+      text-align: center;
+    }
+    .logo-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .logo-box > img {
+      background: white;
+      max-width: 120px;
+    }
+    .logo-text {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.06em;
+    }
+    .logo-dot { color: #f97316; }
+    .header-eyebrow {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.801);
+      margin: 0 0 8px;
+    }
+    .header-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+    .header-sub {
+      font-size: 13.5px;
+      color: rgba(255,255,255,0.55);  
+      margin: 6px 0 0;
+      font-weight: 300;
+      letter-spacing: 0.01em;
+    }
+
+    /* ── Divider strip ── */
+    .header-stripe {
+      height: 3px;
+      background: linear-gradient(90deg, #f97316 0%, #f97316 20%, #1a2332 20%);
+    }
+
+    /* ── Body content ── */
+    .body-content {
+      padding: 40px 48px 36px;
+    }
+
+    .greeting {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a2332;
+      margin: 0 0 12px;
+    }
+
+    .body-text {
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: #4b5563;
+      margin: 0 0 20px;
+    }
+
+    /* ── Verification code box (Unused here) ── */
+    .code-box {
+      background: #f4f6f9;
+      border: 1.5px dashed #c8cdd7;
+      border-radius: 10px;
+      padding: 18px 24px;
+      margin: 24px 0;
+      text-align: center;
+    }
+
+    /* ── CTA Button ── */
+    .cta-wrap {
+      text-align: center;
+      margin: 28px 0 24px;
+    }
+    .cta-btn {
+      display: inline-block;
+      background-color: #1a2332;
+      color: #ffffff !important;
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+      padding: 15px 44px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(26, 35, 50, 0.25);
+      transition: background 0.2s;
+    }
+    .cta-btn:hover { background-color: #131c28; }
+
+    .cta-note {
+      font-size: 12.5px;
+      color: #9ca3af;
+      text-align: center;
+      margin: 0 0 24px;
+      line-height: 1.6;
+    }
+    .cta-note a { color: #1a2332; font-weight: 600; word-break: break-all; }
+
+    /* ── Divider ── */
+    .divider {
+      border: none;
+      border-top: 1px solid #e8eaee;
+      margin: 8px 0 24px;
+    }
+
+    /* ── Info list ── */
+    .info-block {
+      background: #f8f9fb;
+      border-left: 3px solid #1a2332;
+      border-radius: 0 8px 8px 0;
+      padding: 16px 20px;
+      margin: 0 0 24px;
+    }
+    .info-block-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #1a2332;
+      margin: 0 0 10px;
+    }
+    .info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+    .info-row:last-child { margin-bottom: 0; }
+    .info-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .info-text {
+      font-size: 13.5px;
+      color: #4b5563;
+      line-height: 1.55;
+      margin: 0;
+    }
+    .info-text strong { color: #1a2332; }
+
+    /* ── Security notice ── */
+    .security-note {
+      background: #fffbf5;
+      border: 1px solid #fde8cc;
+      border-radius: 8px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .security-note-icon { flex-shrink: 0; margin-top: 1px; }
+    .security-note-text {
+      font-size: 13px;
+      color: #92400e;
+      line-height: 1.6;
+      margin: 0;
+    }
+    .security-note-text strong { font-weight: 700; }
+
+    /* ── Footer ── */
+    .footer {
+      background: #1a2332;
+      padding: 28px 48px 24px;
+      text-align: center;
+    }
+    .footer-links {
+      margin: 0 0 14px;
+    }
+    .footer-links a {
+      font-size: 12px;
+      color: rgba(255,255,255,0.45);
+      margin: 0 10px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .footer-links a:hover { color: rgba(255,255,255,0.75); }
+    .footer-address {
+      font-size: 12px;
+      color: rgba(255,255,255,0.30);
+      line-height: 1.7;
+      margin: 0 0 14px;
+    }
+    .footer-legal {
+      font-size: 11.5px;
+      color: rgba(255,255,255,0.25);
+      line-height: 1.65;
+      margin: 0;
+    }
+    .footer-legal a {
+      color: rgba(255,255,255,0.40);
+      text-decoration: underline;
+    }
+
+    /* ── Responsive ── */
+    @media only screen and (max-width: 600px) {
+      .body-content { padding: 28px 24px 24px !important; }
+      .header       { padding: 28px 24px 24px !important; }
+      .footer       { padding: 24px 24px 20px !important; }
+      .header-title { font-size: 19px !important; }
+      .cta-btn      { padding: 14px 32px !important; font-size: 14px !important; }
+    }
+  </style>
+</head>
+
+<body>
+<div class="email-wrapper">
+
+  <!-- ══ CARD ══ -->
+  <div class="card">
+
+    <!-- ── HEADER ── -->
+    <div class="header">
+      <div class="logo-box">
+        <img src="https://drmcet.ac.in/wp-content/themes/mcet/img/logo.png" alt="MCET" class="" />
+      </div>
+      <p class="header-eyebrow">Unified Event Management System</p>
+      <h1 class="header-title">You've Been Invited to Join</h1>
+      <p class="header-sub">Complete your setup and get started on the platform</p>
+    </div>
+
+    <!-- ── BODY ── -->
+    <div class="body-content">
+
+      <p class="greeting">Hello,</p>
+
+      <p class="body-text">
+        You have been invited by <strong style="color:#1a2332;">{{ inviter_name }}</strong>{% if inviter_organization %} from <strong style="color:#1a2332;">{{ inviter_organization }}</strong>{% endif %} to join as a
+        <strong style="color:#1a2332;">{{ invite_type }}</strong> for the event
+        <strong style="color:#1a2332;">{{ event_name }}</strong> on the <strong style="color:#1a2332;">Unified Event Management System</strong>.
+      </p>
+
+      <p class="body-text" style="margin-top:-8px;">
+        {% if invite_type == "Jury Member" or invite_type == "jury" %}
+        As a Jury Member, you will play a crucial role in evaluating and scoring participants according to the event's guidelines.
+        {% elif invite_type == "Team Member" or invite_type == "team" %}
+        As a Team Member, you will collaborate with your team, participate in event activities, and contribute to your team's success.
+        {% else %}
+        Please accept the invitation below to complete your onboard setup and access your dashboard on the platform.
+        {% endif %}
+      </p>
+
+      <!-- ── CTA BUTTON ── -->
+      <div class="cta-wrap">
+        <a href="{{ invite_link }}" class="cta-btn" target="_blank" rel="noopener noreferrer">
+          ✓ &nbsp; Accept Invitation
+        </a>
+      </div>
+
+      <p class="cta-note">
+        Button not working? Copy and paste this link into your browser:<br/>
+        <a href="{{ invite_link }}">{{ invite_link }}</a>
+      </p>
+
+      <hr class="divider" />
+
+      <!-- ── INVITATION SUMMARY ── -->
+      <div class="info-block">
+        <p class="info-block-title">Invitation Details</p>
+
+        <div class="info-row">
+          <svg class="info-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="10" cy="7" r="3.5" stroke="#1a2332" stroke-width="1.5"/>
+            <path d="M3 17c0-3.314 3.134-6 7-6s7 2.686 7 6" stroke="#1a2332" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <p class="info-text"><strong>Role:</strong> &nbsp;{{ invite_type }}</p>
+        </div>
+
+        <div class="info-row">
+          <svg class="info-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="#1a2332" stroke-width="1.5"/>
+            <path d="M2.5 7.5l7.5 5 7.5-5" stroke="#1a2332" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <p class="info-text"><strong>Event:</strong> &nbsp;{{ event_name }}</p>
+        </div>
+
+        <div class="info-row">
+          <svg class="info-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="3" y="4" width="14" height="12" rx="2" stroke="#1a2332" stroke-width="1.5"/>
+            <path d="M7 2v4M13 2v4M3 9h14" stroke="#1a2332" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <p class="info-text"><strong>Invited By:</strong> &nbsp;{{ invited_by }}</p>
+        </div>
+      </div>
+
+      <!-- ── SECURITY WARNING ── -->
+      <div class="security-note">
+        <svg class="security-note-icon" width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10 2l8 4v5c0 4-3.5 7.5-8 8-4.5-.5-8-4-8-8V6l8-4z" stroke="#f97316" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M10 8v3M10 13.5v.5" stroke="#f97316" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <p class="security-note-text">
+          <strong>Security notice:</strong> For your security, this invitation link will expire in <strong>3 days</strong>.
+          If you did not expect to receive this invitation, you can safely ignore this email.
+        </p>
+      </div>
+
+      <!-- ── WHAT'S NEXT ── -->
+      <p class="body-text" style="margin-bottom:6px;">
+        <strong style="color:#1a2332;">Once you accept, you'll be able to:</strong>
+      </p>
+      <ul style="margin:0 0 24px; padding-left:20px; color:#4b5563; font-size:14px; line-height:1.85;">
+        {% if invite_type == "Jury Member" or invite_type == "jury" %}
+        <li>Access your personalized evaluation dashboard</li>
+        <li>Review participant submissions and scoring criteria</li>
+        <li>Submit your evaluations securely</li>
+        {% elif invite_type == "Team Member" or invite_type == "team" %}
+        <li>Access your team's workspace</li>
+        <li>Collaborate on event submissions</li>
+        <li>View team progress and event updates</li>
+        {% else %}
+        <li>Access your dashboard and available events</li>
+        <li>Receive real-time notifications</li>
+        {% endif %}
+      </ul>
+
+      <!-- Caution Note on Binding-->
+      <!-- ── WHAT'S NEXT ── -->
+      <p class="body-text" style="margin-bottom:6px;">
+        <strong style="color:#1a2332;">Also note that:</strong>
+      </p>
+      <p style="margin:0 0 24px; padding-left:20px; color:#4b5563; font-size:14px; line-height:1.85;">
+       Only if your onboard the platform through the invitation link, your profile will be automatically linked to this event as a {{ invite_type }}. If you sign up separately without using the invitation link, you may have to contact your inviter to manually link your profile to the event.
+      </p>
+
+
+      <!-- <p class="body-text" style="margin-bottom:0;">
+        Need help? Our support team is available at
+        <a href="mailto:support@mcet.ac.in" style="color:#1a2332; font-weight:600; text-decoration:underline;">support@mcet.ac.in</a>
+        or call us at <strong style="color:#1a2332;">+91 04288 274833</strong> during working hours.
+      </p> -->
+
+    </div><!-- /body-content -->
+
+    <!-- ── FOOTER ── -->
+    <div class="footer">
+      <p class="footer-address">
+        Dr. Mahalingam College of Engineering and Technology, Pollachi-03
+        <br/>
+        Approved by AICTE &nbsp;|&nbsp; Affiliated to Anna University
+      </p>
+      <p class="footer-legal">
+        This email was sent to you because you were invited to join a UEMS event.<br/>
+        &copy; {% now "Y" %} Dr. Mahalingam College of Engineering and Technology, Pollachi-03 | All rights reserved.
+      </p>
+    </div>
+
+  </div><!-- /card -->
+
+  <!-- ── BELOW CARD NOTE ── -->
+  <p style="text-align:center; font-size:12px; color:#9ca3af; margin:20px auto 0; max-width:580px; line-height:1.7;">
+    This is an automated message from the MCET Unified Event Management System.<br/>
+    Please do not reply directly to this email.
+  </p>
+
+</div><!-- /email-wrapper -->
+</body>
+</html>

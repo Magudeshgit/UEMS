@@ -16,10 +16,20 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from provision.apiView import presigned_url, user_autofill
+from django.shortcuts import redirect
+
+
+def redirect_to_home(request): return redirect('participant_dashboard')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('', redirect_to_home),
     path('identity/', include('identity.urls')),
-    path('operations/', include('operations.urls')),
+    path('participation/', include('participate.urls')),
+    path('orchestrate/', include('orchestrate.urls')),
 
+    # Special Case API
+    path('api/provision/presigned-url/', presigned_url),
+    path('api/provision/user-autofill/', user_autofill),
 ]

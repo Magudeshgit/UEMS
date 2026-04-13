@@ -1,0 +1,942 @@
+{% extends "orchestrate/dashboard_base.html" %}
+{% load static %}
+{% block title %}Delegate Permissions{% endblock %}
+{% block dashboard_title %}Delegate Permissions{% endblock %}
+
+{% block body %}
+<div class="mx-auto p-4 sm:p-6 lg:p-8">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+         
+        <!-- Back link -->
+        <div class="mb-4">
+            <a href="{% url 'event_dashboard' uuid=event.uuid event_name=event.event_name %}"
+                class="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 15l-3-3m0 0l3-3m-3 3h8M3 12a9 9 0 1118 0 9 9 0 01-18 0z" />
+                </svg>
+                Back to Event Dashboard
+            </a>
+        </div>
+
+        <!-- Page Header -->
+        <div class="mb-6 border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">Delegate Permissions</h1>
+            <p class="mt-1 text-sm text-slate-500">Grant a user access to this event's dashboard with specific module
+                permissions and allowed operations.</p>
+        </div>
+
+        <form id="delegate-permissions-form" class="space-y-4 primary-form" method="post">
+            {% csrf_token %}
+
+            <!-- ══════════════════════════════════════════════ -->
+            <!--  SECTION 1 · User Assignment                  -->
+            <!-- ══════════════════════════════════════════════ -->
+            <div class="pb-1 pt-1">
+                <h2 class="text-base font-semibold text-slate-800">User Assignment</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Enter the user\'s email address to assign them directly or send an onboarding invitation.</p>
+            </div>
+
+            <!-- User Email Input -->
+            <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
+                <label for="user_email" class="text-sm font-medium text-slate-700">
+                    User Email
+                    <span class="ml-1 text-red-500">*</span>
+                </label>
+                <div>
+                    <input id="user_email" name="user_email" type="email" required
+                        placeholder="e.g. delegate@example.com"
+                        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+                    <p class="mt-2 text-xs text-slate-500 leading-relaxed">
+                        If the entered email already exists, the permission scope will be assigned to that user.<br>
+                        If the email does not exist, an invitation email will be sent for onboarding, after which the permission scope will be automatically assigned.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ══════════════════════════════════════════════ -->
+            <!--  SECTION 2                     -->
+            <!-- ══════════════════════════════════════════════ -->
+            <div class="pt-4 pb-2">
+                <h2 class="text-base font-semibold text-slate-800">Round Access</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Select the rounds this delegate is permitted to access.
+                    Unselected rounds will remain hidden from their dashboard.</p>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-100">
+                {% for track in event.tracks.all %}
+                {% for round in track.rounds.all %}
+                <div class="flex items-center justify-between gap-4 px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                    <!-- Left: round info -->
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-slate-800 truncate">{{ round.round_name }}</p>
+                        <p class="text-xs text-slate-400 mt-0.5 truncate">{{ track.track_name }}</p>
+                    </div>
+                    <!-- Right: checkbox + state label -->
+                    <label class="round-access-label inline-flex flex-shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 transition-colors hover:bg-slate-100 select-none">
+                        <input type="checkbox" name="round_access" value="{{ round.id }}"
+                            class="round-access-cb h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                        <span class="round-state-text text-xs font-medium text-slate-400">Not Selected</span>
+                    </label>
+                </div>
+                {% empty %}
+                <div class="px-4 py-3 text-sm text-slate-400 italic">No rounds have been created for this event yet.</div>
+                {% endfor %}
+                {% empty %}
+                <div class="px-4 py-3 text-sm text-slate-400 italic">No tracks or rounds found for this event.</div>
+                {% endfor %}
+            </div>
+
+            <!-- ══════════════════════════════════════════════ -->
+            <!--  SECTION 3 · Permission Matrix                -->
+            <!-- ══════════════════════════════════════════════ -->
+
+            <!-- Guard wrapper: disabled until at least one round is selected -->
+            <div id="perm-matrix-section" class="relative mt-2">
+
+                <!-- Lock overlay (shown when no round is checked) -->
+                <div id="perm-lock-overlay"
+                    class="absolute inset-0 z-10 rounded-xl flex flex-col items-center justify-start pt-10 gap-3"
+                    style="background: rgba(248,250,252,0.82); backdrop-filter: blur(2px); cursor: not-allowed;">
+                    <div class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+                        <svg class="h-4 w-4 text-slate-400 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                        <p class="text-xs font-medium text-slate-500">Select at least one round above to configure permissions.</p>
+                    </div>
+                </div>
+
+                <div class="pt-4 pb-2">
+                    <h2 class="text-base font-semibold text-slate-800">Permissions</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Define what operations this delegate can perform on each
+                        module. Read permission is defaulted to Event detail, track & round</p>
+                </div>
+
+                <!-- Matrix visible column headings (desktop) -->
+                <!-- <div
+                    class="hidden md:grid md:grid-cols-[1fr_260px] gap-3 px-4 py-2 bg-slate-50 rounded-lg border border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    <span>Permission Attribute</span>
+                    <span>Permission Level</span>
+                </div> -->
+
+                 <!-- ─── Reports Access ─── -->
+                <!-- <div class="mt-6">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Reports Access</span>
+                        <div class="flex-1 h-px bg-slate-100"></div>
+                    </div>
+
+                <div class="rounded-xl border border-slate-200 overflow-hidden divide-y divide-slate-100">
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-slate-800">Access Event Report</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Report</p>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox" checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_event_report" value="read_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                    Access</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_download_event_report" value="download_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
+                                    Access</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-slate-800">Access Participation Attendance</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Report</p>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_attendance_report" value="read_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                    Access</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_download_attendance_report" value="download_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
+                                    Access</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-slate-800">Access Jury Evaluation Sheet</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Report</p>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_evaluation_report" value="read_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                    Access</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_download_evaluation_report" value="download_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
+                                    Access</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <div>
+                            <p class="text-sm font-medium text-slate-800">Access File Submission Report</p>
+                            <p class="text-xs text-slate-400 mt-0.5">Report</p>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_file_submission_report" value="read_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
+                                    Access</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_download_file_submission_report" value="download_access"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
+                                    Access</label>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div> -->
+
+            <!-- ─── Configuration Permissions ─── -->
+            <div class="mt-4">
+
+                <!-- ══ Core Access Permissions ══ -->
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-500">Core Access Permissions</span>
+                    <div class="flex-1 h-px bg-amber-100"></div>
+                </div>
+
+                <!-- Callout banner -->
+                <div class="mb-3 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                    <svg class="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20A10 10 0 0012 2z"/>
+                    </svg>
+                    <p class="text-xs text-amber-700 leading-relaxed">
+                        <span class="font-semibold">Required for dashboard access.</span>
+                        These three permissions are foundational — granting at least <em>Read</em> access here allows the delegate to access the event dashboard.
+                    </p>
+                </div>
+
+                <!-- Core permissions container -->
+                <div class="rounded-xl border-2 border-amber-200 bg-amber-50/30 divide-y divide-amber-100 mb-5">
+                    <!-- Event Configuration -->
+                     <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 hover:bg-amber-50/60 transition-colors">
+                        <div class="flex items-center gap-2">
+                            <p class="text-sm font-medium text-muted">Access Event Detail Configuration</p>
+                            <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600">Core</span>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm">
+                                    <input type="checkbox" data-accesstype="default_exist" disabled
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 cursor-not-allowed hover:bg-slate-50 text-sm text-slate-700">
+                                    <input
+                                        type="checkbox" name="perm_read_event_config" value="event" checked disabled
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                    <input
+                                        type="hidden" name="perm_read_event_config" value="event"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_event_config" value="event"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_event_config" value="event"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Event Track Configuration -->
+                     <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 hover:bg-amber-50/60 transition-colors">
+                        <div class="flex items-center gap-2">
+                            <p class="text-sm font-medium text-muted">Access Event Track Configuration</p>
+                            <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600">Core</span>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm">
+                                    <input type="checkbox" data-accesstype="default_exist" disabled
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb cursor-not-allowed" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_track_config" value="eventtrack"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
+                                    <input
+                                        type="checkbox" name="perm_read_track_config" value="eventtrack" checked disabled
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <input
+                                        type="hidden" name="perm_read_track_config" value="eventtrack"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_track_config" value="eventtrack"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_track_config" value="eventtrack"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Event Round Configuration -->
+                     <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 hover:bg-amber-50/60 transition-colors">
+                        <div class="flex items-center gap-2">
+                            <p class="text-sm font-medium text-muted">Access Event Round Configuration</p>
+                            <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600">Core</span>
+                        </div>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm">
+                                    <input type="checkbox" data-accesstype="default_exist" disabled
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb cursor-not-allowed" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_round_config" value="eventround"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_round_config" value="eventround" checked disabled
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                    <input
+                                        type="hidden" name="perm_read_round_config" value="eventround"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600" />
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_round_config" value="eventround"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_round_config" value="eventround"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!-- /core permissions container -->
+
+                <!-- ══ Module Permissions ══ -->
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Module Permissions</span>
+                    <div class="flex-1 h-px bg-slate-100"></div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-white divide-y divide-slate-100">
+                    <!-- Registration Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-muted">Access Registration Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox" checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_registration_config" value="registrationconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_registration_config" value="registrationconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_registration_config" value="registrationconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_registration_config" value="registrationconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Team Formation Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Team Formation Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_team_configuration" value="teamconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_team_configuration" value="teamconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_team_configuration" value="teamconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_team_configuration" value="teamconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Submission Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access File Submission Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_file_submission" value="filesubmissionconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_file_submission" value="filesubmissionconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_file_submission" value="filesubmissionconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_file_submission" value="filesubmissionconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Jury Panel Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Jury Panel Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_jury_panel" value="jurypanelconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_jury_panel" value="jurypanelconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_jury_panel" value="jurypanelconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_jury_panel" value="jurypanelconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Configurations -->
+                     <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Attendance Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_attendance_configuration" value="jurypanelconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_attendance_configuration" value="jurypanelconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_attendance_configuration" value="jurypanelconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_attendance_configuration" value="jurypanelconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Support Files Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Support Files Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"   checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_support_file_config" value="supportfileconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_support_file_config" value="supportfileconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_support_file_config" value="supportfileconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_support_file_config" value="supportfileconfiguration"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Create Cohort Configuration -->
+                    <div
+                        class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center px-4 py-3 bg-white hover:bg-slate-50/60 transition-colors">
+                        <p class="text-sm font-medium text-slate-800">Access Create Cohort Configuration</p>
+                        <div class="relative perm-dropdown-wrap">
+                            <button type="button"
+                                class="perm-trigger w-full flex items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition">
+                                <span class="perm-summary">No Access</span>
+                                <svg class="perm-arrow h-4 w-4 text-slate-400 flex-shrink-0 transition-transform duration-150"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div
+                                class="perm-panel hidden absolute right-0 z-[100] mt-1 w-52 rounded-xl border border-slate-200 bg-white shadow-lg py-1">
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
+                                    <input type="checkbox"  checked
+                                        class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
+                                    <span class="font-medium text-slate-500">No Access</span>
+                                </label>
+                                <div class="my-1 border-t border-slate-100"></div>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_create_cohort_config" value="cohort"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_read_cohort_config" value="cohort"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_update_cohort_config" value="cohort"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
+                                <label
+                                    class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
+                                        type="checkbox" name="perm_delete_cohort_config" value="cohort"
+                                        class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!-- /config rows -->
+                </div><!-- /config section -->
+
+            </div><!-- /perm-matrix-section guard wrapper -->
+
+
+            <!-- Submit -->
+            <div class="pt-5">
+                <button type="submit"
+                    class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-slate-800 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
+                    Delegate Permissions
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 flex-shrink-0" fill="none"
+                        viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        /* User assignment logic removed */
+
+        /* ── 5. Permission matrix guard: lock until a round is chosen ─ */
+        const permSection  = document.getElementById('perm-matrix-section');
+        const permOverlay  = document.getElementById('perm-lock-overlay');
+        const submitBtn    = document.querySelector('#delegate-permissions-form .form-submit');
+        function syncPermissionsGuard() {
+            const anyRoundChecked = [...document.querySelectorAll('.round-access-cb')].some(cb => cb.checked);
+            if (anyRoundChecked) {
+                permOverlay.classList.add('hidden');
+                permSection.style.pointerEvents = '';
+                permSection.style.userSelect    = '';
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                permOverlay.classList.remove('hidden');
+                permSection.style.pointerEvents = 'none';
+                permSection.style.userSelect    = 'none';
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        /* ── 4. Round-access checkbox state labels ────────────── */
+        document.querySelectorAll('.round-access-label').forEach(function (label) {
+            const cb        = label.querySelector('.round-access-cb');
+            const stateText = label.querySelector('.round-state-text');
+
+            function syncLabel() {
+                if (cb.checked) {
+                    stateText.textContent = 'Selected';
+                    stateText.classList.remove('text-slate-400');
+                    stateText.classList.add('text-blue-600', 'font-semibold');
+                    label.classList.add('border-blue-300', 'bg-blue-50');
+                    label.classList.remove('border-slate-200', 'bg-slate-50');
+                } else {
+                    stateText.textContent = 'Not Selected';
+                    stateText.classList.remove('text-blue-600', 'font-semibold');
+                    stateText.classList.add('text-slate-400');
+                    label.classList.remove('border-blue-300', 'bg-blue-50');
+                    label.classList.add('border-slate-200', 'bg-slate-50');
+                }
+            }
+
+            cb.addEventListener('change', function () {
+                syncLabel();
+                syncPermissionsGuard();
+            });
+            syncLabel(); /* initialise label on load */
+        });
+
+        /* Run once after all labels are initialised to lock/unlock the section */
+        syncPermissionsGuard();
+
+        /* Submit guard removed */
+
+        /* ── 2. Permission dropdown logic ─────────────────────── */
+        const allDropWraps = document.querySelectorAll('.perm-dropdown-wrap');
+
+        function closeAllDropdowns(except) {
+            allDropWraps.forEach(w => {
+                if (w !== except) {
+                    w.querySelector('.perm-panel').classList.add('hidden');
+                    w.querySelector('.perm-arrow').style.transform = '';
+                }
+            });
+        }
+
+        allDropWraps.forEach(wrap => {
+            const trigger = wrap.querySelector('.perm-trigger');
+            const panel = wrap.querySelector('.perm-panel');
+            const arrow = wrap.querySelector('.perm-arrow');
+            const summaryEl = trigger.querySelector('.perm-summary');
+            const noAccessCb = wrap.querySelector('.no-access-cb');
+            const permCbs = wrap.querySelectorAll('.perm-cb');
+
+            /* Toggle open / close */
+            trigger.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const isOpen = !panel.classList.contains('hidden');
+                closeAllDropdowns(isOpen ? null : wrap);
+                panel.classList.toggle('hidden');
+                arrow.style.transform = panel.classList.contains('hidden') ? '' : 'rotate(180deg)';
+            });
+
+            /* Keep panel open when clicking inside */
+            panel.addEventListener('click', e => e.stopPropagation());
+
+            /* Update the button's summary text */
+            function updateSummary() {
+                const labels = [...permCbs]
+                    .filter(cb => cb.checked)
+                    .map(cb => cb.closest('label').textContent.trim());
+
+                if (labels.length === 0) {
+                    summaryEl.textContent = 'No Access';
+                    summaryEl.classList.remove('text-blue-700', 'font-semibold');
+                } else {
+                    summaryEl.textContent = labels.join(', ');
+                    summaryEl.classList.add('text-blue-700', 'font-semibold');
+                }
+            }
+            updateSummary(); //Pre-initiatilize for default permissions
+
+            /* No Access: uncheck all perm checkboxes */
+            noAccessCb.addEventListener('change', function () {
+                if (this.getAttribute('data-accesstype') === 'default_exist' && this.checked) {
+                    this.checked = false;
+                    return;
+                }
+                if (this.checked) {
+                    permCbs.forEach(cb => { cb.checked = false; });
+                }
+                updateSummary();
+            });
+
+            /* Perm checkboxes: uncheck No Access; restore it if all deselected */
+            permCbs.forEach(cb => {
+                cb.addEventListener('change', function () {
+                    if (this.checked) {
+                        noAccessCb.checked = false;
+                    } else {
+                        const anyChecked = [...permCbs].some(c => c.checked);
+                        if (!anyChecked) noAccessCb.checked = true;
+                    }
+                    updateSummary();
+                });
+            });
+        });
+
+        /* Close all dropdowns on outside click */
+        document.addEventListener('click', () => closeAllDropdowns(null));
+
+    });
+</script>
+{% endblock %}
