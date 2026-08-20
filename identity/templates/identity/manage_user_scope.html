@@ -1,4 +1,4 @@
-{% extends "orchestrate/dashboard_base.html" %}
+{% extends "orchestrate/event_dashboard_base.html" %}
 {% load static %}
 {% load custom_filter %}
 {% block title %}Manage User Scope{% endblock %}
@@ -104,7 +104,7 @@
                                 <span class="font-medium text-slate-500">No Access</span>
                             </label>
                             <div class="my-1 border-t border-slate-100"></div>
-                            <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
+                            <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 text-sm text-slate-700">
                                 <input type="checkbox" name="perm_create_tracks_{{event.id}}" value="event"
                                 {% if scope_data|dict_key:event.id|has_code:"create_tracks" %} checked {% endif %}
                                     class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Can Create Tracks

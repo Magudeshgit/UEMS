@@ -16,7 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from provision.apiView import presigned_url, user_autofill
+from provision.apiView import presigned_url, user_autofill, create_evaluation_template_api
 from django.shortcuts import redirect
 
 
@@ -32,4 +32,5 @@ urlpatterns = [
     # Special Case API
     path('api/provision/presigned-url/', presigned_url),
     path('api/provision/user-autofill/', user_autofill),
+    path('api/provision/evaluation-template/create/', create_evaluation_template_api),
 ]

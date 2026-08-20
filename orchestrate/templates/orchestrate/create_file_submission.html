@@ -1,0 +1,518 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+{% block btr_url %}{% url 'file_submission_list' uuid=event.uuid event_name=event.event_name %}{% endblock %}
+{% block btr_txt %}Back to File Submissions{% endblock %}
+{% block dashboard_title %}Create File Submission Config{% endblock %}
+
+{% block body %}
+<div class="mx-auto max-w-7xl">
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        {# ── Form header ── #}
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+            <div class="">
+                <h1 class="text-lg font-semibold text-slate-900">Create File Submission Configuration</h1>
+                <p class="mt-1 text-sm text-slate-500">This can be one or a set of files to be submitted by the participants, each with its own file types and submission windows.</p>
+            </div>
+        </div>
+
+        <form id="create-file-submission-form" method="POST"
+            action="{% url 'create_file_submission' uuid=event.uuid event_name=event.event_name %}"
+            class="divide-y divide-slate-100">
+            {% csrf_token %}
+            
+            <input type="hidden" name="file_configs_data" id="file_configs_data" value="[]">
+
+            {# 1 · ROUND #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <div class="pt-0.5">
+                    <label for="round_id" class="text-sm font-semibold text-slate-800">Round</label>
+                    <p class="mt-0.5 text-xs text-slate-400">The event round this configuration applies to.</p>
+                </div>
+                <div>
+                    <select name="round_id" id="round_id" required
+                        class="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                        <option selected disabled value="">Select a round</option>
+                        {% for round in eligible_rounds %}
+                        <option value="{{ round.id }}">{{ round.round_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            {# 2 · PURPOSE (Context) #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <div class="pt-0.5">
+                    <label for="context" class="text-sm font-semibold text-slate-800">Purpose</label>
+                    <p class="mt-0.5 text-xs text-slate-400">Brief context or purpose for this submission.</p>
+                </div>
+                <div>
+                    <input type="text" id="context" name="context" required placeholder="e.g. Final Presentation Submission"
+                        class="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                </div>
+            </div>
+
+            {# 3 · CONFIGURATIONS LISTING #}
+            <div class="px-6 py-5 bg-slate-50/50">
+                <div class="mb-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">Submittable Files</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">File requirements added to this submission manager.</p>
+                    </div>
+                    <button type="button" id="btn_open_sidebar" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors focus:outline-none focus:ring-4 focus:ring-indigo-100 shadow-sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                    Add File Configuration
+                    </button>
+                </div>
+                
+                <div id="configs_container" class="space-y-3">
+                    <div id="empty_configs_state" class="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl bg-white">
+                        <svg class="mx-auto h-8 w-8 text-slate-300 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        <p class="text-sm font-medium text-slate-600">No file configurations added yet</p>
+                        <p class="text-xs text-slate-400 mt-1">Individual file submission configurations such as media type, upload window, etc.</p>
+                    </div>
+                </div>
+            </div>
+
+            {# ── Form Actions ── #}
+            <div class="px-6 py-5 flex items-center gap-3">
+                <button type="submit" id="submit-btn"
+                    class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-6 py-2.5 text-sm font-medium text-white hover:bg-slate-700 transition-colors focus:outline-none focus:ring-4 focus:ring-slate-100 shadow-sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                    Create Submission Manager
+                </button>
+                <a href="{% url 'file_submission_list' uuid=event.uuid event_name=event.event_name %}"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                    Cancel
+                </a>
+            </div>
+            
+            <div id="form-error-summary" class="px-6 py-4 bg-red-50 border-t border-red-100 hidden">
+                <p class="text-sm text-red-600 font-medium"></p>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Slide-over Sidebar Overlay -->
+<div id="sb_overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-300"></div>
+
+<!-- Slide-over Sidebar -->
+<div id="sb_panel" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col hidden">
+    <!-- Header -->
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+        <div>
+            <h2 class="text-lg font-semibold text-slate-900">Add File Configuration</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Define a submittable file requirement.</p>
+        </div>
+        <button type="button" id="btn_close_sidebar" class="text-slate-400 hover:text-slate-600 focus:outline-none transition-colors">
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <!-- Body / Form Section -->
+    <div class="flex-1 overflow-y-auto px-6 py-5">
+        <div class="space-y-6">
+            
+            {# 1 · FILE NAME #}
+            <div>
+                <label for="sb_file_name" class="block text-sm font-semibold text-slate-800 mb-1">File Name <span class="text-red-500">*</span></label>
+                <input type="text" id="sb_file_name" required placeholder="e.g. Pitch Deck"
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+            </div>
+
+            {# 2 · FILE DESCRIPTION #}
+            <div>
+                <label for="sb_file_description" class="block text-sm font-semibold text-slate-800 mb-1">File Description</label>
+                <textarea id="sb_file_description" rows="3" placeholder="Detailed instructions..."
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow"></textarea>
+            </div>
+
+            {# 3 · MEDIA TYPES #}
+            <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-1">Media Types <span class="text-red-500">*</span></label>
+                <p class="text-xs text-slate-500 mb-2">Allowed formats for this submission.</p>
+                
+                <div class="flex flex-wrap gap-3 mb-3">
+                    <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                        <input type="checkbox" value="image/*" class="sb-mime-checkbox h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-sm font-medium text-slate-700">Images</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                        <input type="checkbox" value="audio/*" class="sb-mime-checkbox h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-sm font-medium text-slate-700">Audio</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                        <input type="checkbox" value="video/*" class="sb-mime-checkbox h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-sm font-medium text-slate-700">Video</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                        <input type="checkbox" value="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="sb-mime-checkbox h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-sm font-medium text-slate-700">Document</span>
+                    </label>
+                    <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+                        <input type="checkbox" id="sb_mime_other" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-sm font-medium text-slate-700">Other</span>
+                    </label>
+                </div>
+
+                <!-- Dynamic Tag Input -->
+                <div id="sb_mime_custom_container" class="hidden bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5 uppercase tracking-wide">Custom Extensions</label>
+                    <div class="flex items-center gap-2 mb-2">
+                        <input type="text" id="sb_mime_custom_input" placeholder="e.g. .psd, .zip" class="flex-1 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+                        <button type="button" id="sb_btn_add_mime" class="inline-flex items-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none transition-colors">
+                            Add
+                        </button>
+                    </div>
+                    <div id="sb_mime_tags" class="flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+
+            {# 4 · UPLOAD WINDOW #}
+            <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-1">Upload Window <span class="text-red-500">*</span></label>
+                <div class="grid grid-cols-2 gap-3 mb-2">
+                    <div>
+                        <label for="sb_window_start" class="block text-xs font-medium text-slate-600 mb-1">Start Date & Time</label>
+                        <input type="datetime-local" id="sb_window_start" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+                    </div>
+                    <div>
+                        <label for="sb_window_end" class="block text-xs font-medium text-slate-600 mb-1">End Date & Time</label>
+                        <input type="datetime-local" id="sb_window_end" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+                    </div>
+                </div>
+                <!-- Same as previous checkbox -->
+                <label class="inline-flex items-center gap-2 cursor-pointer mt-1">
+                    <input type="checkbox" id="sb_same_as_prev" class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span class="text-xs font-medium text-slate-600">Same as previous</span>
+                </label>
+            </div>
+
+            {# 5 · MAXIMUM FILE SIZE #}
+            <div>
+                <label for="sb_max_size" class="block text-sm font-semibold text-slate-800 mb-1">Maximum File Size <span class="text-red-500">*</span></label>
+                <div class="flex items-center gap-2">
+                    <input type="number" step="0.01" min="0.01" id="sb_max_size" required placeholder="0.0"
+                        class="w-32 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+                    <select id="sb_max_size_unit" class="w-16 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+                        <option value="KB">KB</option>
+                        <option value="MB" selected>MB</option>
+                        <option value="GB">GB</option>
+                    </select>
+                </div>
+            </div>
+
+            {# 6 · FILE TEMPLATE #}
+            <div>
+                <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-2">
+                    <label for="banner" class="text-sm font-medium text-slate-700">File Template Upload</label>
+                    <div>
+                        <input id="banner" data-purpose="filetemplate" name="banner" multiple type="file" accept="image/*" required
+                            class="file-inp block w-full rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:border-0 file:bg-slate-100 file:px-6 file:py-2 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200" />
+                        <p class="mt-1 text-xs text-slate-500">Example files given to participants for guidance</p>
+                    </div>
+                </div>
+            </div>
+            
+
+            <div id="sb_error_summary" class="hidden p-3 bg-red-50 rounded-lg border border-red-100">
+                <p class="text-xs font-medium text-red-600"></p>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3 shrink-0">
+        <button type="button" id="sb_btn_cancel" class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+            Cancel
+        </button>
+        <button type="button" id="sb_btn_add_config" class="inline-flex items-center rounded-lg bg-gray-800 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 transition-colors shadow-sm">
+            Add Configuration
+        </button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // --- MAIN FORM STATE ---
+    let fileConfigs = [];
+    const configsContainer = document.getElementById('configs_container');
+    const emptyState = document.getElementById('empty_configs_state');
+    const hiddenConfigsInput = document.getElementById('file_configs_data');
+    const mainForm = document.getElementById('create-file-submission-form');
+    const formErrorSummary = document.getElementById('form-error-summary');
+    const formErrorText = formErrorSummary.querySelector('p');
+
+    function renderConfigs() {
+        if (fileConfigs.length === 0) {
+            emptyState.classList.remove('hidden');
+            Array.from(configsContainer.children).forEach(child => {
+                if (child !== emptyState) child.remove();
+            });
+            hiddenConfigsInput.value = "[]";
+            return;
+        }
+        
+        emptyState.classList.add('hidden');
+        Array.from(configsContainer.children).forEach(child => {
+            if (child !== emptyState) child.remove();
+        });
+
+        fileConfigs.forEach((config, idx) => {
+            const card = document.createElement('div');
+            card.className = "flex items-start justify-between px-4 py-3 bg-white border border-slate-200 rounded-xl shadow-sm group";
+            
+            // Format dates for display
+            const formatDt = (dtStr) => {
+                const d = new Date(dtStr);
+                return d.toLocaleString(undefined, {month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit'});
+            };
+            
+            card.innerHTML = `<div class="flex-1 min-w-0 pr-4">
+                    <h4 class="text-sm font-semibold text-slate-900 truncate">${config.file_name}</h4>
+                    ${config.file_description ?`<p class="text-xs text-slate-500 mt-0.5 truncate">${config.file_description}</p>` : ''}
+                    <div class="flex flex-wrap items-center gap-2 mt-2">
+                        <span class="inline-flex items-center rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-700/10">
+                            ${config.file_mime.length} formats
+                        </span>
+                        <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 ring-1 ring-inset ring-slate-500/10">
+                            Max: ${config.max_file_size_display}
+                        </span>
+                        <span class="text-[10px] text-slate-400 font-medium">
+                            ${formatDt(config.upload_window_start)} - ${formatDt(config.upload_window_end)}
+                        </span>
+                    </div>
+                </div>
+                <button type="button" class="btn-remove-config flex-shrink-0 p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors focus:outline-none" data-idx="${idx}">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>`
+            configsContainer.appendChild(card);
+        });
+
+        // Attach remove listeners
+        document.querySelectorAll('.btn-remove-config').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const idx = parseInt(this.getAttribute('data-idx'));
+                fileConfigs.splice(idx, 1);
+                renderConfigs();
+            });
+        });
+
+        // Update hidden input
+        hiddenConfigsInput.value = JSON.stringify(fileConfigs);
+    }
+
+    mainForm.addEventListener('submit', function(e) {
+        if (fileConfigs.length === 0) {
+            e.preventDefault();
+            formErrorText.textContent = "Please add at least one file configuration.";
+            formErrorSummary.classList.remove('hidden');
+        }
+    });
+
+    // --- SIDEBAR LOGIC ---
+    const sidebar = document.getElementById('sb_panel');
+    const overlay = document.getElementById('sb_overlay');
+    const btnOpenSidebar = document.getElementById('btn_open_sidebar');
+    const btnCloseSidebar = document.getElementById('btn_close_sidebar');
+    const btnCancel = document.getElementById('sb_btn_cancel');
+    const btnAddConfig = document.getElementById('sb_btn_add_config');
+    const sbErrorSummary = document.getElementById('sb_error_summary');
+    const sbErrorText = sbErrorSummary.querySelector('p');
+
+    // Sidebar fields
+    const sbFileName = document.getElementById('sb_file_name');
+    const sbFileDesc = document.getElementById('sb_file_description');
+    const sbMimeCheckboxes = document.querySelectorAll('.sb-mime-checkbox');
+    const sbMimeOther = document.getElementById('sb_mime_other');
+    const sbMimeCustomContainer = document.getElementById('sb_mime_custom_container');
+    const sbMimeCustomInput = document.getElementById('sb_mime_custom_input');
+    const sbBtnAddMime = document.getElementById('sb_btn_add_mime');
+    const sbMimeTags = document.getElementById('sb_mime_tags');
+    const sbWindowStart = document.getElementById('sb_window_start');
+    const sbWindowEnd = document.getElementById('sb_window_end');
+    const sbSameAsPrev = document.getElementById('sb_same_as_prev');
+    const sbMaxSize = document.getElementById('sb_max_size');
+    const sbMaxSizeUnit = document.getElementById('sb_max_size_unit');
+
+    let customMimes = new Set();
+
+    function openSidebar() {
+        overlay.classList.remove('hidden');
+        sidebar.classList.remove('hidden');
+        setTimeout(() => {
+            overlay.classList.remove('opacity-0');
+            sidebar.classList.remove('translate-x-full');
+        }, 10);
+        
+        // Reset fields
+        sbFileName.value = '';
+        sbFileDesc.value = '';
+        sbMimeCheckboxes.forEach(cb => cb.checked = false);
+        sbMimeOther.checked = false;
+        sbMimeCustomContainer.classList.add('hidden');
+        customMimes.clear();
+        renderCustomMimes();
+        sbWindowStart.value = '';
+        sbWindowEnd.value = '';
+        sbMaxSize.value = '';
+        sbErrorSummary.classList.add('hidden');
+
+        // Handle "Same as previous" checkbox
+        if (fileConfigs.length > 0) {
+            sbSameAsPrev.disabled = false;
+            sbSameAsPrev.checked = true;
+            triggerSameAsPrev(); // Auto-fill
+        } else {
+            sbSameAsPrev.disabled = true;
+            sbSameAsPrev.checked = false;
+        }
+    }
+
+    function closeSidebar() {
+        overlay.classList.add('opacity-0');
+        sidebar.classList.add('translate-x-full');
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+            sidebar.classList.add('hidden');
+        }, 300);
+    }
+
+    btnOpenSidebar.addEventListener('click', openSidebar);
+    btnCloseSidebar.addEventListener('click', closeSidebar);
+    btnCancel.addEventListener('click', closeSidebar);
+    overlay.addEventListener('click', closeSidebar);
+
+    // Mime Types Logic inside Sidebar
+    sbMimeOther.addEventListener('change', function() {
+        if (this.checked) {
+            sbMimeCustomContainer.classList.remove('hidden');
+            sbMimeCustomInput.focus();
+        } else {
+            sbMimeCustomContainer.classList.add('hidden');
+        }
+    });
+
+    function addCustomMime() {
+        const val = sbMimeCustomInput.value.trim();
+        if (val && !customMimes.has(val)) {
+            customMimes.add(val);
+            renderCustomMimes();
+            sbMimeCustomInput.value = '';
+        }
+        sbMimeCustomInput.focus();
+    }
+
+    sbBtnAddMime.addEventListener('click', addCustomMime);
+    sbMimeCustomInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addCustomMime();
+        }
+    });
+
+    function renderCustomMimes() {
+        sbMimeTags.innerHTML = '';
+        customMimes.forEach(mime => {
+            const tag = document.createElement('div');
+            tag.className = 'inline-flex items-center gap-1.5 rounded-md bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700 ring-1 ring-inset ring-indigo-700/10';
+            tag.innerHTML = `
+                <span>${mime}</span>
+                <button type="button" class="text-indigo-400 hover:text-indigo-600 focus:outline-none" onclick="removeSbMime('${mime}')">
+                    <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            `;
+            sbMimeTags.appendChild(tag);
+        });
+    }
+
+    window.removeSbMime = function(mime) {
+        customMimes.delete(mime);
+        renderCustomMimes();
+    };
+
+    // Same as previous Logic
+    function triggerSameAsPrev() {
+        if (sbSameAsPrev.checked && fileConfigs.length > 0) {
+            const prev = fileConfigs[fileConfigs.length - 1];
+            sbWindowStart.value = prev.upload_window_start;
+            sbWindowEnd.value = prev.upload_window_end;
+        } else if (fileConfigs.length > 0) {
+            sbWindowStart.value = '';
+            sbWindowEnd.value = '';
+        }
+    }
+    sbSameAsPrev.addEventListener('change', triggerSameAsPrev);
+
+    // Sidebar Submit Logic
+    btnAddConfig.addEventListener('click', function() {
+        let isValid = true;
+        let errorMessage = '';
+
+        const fileName = sbFileName.value.trim();
+        const rawMaxSize = parseFloat(sbMaxSize.value);
+        const maxUnit = sbMaxSizeUnit.value;
+        const winStart = sbWindowStart.value;
+        const winEnd = sbWindowEnd.value;
+
+        // Basic validation
+        if (!fileName) { isValid = false; errorMessage = "File Name is required."; }
+        else if (!winStart || !winEnd) { isValid = false; errorMessage = "Upload Window dates are required."; }
+        else if (isNaN(rawMaxSize) || rawMaxSize <= 0) { isValid = false; errorMessage = "Valid Maximum File Size is required."; }
+        else if (new Date(winStart) >= new Date(winEnd)) { isValid = false; errorMessage = "Start Date must be before End Date."; }
+
+        // Mime Types validation
+        let selectedMimes = [];
+        sbMimeCheckboxes.forEach(cb => {
+            if (cb.checked) {
+                const vals = cb.value.split(',');
+                vals.forEach(v => {
+                    if (v.trim()) selectedMimes.push(v.trim());
+                });
+            }
+        });
+        if (sbMimeOther.checked) {
+            customMimes.forEach(mime => selectedMimes.push(mime));
+        }
+
+        if (isValid && selectedMimes.length === 0) {
+            isValid = false;
+            errorMessage = "At least one Media Type must be selected.";
+        }
+
+        if (isValid) {
+            sbErrorSummary.classList.add('hidden');
+            
+            // Calculate bytes
+            let maxFileBytes = 0;
+            if (maxUnit === 'KB') maxFileBytes = rawMaxSize * 1024;
+            else if (maxUnit === 'MB') maxFileBytes = rawMaxSize * 1048576;
+            else if (maxUnit === 'GB') maxFileBytes = rawMaxSize * 1073741824;
+            maxFileBytes = Math.floor(maxFileBytes); // normalize to whole bytes
+
+            // Add to array
+            fileConfigs.push({
+                file_name: fileName,
+                file_description: sbFileDesc.value.trim(),
+                file_mime: selectedMimes,
+                max_file_size: maxFileBytes,
+                max_file_size_display: `${rawMaxSize} ${maxUnit}`,
+                upload_window_start: winStart,
+                upload_window_end: winEnd
+            });
+            
+            renderConfigs();
+            closeSidebar();
+        } else {
+            sbErrorText.textContent = errorMessage;
+            sbErrorSummary.classList.remove('hidden');
+        }
+    });
+
+});
+</script>
+{% endblock %}

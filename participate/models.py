@@ -42,7 +42,7 @@ class RoundFileSubmission(models.Model):
         return f"{self.registration.registrar.get_full_name()} - {self.file.original_name} Submission"
     
 class SupportFileAcknowledgement(models.Model):
-    support_file_requirement = models.ForeignKey("provision.SupportFileConfiguration", on_delete=models.CASCADE, related_name="acknowledgements")
+    support_file_requirement = models.ForeignKey("provision.SupportFileEventConfiguration", on_delete=models.CASCADE, related_name="acknowledgements")
     registration = models.ForeignKey(Registration, on_delete=models.CASCADE, related_name="support_file_acknowledgements")
     acknowledged = models.BooleanField(default=False)
     timestamp = models.DateTimeField(auto_now_add=True)

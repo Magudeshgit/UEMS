@@ -1,0 +1,647 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+{% block btr_url %}{% url 'jury_panel_list' uuid=event.uuid event_name=event.event_name %}{% endblock %}
+{% block btr_txt %}Back to Jury Panels{% endblock %}
+{% block dashboard_title %}Edit Jury Config{% endblock %}
+
+{% block body %}
+
+<div class="mx-auto max-w-7xl">
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+         <p class="event_id hidden">{{event.id}}</p>
+        <!-- Context data for JS initialization -->
+        {{ juries_data_json|json_script:"juries_data" }}
+        {{ invited_data_json|json_script:"invited_data" }}
+        {# ── Form header ── #}
+        <div class="px-6 py-5 border-b border-slate-100">
+            <h1 class="text-lg font-semibold text-slate-900">Edit Jury Panel</h1>
+            <p class="mt-1 text-sm text-slate-500">Configure round association, juries, and evaluation criteria.</p>
+        </div>
+
+        <form id="create-jury-config-form" method="POST"
+            class="divide-y divide-slate-100">
+            {% csrf_token %}
+
+            {# ══════════════════════════════════════════ #}
+            {# 1 · ROUND #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <div class="pt-0.5">
+                    <label for="round_id" class="text-sm font-semibold text-slate-800">Round</label>
+                    <p class="mt-0.5 text-xs text-slate-400">The event round this panel evaluates.</p>
+                </div>
+                <div>
+                    <div>
+                        <input type="text" id="round" name="round" disabled value="{{config.round.round_name}}"
+                        class="w-full max-w-sm cursor-not-allowed rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                    </div>
+                    <p class="mt-1.5 text-xs text-slate-400">Round assignment is not changeable, you may delete and re-create configuration instead.</p>
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 2 · PANEL NAME #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <div class="pt-0.5">
+                    <label for="jury_panel_name" class="text-sm font-semibold text-slate-800">Panel Name</label>
+                    <p class="mt-0.5 text-xs text-slate-400">A clear identifier for this jury configuration.</p>
+                </div>
+                <div>
+                    <input type="text" id="jury_panel_name" name="jury_panel_name" required value="{{config.jury_panel_name}}"
+                        class="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 3 · JURY MEMBERS (DYNAMIC TAGGING) #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-start">
+                <div class="pt-0.5">
+                    <label class="text-sm font-semibold text-slate-800">Jury Members</label>
+                    <p class="mt-1.5 text-xs text-slate-500 pr-4 leading-relaxed">
+                        If the user doesn’t exist, an onboarding email will be sent and they’ll be added as a jury member after signup.
+                    </p>
+                </div>
+                <div class="relative w-full max-w-xl">
+                    <div class="flex items-center gap-2 rounded-lg border border-slate-300 bg-white text-sm px-3 focus-within:border-slate-500 focus-within:ring-2 focus-within:ring-slate-500/20 transition-shadow">
+                        <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text" id="jury-member-search" autocomplete="off" placeholder="Search by name or email to add members..." class="w-full border-none px-3 py-2 text-sm focus:ring-0 text-slate-800 placeholder-slate-400 bg-transparent">
+                    </div>
+                    
+                    <!-- Autocomplete Dropdown -->
+                    <div id="jury-suggestions" class="hidden absolute top-full left-0 right-0 mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl z-20 py-1 divide-y divide-slate-50">
+                        <!-- Content injected via JS -->
+                    </div>
+
+                    <!-- Selected Jury Cards Container -->
+                    <div id="jury-tags-container" class="mt-3 flex flex-col gap-2">
+                        <!-- Cards injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 4 · JUDGING WINDOW #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-start">
+                <div class="pt-0.5">
+                    <p class="text-sm font-semibold text-slate-800">Judging Window</p>
+                    <p class="mt-0.5 text-xs text-slate-400">When juries can evaluate participants.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl">
+                    <div>
+                        <label for="judging_window_start" class="block text-xs font-medium text-slate-600 mb-1.5">
+                            Start Date &amp; Time <span class="text-red-400">*</span>
+                        </label>
+                        <input type="datetime-local" id="judging_window_start" name="judging_window_start" value="{{ config.judging_window_start|date:'Y-m-d\TH:i' }}"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                    </div>
+                    <div>
+                        <label for="judging_window_end" class="block text-xs font-medium text-slate-600 mb-1.5">
+                            End Date &amp; Time <span class="text-red-400">*</span>
+                        </label>
+                        <input type="datetime-local" id="judging_window_end" name="judging_window_end" value="{{ config.judging_window_end|date:'Y-m-d\TH:i' }}"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                    </div>
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 5 · EVALUATION TEMPLATE #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <div class="pt-0.5">
+                    <label for="evaluation_template" class="text-sm font-semibold text-slate-800">Evaluation Template</label>
+                    <p class="mt-0.5 text-xs text-slate-400">The scoring schema used for this panel.</p>
+                </div>
+                <div class="flex items-center gap-4 flex-wrap">
+                    <select name="evaluation_template" id="evaluation_template"
+                        class="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                        <option selected value="{{config.evaluation_template.id}}">{{config.evaluation_template.template_name}}</option>
+                        {% for template in templates %}
+                        <option value="{{ template.id }}">{{ template.template_name }} ({{ template.criteria.count }} Criteria)</option>
+                        {% endfor %}
+                    </select>
+                    <div class="text-right">
+                        <button type="button" id="btn_open_sidebar" class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-6 py-2 text-sm font-medium text-white hover:bg-gray-700 transition-colors focus:outline-none focus:ring-4 focus:ring-indigo-100 shadow-sm">
+                            <svg class="h-4 w-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                            Create New Template
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div id="intimation-row" class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <span class="text-sm font-semibold text-slate-700">Email Notification</span>
+                <label for="intimation_email" class="inline-flex w-fit cursor-pointer items-center gap-3 rounded-lg border border-slate-300 px-3 py-2">
+                    <input id="intimation_email" name="intimation_email" type="checkbox" checked value="1"
+                        class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+                    <span class="text-sm text-slate-700">Send Jury Invitation Email to New Jury Members</span>
+                </label>
+            </div>
+            
+            <p id="formerr" class="text-sm px-6 py-3 font-semibold text-red-500 hidden"></p>
+            {# ── Form Actions ── #}
+            <div class="px-6 py-5 flex items-center gap-3">
+                <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-6 py-2.5 text-sm font-medium text-white hover:bg-gray-700 transition-colors focus:outline-none focus:ring-4 focus:ring-indigo-100 shadow-sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                    Save Changes
+                </button>
+                <a href="{% url 'jury_panel_list' uuid=event.uuid event_name=event.event_name %}"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                    Cancel
+                </a>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Slide-over Sidebar Overlay -->
+<div id="eval_sidebar_overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-300"></div>
+
+<!-- Slide-over Sidebar -->
+<div id="eval_sidebar" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col hidden">
+    <!-- Header -->
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
+        <div>
+            <h2 class="text-lg font-semibold text-slate-900">Create Evaluation Template</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Define metrics for the selected round.</p>
+        </div>
+        <button type="button" id="btn_close_sidebar" class="text-slate-400 hover:text-slate-600 focus:outline-none transition-colors">
+            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <!-- Body / Form Section -->
+    <div class="flex-1 overflow-y-auto px-6 py-5">
+        <div class="space-y-6">
+            
+            <!-- Template Name Field -->
+            <div>
+                <label for="sb_template_name" class="block text-sm font-semibold text-slate-800 mb-1">Template Name <span class="text-red-500">*</span></label>
+                <input type="text" id="sb_template_name" required
+                    class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow"
+                    placeholder="e.g., Technical Judging Template">
+            </div>
+
+            <!-- Criteria Input Section -->
+            <div>
+                <label class="block text-sm font-semibold text-slate-800 mb-1">Evaluation Criteria</label>
+                <p class="text-xs text-slate-500 mb-4">Define the metrics and logic used for scoring.</p>
+
+                <!-- Existing Criteria Cards Container -->
+                <div id="sb_criteria_list" class="space-y-3 mb-4">
+                    <!-- Criteria cards will be appended here dynamically -->
+                </div>
+
+                <!-- Dynamic Criteria Input UI -->
+                <div class="bg-indigo-50/50 rounded-lg border border-indigo-100 p-4 transition-all duration-200 shadow-sm">
+                    <!-- Trigger -->
+                    <button type="button" id="sb_btn_toggle_add" class="flex items-center justify-center w-full py-2 border border-dashed border-indigo-300 bg-white rounded-md text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 hover:border-indigo-400 focus:outline-none transition-colors">
+                        <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Add Criteria
+                    </button>
+
+                    <!-- Inline Form (Hidden Initially) -->
+                    <div id="sb_inline_form" class="hidden">
+                        <div class="space-y-3">
+                            <div>
+                                <label for="sb_temp_title" class="block text-[11px] font-semibold text-slate-700 mb-1 uppercase tracking-wide">Criteria Title</label>
+                                <input type="text" id="sb_temp_title" class="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow" placeholder="e.g., Innovation">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="sb_temp_max_score" class="block text-[11px] font-semibold text-slate-700 mb-1 uppercase tracking-wide">Max Score</label>
+                                    <input type="number" id="sb_temp_max_score" min="1" value="10" class="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+                                </div>
+                                <div>
+                                    <label for="sb_temp_weightage" class="block text-[11px] font-semibold text-slate-700 mb-1 uppercase tracking-wide">Weightage</label>
+                                    <input type="number" step="0.1" id="sb_temp_weightage" min="0.1" value="1.0" class="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 pt-1">
+                                <button type="button" id="sb_btn_save_criteria" class="flex-1 inline-flex items-center justify-center rounded-md bg-gray-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-700 focus:outline-none transition-colors">
+                                    Save Criteria
+                                </button>
+                                <button type="button" id="sb_btn_cancel_criteria" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-1.5 text-slate-400 hover:bg-slate-50 hover:text-slate-600 focus:outline-none transition-colors aspect-square">
+                                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                </button>
+                            </div>
+                            <p class="text-xs font-medium text-red-500 hidden mt-1" id="sb_criteria_error">Please enter valid title, score, and weightage.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <!-- Footer Actions -->
+    <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3">
+        <button type="button" id="sb_btn_cancel_all" class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+            Cancel
+        </button>
+        <button type="button" id="sb_btn_submit_api" class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition-colors shadow-sm">
+            Create Template
+        </button>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('jury-member-search');
+    const suggestionsBox = document.getElementById('jury-suggestions');
+    const tagsContainer = document.getElementById('jury-tags-container');
+    const form = document.getElementById('create-jury-config-form');
+    const formerr = document.getElementById('formerr');
+
+    form.addEventListener('submit', (e)=>{
+        e.preventDefault()
+        let st = true
+        windowst = document.querySelector('#judging_window_start');
+        windowed = document.querySelector('#judging_window_end');
+
+        if (windowst.value > windowed.value){
+            console.log("w1")
+            formerr.innerText = "Judging Window Start should be earlier than Judging Window End"
+            st=false
+        }
+        if ((addedUserIds.size + addedEmails.size) < 1){
+            console.log("w2")
+            formerr.innerText = "Atleast one user should added as jury member to continue"
+            st=false
+        }
+        if (!evaluationTemplateSelect.value){
+            console.log("w3")
+            formerr.innerText = "Evaluation Template Must be selected. Either select from existing or create new template"
+            st=false
+        }
+        if (st){
+            formerr.innerText = ""
+            form.submit()
+        }
+        else{
+            formerr.classList.remove("hidden")
+        }
+    })
+
+    // Parse Initialization Data
+    let initJuries = [];
+    let initInvited = [];
+    try {
+        initJuries = JSON.parse(document.getElementById('juries_data').textContent);
+        initInvited = JSON.parse(document.getElementById('invited_data').textContent);
+    } catch(e) {
+        console.error("Failed to parse init data", e);
+    }
+
+    // To prevent duplicate adds
+    const addedUserIds = new Set();
+    const addedEmails = new Set();
+    let debounceTimer;
+
+    function validateEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
+    }
+
+    function addTag(type, identifier, labelMain, labelSub) {
+        // Validation check for duplicates
+        if (type === 'existing') {
+            if (addedUserIds.has(identifier.toString())) return;
+            addedUserIds.add(identifier.toString());
+        } else if (type === 'invited') {
+            if (addedEmails.has(identifier.toLowerCase())) return;
+            addedEmails.add(identifier.toLowerCase());
+        }
+
+        // Create UI Card Element
+        const card = document.createElement('div');
+        card.className = type === 'existing' 
+            ? 'flex items-center justify-between w-full border border-slate-200 bg-slate-50/50 px-4 py-2.5 rounded-lg shadow-sm'
+            : 'flex items-center justify-between w-full border border-indigo-100 bg-indigo-50/30 px-4 py-2.5 rounded-lg shadow-sm';
+            
+        // Inner Content (Left Side)
+        const innerContent = document.createElement('div');
+        innerContent.className = 'flex flex-col min-w-0 flex-1 mr-4';
+        if (type === 'existing') {
+             innerContent.innerHTML = `<span class="font-semibold text-sm text-slate-800 truncate">${labelMain}</span>
+                                       <span class="text-xs text-slate-500 truncate mt-0.5">${labelSub}</span>`;
+        } else {
+             innerContent.innerHTML = `<span class="font-semibold text-sm text-indigo-800 truncate line-clamp-1">${labelMain} — <span class="bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ml-1">Invite</span></span>`;
+        }
+
+        // Hidden input
+        const hiddenInput = document.createElement('input');
+        hiddenInput.type = 'hidden';
+        hiddenInput.name = type === 'existing' ? 'existing_users[]' : 'invited_users[]';
+        hiddenInput.value = identifier;
+        
+        // Remove button (Right Side Actions)
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = type === 'existing'
+            ? 'flex-shrink-0 inline-flex items-center justify-center rounded bg-white border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 focus:outline-none transition-colors'
+            : 'flex-shrink-0 inline-flex items-center justify-center rounded bg-white border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 focus:outline-none transition-colors';
+        removeBtn.textContent = type === 'existing' ? 'Remove' : 'Revoke Invite';
+        
+        removeBtn.addEventListener('click', () => {
+             card.remove();
+             if (type === 'existing') {
+                 addedUserIds.delete(identifier.toString());
+             } else {
+                 addedEmails.delete(identifier.toLowerCase());
+             }
+        });
+
+        card.appendChild(innerContent);
+        card.appendChild(removeBtn);
+        card.appendChild(hiddenInput); // keep it within card for easy removal
+
+        tagsContainer.appendChild(card);
+
+        // Reset and hide dropdown
+        searchInput.value = '';
+        suggestionsBox.classList.add('hidden');
+        searchInput.focus();
+    }
+
+    // Initialize UI with existing configuration data
+    initJuries.forEach(jury => {
+        addTag('existing', jury.id, jury.name, jury.email);
+    });
+    
+    initInvited.forEach(inv => {
+        addTag('invited', inv.email, inv.email, '');
+    });
+
+    searchInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        const query = this.value.trim();
+        
+        if(query.length < 2) {
+            suggestionsBox.classList.add('hidden');
+            return;
+        }
+        
+        debounceTimer = setTimeout(() => {
+            fetch('/api/provision/user-autofill/', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                 },
+                body: JSON.stringify({ query: query })
+            })
+            .then(res => res.json())
+            .then(data => {
+                suggestionsBox.innerHTML = '';
+                
+                if (data.length > 0) {
+                    // Render suggestions
+                    data.forEach(user => {
+                        const row = document.createElement('div');
+                        row.className = 'px-4 py-2.5 hover:bg-slate-50 cursor-pointer flex flex-col transition-colors';
+                        row.innerHTML = `
+                            <span class="text-sm font-semibold text-slate-800">${user.first_name} ${user.last_name || ''}</span>
+                            <span class="text-xs text-slate-500">${user.email}</span>
+                        `;
+                        row.addEventListener('click', () => {
+                            addTag('existing', user.id, `${user.first_name} ${user.last_name || ''}`.trim(), user.email);
+                        });
+                        suggestionsBox.appendChild(row);
+                    });
+                } else {
+                    // No suggestions found branch
+                    const hintDiv = document.createElement('div');
+                    hintDiv.className = 'px-4 py-3 border-b border-slate-50 flex items-center justify-between text-slate-600 bg-slate-50/50';
+                    hintDiv.innerHTML = `<span class="text-xs font-medium">No results found for "${query}"</span>`;
+                    suggestionsBox.appendChild(hintDiv);
+                }
+
+                // Append the Invite option
+                const inviteRow = document.createElement('div');
+                inviteRow.className = 'px-4 py-3 hover:bg-indigo-50 cursor-pointer flex items-center gap-2 group transition-colors';
+                inviteRow.innerHTML = `
+                    <div class="h-6 w-6 rounded-md bg-indigo-100 flex items-center justify-center text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                    </div>
+                    <div>
+                        <span class="block text-sm font-semibold text-indigo-700">Invite user via email</span>
+                        <span class="block text-xs text-indigo-500 blur-0 line-clamp-1 truncate">${query}</span>
+                    </div>
+                `;
+                inviteRow.addEventListener('click', () => {
+                    if(validateEmail(query)) {
+                        addTag('invited', query, query, '');
+                    } else {
+                        alert('Please enter a valid email address to invite.');
+                    }
+                });
+                suggestionsBox.appendChild(inviteRow);
+
+                suggestionsBox.classList.remove('hidden');
+            });
+        }, 350);
+    });
+
+    // Dismiss suggestions upon clicking outside
+    document.addEventListener('click', function(e) {
+        if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+            suggestionsBox.classList.add('hidden');
+        }
+    });
+
+    // -------- Sidebar Controller & AJAX Request --------
+    const sidebar = document.getElementById('eval_sidebar');
+    const overlay = document.getElementById('eval_sidebar_overlay');
+    const btnOpenSidebar = document.getElementById('btn_open_sidebar');
+    const btnCloseSidebar = document.getElementById('btn_close_sidebar');
+    const btnCancelAll = document.getElementById('sb_btn_cancel_all');
+    const evaluationTemplateSelect = document.getElementById('evaluation_template');
+    const currentRoundId = parseInt("{{ config.round.id }}");
+
+    function openSidebar() {
+        overlay.classList.remove('hidden');
+        sidebar.classList.remove('hidden');
+        setTimeout(() => {
+            overlay.classList.remove('opacity-0');
+            sidebar.classList.remove('translate-x-full');
+        }, 10);
+    }
+
+    function closeSidebar() {
+        overlay.classList.add('opacity-0');
+        sidebar.classList.add('translate-x-full');
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+            sidebar.classList.add('hidden');
+        }, 300);
+    }
+
+    btnOpenSidebar.addEventListener('click', openSidebar);
+    btnCloseSidebar.addEventListener('click', closeSidebar);
+    btnCancelAll.addEventListener('click', closeSidebar);
+    overlay.addEventListener('click', closeSidebar);
+
+    // Sidebar Criteria JS functionality
+    let sbCriteriaList = [];
+    const sbCriteriaListContainer = document.getElementById("sb_criteria_list");
+    const sbBtnToggleAdd = document.getElementById("sb_btn_toggle_add");
+    const sbInlineForm = document.getElementById("sb_inline_form");
+    const sbBtnSaveCriteria = document.getElementById("sb_btn_save_criteria");
+    const sbBtnCancelCriteria = document.getElementById("sb_btn_cancel_criteria");
+    const sbTempTitle = document.getElementById("sb_temp_title");
+    const sbTempMaxScore = document.getElementById("sb_temp_max_score");
+    const sbTempWeightage = document.getElementById("sb_temp_weightage");
+    const sbCriteriaError = document.getElementById("sb_criteria_error");
+
+    const event_id = document.querySelector(".event_id");
+
+    function renderSbCriteria() {
+        sbCriteriaListContainer.innerHTML = "";
+        sbCriteriaList.forEach((item, index) => {
+            const card = document.createElement("div");
+            card.className = "flex items-center justify-between px-3 py-2 bg-white border border-slate-200 rounded-lg shadow-sm group";
+            
+            card.innerHTML = `
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="h-6 w-6 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-700 font-bold text-[10px]">
+                        ${index + 1}
+                    </div>
+                    <div class="min-w-0">
+                        <h4 class="text-xs font-semibold text-slate-900 truncate">${item.title}</h4>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="text-[9px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
+                                ${item.max_score} pts
+                            </span>
+                            <span class="text-[9px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200">
+                                ${item.weightage} wt
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="sb-btn-delete-criteria p-1 text-slate-400 hover:text-red-600 transition-colors focus:outline-none" data-index="${index}">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                </button>
+            `;
+            sbCriteriaListContainer.appendChild(card);
+        });
+
+        document.querySelectorAll(".sb-btn-delete-criteria").forEach(btn => {
+            btn.addEventListener("click", function() {
+                const idx = parseInt(this.getAttribute("data-index"));
+                sbCriteriaList.splice(idx, 1);
+                renderSbCriteria();
+            });
+        });
+    }
+
+    function showSbForm() {
+        sbBtnToggleAdd.classList.add("hidden");
+        sbInlineForm.classList.remove("hidden");
+        sbTempTitle.focus();
+    }
+
+    function hideSbForm() {
+        sbBtnToggleAdd.classList.remove("hidden");
+        sbInlineForm.classList.add("hidden");
+        sbTempTitle.value = "";
+        sbTempMaxScore.value = "10";
+        sbTempWeightage.value = "1.0";
+        sbCriteriaError.classList.add("hidden");
+    }
+
+    function saveSbCriteria() {
+        const title = sbTempTitle.value.trim();
+        const maxScore = parseFloat(sbTempMaxScore.value);
+        const weightage = parseFloat(sbTempWeightage.value);
+
+        if (!title || isNaN(maxScore) || isNaN(weightage) || maxScore <= 0 || weightage <= 0) {
+            sbCriteriaError.classList.remove("hidden");
+            return;
+        }
+
+        sbCriteriaList.push({ title: title, max_score: maxScore, weightage: weightage });
+        renderSbCriteria();
+        hideSbForm(); 
+    }
+
+    sbBtnToggleAdd.addEventListener("click", showSbForm);
+    sbBtnCancelCriteria.addEventListener("click", hideSbForm);
+    sbBtnSaveCriteria.addEventListener("click", saveSbCriteria);
+    sbInlineForm.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            saveSbCriteria();
+        }
+        if (e.key === "Escape") {
+            hideSbForm();
+        }
+    });
+
+    // AJAX Output
+    const btnSubmitApi = document.getElementById('sb_btn_submit_api');
+    btnSubmitApi.addEventListener('click', function() {
+        const templateNameInput = document.getElementById('sb_template_name');
+        const templateName = templateNameInput.value.trim();
+        
+        if (!templateName) {
+            alert('Please provide a Template Name.');
+            templateNameInput.focus();
+            return;
+        }
+
+        btnSubmitApi.classList.add('opacity-50', 'cursor-not-allowed');
+        btnSubmitApi.innerText = 'Saving...';
+
+        const payload = {
+            template_name: templateName,
+            event_id: parseInt(event_id.innerText),
+            criteria_data: sbCriteriaList
+        };
+
+        fetch('/api/provision/evaluation-template/create/', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.status === "success") {
+                // Insert newly created template into dropdown and select it natively
+                const newOption = document.createElement("option");
+                newOption.value = data.id;
+                newOption.text = `${data.name} (${data.criteria_count} Criteria)`;
+                evaluationTemplateSelect.appendChild(newOption);
+                evaluationTemplateSelect.value = data.id;
+
+                // Reset internal variables
+                sbCriteriaList = [];
+                renderSbCriteria();
+                templateNameInput.value = '';
+                
+                closeSidebar();
+            } else {
+                alert('Verification Failed: ' + (data.error || "Unknown error"));
+            }
+        })
+        .catch(err => {
+            alert("A server error has occurred.");
+            console.error(err);
+        })
+        .finally(() => {
+            btnSubmitApi.classList.remove('opacity-50', 'cursor-not-allowed');
+            btnSubmitApi.innerText = 'Create Template';
+        });
+    });
+
+});
+</script>
+{% endblock %}

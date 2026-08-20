@@ -2,6 +2,15 @@ from django.db import models
 import os, uuid
 from django.utils import timezone
 
+"""
+This module defines the core data models for the UEMS provision app, which manages events, tracks, rounds, and their associated configurations. 
+The models are designed to be flexible and extensible, allowing for various types of events and configurations to be created and managed by users with appropriate permissions. 
+The module also includes signal handlers to automate the creation of default tracks and rounds when a new event is created.
+
+Invited User Flow: The platform supports email-invited users, here the model principle is any model that may require user attachment (like jury panels, team configurations, etc.) will have to implement process_user_attachment method that defines how a user is attached to that model. 
+When an invitation is accepted, the system will call the process_user_attachment method of the relevant model to attach the user accordingly. This design allows for flexibility in handling different types of invitations and user attachments across various models.
+"""
+
 class Event(models.Model):
     macro_event = models.ForeignKey("provision.Event", on_delete=models.CASCADE, null=True, blank=True)
 
@@ -148,19 +157,9 @@ class RegistrationScopeMap(models.Model):
     def __str__(self):
         return f"{self.registration_config.round.round_name} - {self.scope_type} - {self.department.name} - YOS: {self.year_of_study.name if self.year_of_study else 'N/A'}"
 
-class TeamConfiguration(models.Model):
-    round = models.OneToOneField(EventRound, on_delete=models.CASCADE)
-    team_configuration_name = models.CharField(max_length=255)    
-    min_team_size = models.PositiveIntegerField(default=2)
-    max_team_size = models.PositiveIntegerField(default=2)
-
-    # Future work: Proportion/diversity of students depts, yos
-
-    def __str__(self):
-        return f"{self.team_configuration_name}"
 
 class JuryPanelConfiguration(models.Model):
-    round = models.OneToOneField(EventRound, on_delete=models.CASCADE)
+    round = models.ForeignKey(EventRound, on_delete=models.CASCADE)
 
     jury_panel_name = models.CharField(max_length=255)
     jury_panel_description = models.TextField(blank=True, null=True)
@@ -170,14 +169,52 @@ class JuryPanelConfiguration(models.Model):
     judging_window_end = models.DateTimeField()
 
     manual_override = models.BooleanField(default=False)
-    evaluation_criterias = models.ManyToManyField("EvaluationCriteria", blank=True)
+    evaluation_template = models.ForeignKey("EvaluationTemplate", null=True, blank=True, on_delete=models.PROTECT, related_name="evaluation_template")
 
     creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_jury_requirements")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def active_state(self):
+        now = timezone.now()
+        if self.judging_window_start < now < self.judging_window_end: return "Active"
+        if self.judging_window_start > now: return "Upcoming"
+        if self.judging_window_end < now : return "Closed"
+    
+    def process_user_attachment(self, user):
+        self.juries.add(user)
+        self.save()
+        
+
     def __str__(self):
         return f"Jury Requirement: {self.jury_panel_name}"
     
+# EVENT SCOPED MODULE
+class TeamConfiguration(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE)
+    team_configuration_name = models.CharField(max_length=255)    
+    min_team_size = models.PositiveIntegerField(default=2)
+    max_team_size = models.PositiveIntegerField(default=2)
+
+    creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_team_configurations")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    # Future work: Proportion/diversity of students depts, yos
+
+    def __str__(self):
+        return f"{self.team_configuration_name}"
+
+# EVENT SCOPED MODULE
+class EvaluationTemplate(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="evaluation_templates")
+    template_name = models.CharField(max_length=255)
+    criteria = models.ManyToManyField("EvaluationCriteria", blank=True)
+
+    creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_evaluation_templates")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Evaluation Template: {self.template_name}"
+
 class EvaluationCriteria(models.Model):
     criteria_title = models.CharField(max_length=255)
     max_score = models.PositiveIntegerField(default=10)
@@ -188,25 +225,33 @@ class EvaluationCriteria(models.Model):
 
     def __str__(self):
         return f"Evaluation Criteria: {self.criteria_title}"
-    
-class FileSubmissionConfiguration(models.Model):
-    round = models.OneToOneField(EventRound, on_delete=models.CASCADE)
 
-    purpose = models.CharField(max_length=255)
-    allowed_file_types = models.CharField(max_length=255, help_text="Comma-separated list of allowed file extensions (e.g., .pdf,.docx,.xlsx)")
-    max_file_size_mb = models.PositiveIntegerField(help_text="Maximum file size in megabytes")
+class FileSubmissionManager(models.Model):
+    round = models.ForeignKey(EventRound, on_delete=models.CASCADE)
+    context = models.CharField(max_length=255)
+    description = models.TextField(blank=True, null=True)
+
+    creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_file_requirements_manager")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class FileSubmissionConfiguration(models.Model):
+    file_submission_manager = models.ForeignKey(FileSubmissionManager, on_delete=models.CASCADE, related_name="file_requirements", null=True, blank=True)
+    
+    file_name = models.CharField(max_length=255)
+    file_description = models.TextField(blank=True, null=True)
+    file_mime = models.CharField(max_length=255, help_text="Uploadable File MIME type, e.g. application/pdf, image/png, etc.")
+    max_file_size = models.DecimalField(max_digits=10, decimal_places=2, help_text="Maximum file size in megabytes")
     
     upload_window_start = models.DateTimeField()
     upload_window_end = models.DateTimeField()
 
     file_template = models.ForeignKey("File", blank=True, null=True, on_delete=models.SET_NULL, related_name="template_for_rounds")
 
-
     creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_file_requirements")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"File Requirement - {self.purpose}"
+        return f"File Requirement - {self.file_name}"
     
 class File(models.Model):
     original_name = models.CharField(max_length=255)
@@ -225,16 +270,24 @@ class File(models.Model):
 
     def __str__(self):
         return f"{self.original_name} - {self.purpose}"
-class SupportFileConfiguration(models.Model):
+class SupportFileEventConfiguration(models.Model):
     round = models.ForeignKey(EventRound, on_delete=models.CASCADE, related_name="support_file_requirements")
-    file = models.ForeignKey(File, on_delete=models.CASCADE, related_name="support_file_configurations")
+    file = models.ForeignKey("SupportFile", on_delete=models.CASCADE)
+    
     restrict_registration_until_download = models.BooleanField(default=False)
 
     def __str__(self):
         return f"Support File Requirement - {self.file.original_name} for {self.round.round_name}"
-    
+
+# User Scoped Models (General)
+class SupportFile(models.Model):
+    file = models.ForeignKey(File, on_delete=models.CASCADE)
+    user = models.ForeignKey("identity.CustomUser", on_delete=models.CASCADE)
+    purpose = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.file.original_name} uploaded by {self.user.email} for {self.round.round_name}"
 class Cohort(models.Model):
-    round = models.OneToOneField(EventRound, on_delete=models.CASCADE)
     cohort_name = models.CharField(max_length=255)
     cohort_description = models.TextField(blank=True, null=True)
     members = models.ManyToManyField("identity.CustomUser", blank=True, related_name="cohorts")

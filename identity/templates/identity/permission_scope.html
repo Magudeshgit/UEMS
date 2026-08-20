@@ -1,11 +1,11 @@
-{% extends "orchestrate/dashboard_base.html" %}
+{% extends "orchestrate/event_dashboard_base.html" %}
 {% load static %}
 {% block title %}Permission Scope{% endblock %}
 {% block dashboard_title %}Permission Scope{% endblock %}
 
 {% block body %}
-<div class="mx-auto p-4 sm:p-6 lg:p-8">
-    <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+<div class="mx-auto w-full">
+    <div class="rounded-2xl w-full border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         
         {% for message in messages %}
         <div class="w-full bg-yellow-100 p-3 rounded-lg ring-1 ring-gray-300/70 flex items-center gap-3">
@@ -64,7 +64,7 @@
             <!-- ══════════════════════════════════════════════════════════════ -->
 
             <!-- Core Access block -->
-            <div class="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+            <div class="rounded-xl relative border border-slate-200 bg-white overflow-visible shadow-sm">
 
                 <!-- Section label row -->
                 <div class="flex items-center gap-2 px-4 py-2.5 border-b border-slate-100 bg-slate-50">
@@ -165,7 +165,7 @@
                         </button>
 
                         <!-- Accordion Body -->
-                        <div class="track-accordion-body hidden bg-white border-t border-slate-100">
+                        <div class="track-accordion-body hidden bg-white border-t border-slate-100 overflow-visible">
 
                             <!-- ── Track-Level Permission ── -->
                             <div class="grid grid-cols-1 md:grid-cols-[1fr_260px] gap-3 items-center pl-11 pr-4 py-3 bg-slate-50 hover:bg-slate-100/60 transition-colors border-b border-slate-100">
@@ -266,7 +266,7 @@
                                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create
                                         </label>
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
-                                            <input type="checkbox" name="perm_read_round_config_{{round.id}}" value="eventround"
+                                            <input type="checkbox" name="perm_read_round_config_{{round.id}}" checked disabled value="eventround"
                                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
                                         </label>
                                         <input type="hidden" name="perm_read_round_config_{{round.id}}" value="eventround" />
@@ -339,16 +339,40 @@
             });
         });
 
-        /* ── 5. Permission dropdown logic ──────────────────────────── */
+        /* ── 5. Permission dropdown logic (body-portal) ──────────────── */
         const allDropWraps = document.querySelectorAll('.perm-dropdown-wrap');
 
-        function closeAllDropdowns(except) {
+        function returnPanel(panel) {
+            if (!panel) return;
+            if (panel._portalWrap && panel.parentNode === document.body) {
+                panel._portalWrap.appendChild(panel);
+            }
+            panel.style.cssText = '';
+            panel.classList.add('hidden');
+        }
+
+        function closeAllDropdowns(exceptWrap) {
             allDropWraps.forEach(function (w) {
-                if (w !== except) {
-                    w.querySelector('.perm-panel').classList.add('hidden');
-                    w.querySelector('.perm-arrow').style.transform = '';
+                if (w !== exceptWrap) {
+                    returnPanel(w._panel);
+                    if (w._arrow) w._arrow.style.transform = '';
                 }
             });
+        }
+
+        function openPanel(wrap, panel, arrow) {
+            const rect = wrap.querySelector('.perm-trigger').getBoundingClientRect();
+            panel._portalWrap = wrap;
+            document.body.appendChild(panel);
+            panel.style.position  = 'fixed';
+            panel.style.zIndex    = '9999';
+            panel.style.width     = '208px';
+            panel.style.top       = (rect.bottom + 4) + 'px';
+            panel.style.right     = (window.innerWidth - rect.right) + 'px';
+            panel.style.left      = 'auto';
+            panel.style.margin    = '0';
+            panel.classList.remove('hidden');
+            arrow.style.transform = 'rotate(180deg)';
         }
 
         allDropWraps.forEach(function (wrap) {
@@ -359,12 +383,18 @@
             const noAccessCb = wrap.querySelector('.no-access-cb');
             const permCbs    = wrap.querySelectorAll('.perm-cb');
 
+            wrap._panel = panel;
+            wrap._arrow = arrow;
+
             trigger.addEventListener('click', function (e) {
                 e.stopPropagation();
                 const isOpen = !panel.classList.contains('hidden');
-                closeAllDropdowns(isOpen ? null : wrap);
-                panel.classList.toggle('hidden');
-                arrow.style.transform = panel.classList.contains('hidden') ? '' : 'rotate(180deg)';
+                if (isOpen) {
+                    closeAllDropdowns(null);
+                } else {
+                    closeAllDropdowns(wrap);
+                    openPanel(wrap, panel, arrow);
+                }
             });
 
             panel.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -405,7 +435,7 @@
         });
 
         document.addEventListener('click', function () { closeAllDropdowns(null); });
-
+        window.addEventListener('scroll', function () { closeAllDropdowns(null); }, true);
     });
 </script>
 {% endblock %}

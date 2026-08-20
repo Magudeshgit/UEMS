@@ -296,7 +296,7 @@
       <p class="greeting">Hello,</p>
 
       <p class="body-text">
-        You have been invited by <strong style="color:#1a2332;">{{ inviter_name }}</strong>{% if inviter_organization %} from <strong style="color:#1a2332;">{{ inviter_organization }}</strong>{% endif %} to join as a
+        You have been invited by <strong style="color:#1a2332;">{{ invited_by }}</strong>{% if inviter_organization %} from <strong style="color:#1a2332;">{{ inviter_organization }}</strong>{% endif %} to join as a
         <strong style="color:#1a2332;">{{ invite_type }}</strong> for the event
         <strong style="color:#1a2332;">{{ event_name }}</strong> on the <strong style="color:#1a2332;">Unified Event Management System</strong>.
       </p>
@@ -391,7 +391,10 @@
         <strong style="color:#1a2332;">Also note that:</strong>
       </p>
       <p style="margin:0 0 24px; padding-left:20px; color:#4b5563; font-size:14px; line-height:1.85;">
-       Only if your onboard the platform through the invitation link, your profile will be automatically linked to this event as a {{ invite_type }}. If you sign up separately without using the invitation link, you may have to contact your inviter to manually link your profile to the event.
+       Only if your onboard the platform through the invitation link, your profile will be automatically linked to this event as a {{ invite_type }}. 
+       If you sign up separately without using the invitation link, you may have to contact your inviter to manually link your profile to the event.
+       <br>
+       If you have multiple invites for different roles, accepting one will automatically link you to all associated roles and events, so you only need to accept one invitation to get access to everything you've been invited to.
       </p>
 
 

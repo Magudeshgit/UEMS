@@ -24,11 +24,11 @@
         <div class="drawer-side z-40 transition-all duration-300 ease-in-out">
             <label for="my-drawer-4" aria-label="close sidebar" class="drawer-overlay"></label>
             <div id="sidebar-container"
-                class="menu p-0 h-screen bg-white text-gray-900 border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out w-64">
+                class="menu p-0 h-screen bg-white text-gray-900 border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out lg:w-20">
                 <!-- Sidebar Header -->
                 <div class="h-16 flex items-center gap-3 md:px-3 border-b border-gray-200">
                     <img src="{% static 'images/mcetlogo.png' %}" alt="Logo" class="h-8 w-auto">
-                    <div id="sidebar-logo-text" class="flex flex-col transition-opacity duration-300">
+                    <div id="sidebar-logo-text" class="flex flex-col transition-opacity duration-300 opacity-0 hidden">
                         <span class="font-bold text-sm text-slate-800">Unified Event</span>
                         <span class="text-[12px] text-slate-500">Management System</span>
                     </div>
@@ -39,7 +39,7 @@
 
                     <!-- Core Section -->
                     <div>
-                        <p class="px-3 text-xs font-semibold text-slate-800 uppercase tracking-wider mb-2 sidebar-text">
+                        <p class="px-3 text-xs font-semibold text-slate-800 uppercase tracking-wider mb-2 sidebar-text hidden">
                             Core</p>
                         <ul class="space-y-1">
                             <li>
@@ -50,7 +50,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10" />
                                     </svg>
-                                    <span class="sidebar-text truncate">Overview</span>
+                                    <span class="sidebar-text truncate hidden">Overview</span>
                                 </a>
                             </li>
                             <li>
@@ -61,7 +61,15 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                                     </svg>
-                                    <span class="sidebar-text truncate">Organizer Dashboard</span>
+                                    <span class="sidebar-text truncate hidden">Organizer Dashboard</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url 'manage_access' uuid=event.uuid event_name=event.event_name %}"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 -960 960 960" width="24px" fill="#1f1f1f"><path d="M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z"/></svg>
+                                    <span class="sidebar-text truncate hidden">Manage Access</span>
                                 </a>
                             </li>
                             <li>
@@ -72,7 +80,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M15 19a4 4 0 00-8 0M12 12a4 4 0 100-8 4 4 0 000 8zm0 0a9 9 0 110 18 9 9 0 010-18z" />
                                     </svg>
-                                    <span class="sidebar-text truncate">
+                                    <span class="sidebar-text truncate hidden">
                                         Participant Dashboard
                                     </span>
                                 </a>
@@ -82,18 +90,10 @@
 
                     <!-- Extensions Section -->
                     <div>
-                        <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text">
-                            Configurations</p>
+                        <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text hidden">
+                            Round-Scoped Configurations</p>
                         <ul class="space-y-1">
                             {% if request|is_event_creator:event.id %}
-                            <li>
-                                <a href="{% url 'manage_access' uuid=event.uuid event_name=event.event_name %}"
-                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
-                                    
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 -960 960 960" width="24px" fill="#1f1f1f"><path d="M480-80q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z"/></svg>
-                                    <span class="sidebar-text truncate">Manage Access</span>
-                                </a>
-                            </li>
                             {% endif %}
                             <li>
                                 <a href="{% url 'registration_configuration' uuid=event.uuid event_name=event.event_name %}"
@@ -104,23 +104,19 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 3h6v4h4v14H5V7h4V3zm0 4h6M9 12l2 2 4-4" />
                                     </svg>
-                                    <span class="sidebar-text truncate">Registration</span>
+                                    <span class="sidebar-text truncate hidden">Registration</span>
                                 </a>
                             </li>
                             <li>
-                                <a href="#"
+                                <a href="{% url 'jury_panel_list' uuid=event.uuid event_name=event.event_name %}"
                                     class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                    </svg>
-                                    <span class="sidebar-text truncate">Team Formation</span>
+                                    
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 -960 960 960" width="24px" fill="#1f1f1f"><path d="M160-120v-80h480v80H160Zm226-194L160-540l84-86 228 226-86 86Zm254-254L414-796l86-84 226 226-86 86Zm184 408L302-682l56-56 522 522-56 56Z"/></svg>
+                                    <span class="sidebar-text truncate hidden">Jury Panel</span>
                                 </a>
                             </li>
                             <li>
-                                <a href="#"
+                                <a href="{% url 'file_submission_list' uuid=event.uuid event_name=event.event_name %}"
                                     class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
                                     <svg xmlns="http://www.w3.org/2000/svg"
                                         class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
@@ -128,17 +124,37 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zm0 0v6h6M12 18v-6m0 0l-3 3m3-3l3 3" />
                                     </svg>
-                                    <span class="sidebar-text truncate">File Submission</span>
+                                    <span class="sidebar-text truncate hidden">File Submission</span>
+                                </a>
+                            </li>
+                            </ul>
+                            <ul class="space-y-1 mt-6">
+                             <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text hidden">
+                            Event Scoped Configurations</p>
+                            <li>
+                                <a href="{% url 'evaluation_template_list' uuid=event.uuid event_name=event.event_name %}"
+                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
+                                    
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 -960 960 960" fill="#1f1f1f"><path d="M160-120v-720h640v400H240v80h200v80H240v80h200v80H160Zm456 0L504-232l56-56 56 56 142-142 56 56-198 198ZM240-520h200v-80H240v80Zm280 0h200v-80H520v80ZM240-680h200v-80H240v80Zm280 0h200v-80H520v80Z"/></svg>
+                                    <span class="sidebar-text truncate hidden">Evaluation Templates</span>
                                 </a>
                             </li>
                             <li>
-                                <a href="#"
+                                <a href="{% url 'team_configuration_list' uuid=event.uuid event_name=event.event_name %}"
                                     class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
-                                    
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 -960 960 960" width="24px" fill="#1f1f1f"><path d="M160-120v-80h480v80H160Zm226-194L160-540l84-86 228 226-86 86Zm254-254L414-796l86-84 226 226-86 86Zm184 408L302-682l56-56 522 522-56 56Z"/></svg>
-                                    <span class="sidebar-text truncate">Jury Panel</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
+                                        stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                                    </svg>
+                                    <span class="sidebar-text truncate hidden">Team Formations</span>
                                 </a>
                             </li>
+                        </ul>
+                        <ul class="space-y-1 mt-6">
+                             <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text hidden">
+                            Your Configurations</p>
                             <li>
                                 <a href="#"
                                     class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
@@ -148,7 +164,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
                                     </svg>
-                                    <span class="sidebar-text truncate">Support Files</span>
+                                    <span class="sidebar-text truncate hidden">Support Files</span>
                                 </a>
                             </li>
                             <li>
@@ -162,7 +178,7 @@
                                             d="M16 11c1.657 0 3-1.343 3-3S17.657 5 16 5s-3 1.343-3 3 1.343 3 3 3zM8 11c1.657 0 3-1.343 3-3S9.657 5 8 5 5 6.343 5 8s1.343 3 3 3zM2 19a6 6 0 0112 0M14 19a6 6 0 013-5.197M19 16v4m-2-2h4" />
 
                                     </svg>
-                                    <span class="sidebar-text truncate">Create Cohort</span>
+                                    <span class="sidebar-text truncate hidden">Create Cohort</span>
                                 </a>
                             </li>
                         </ul>
@@ -170,7 +186,7 @@
 
                     <!-- Config Section -->
                     <div>
-                        <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text">
+                        <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text hidden">
                             Reports</p>
                         <ul class="space-y-1">
                             <li>
@@ -182,7 +198,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M4 20h16M7 16V9m5 7V6m5 10v-4" />
                                     </svg>
-                                    <span class="sidebar-text truncate">Event Registrations</span>
+                                    <span class="sidebar-text truncate hidden">Event Registrations</span>
                                 </a>
                             </li>
                             <li>
@@ -194,7 +210,7 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M7 3v2m10-2v2M5 7h14M5 7v12a2 2 0 002 2h10a2 2 0 002-2V7M9 14l2 2 4-4" />
                                     </svg>
-                                    <span class="sidebar-text truncate">Participant Attendance</span>
+                                    <span class="sidebar-text truncate hidden">Participant Attendance</span>
                                 </a>
                             </li>
 
@@ -207,20 +223,20 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 3h6v4h4v14H5V7h4V3zm0 4h6M9 12h6m-6 4h4" />
                                     </svg>
-                                    <span class="sidebar-text truncate">Jury Evaluation Sheets</span>
+                                    <span class="sidebar-text truncate hidden">Jury Evaluation Sheets</span>
                                 </a>
                             </li>
 
                             <li>
-                                <a href="#"
+                                <a href="{% url 'file_submission_list' uuid=event.uuid event_name=event.event_name %}"
                                     class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
                                     <svg xmlns="http://www.w3.org/2000/svg"
                                         class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zm0 0v6h6M12 18v-6m0 0l-3 3m3-3l3 3" />
+                                            d="M14 3H6a2 2 0 00-2 2v14a2    2 0 002 2h12a2 2 0 002-2V9l-6-6zm0 0v6h6M12 18v-6m0 0l-3 3m3-3l3 3" />
                                     </svg>
-                                    <span class="sidebar-text truncate">File Submissions</span>
+                                    <span class="sidebar-text truncate hidden">File Submissions</span>
                                 </a>
                             </li>
                         </ul>
@@ -232,13 +248,13 @@
                     <button id="desktop-sidebar-toggle"
                         class="hidden lg:flex items-center justify-center w-8 h-8 rounded-full hover:bg-gray-200 transition-colors mx-auto">
                         <svg id="toggle-icon-left" xmlns="http://www.w3.org/2000/svg"
-                            class="h-5 w-5 text-slate-500 group-hover:text-gray-800" fill="none" viewBox="0 0 24 24"
+                            class="h-5 w-5 text-slate-500 hidden group-hover:text-gray-800" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
                         </svg>
                         <svg id="toggle-icon-right" xmlns="http://www.w3.org/2000/svg"
-                            class="h-5 w-5 text-slate-500 hidden group-hover:text-gray-800" fill="none"
+                            class="h-5 w-5 text-slate-500 group-hover:text-gray-800" fill="none"
                             viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M13 5l7 7-7 7M5 5l7 7-7 7" />
@@ -299,10 +315,10 @@
 
                     <!-- Profile -->
                     <div class="dropdown dropdown-end">
-                        <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar ring-1 ring-slate-200">
-                            <div class="w-9 rounded-full">
-                                <img alt="User Avatar"
-                                    src="https://img.daisyui.com/images/profile/demo/spiderperson@192.webp" />
+                        <div tabindex="0" role="button" class="btn btn-ghost btn-circle ring-1 ring-slate-200">
+                            <div class="flex min-h-full w-full justify-center items-center rounded-full tracking-tighter bg-slate-100 text-xl font-semibold uppercase text-slate-500">
+                                        {{ event.creator.first_name|slice:":1"|default:"?" }}
+                                        {{ event.creator.last_name|slice:":1"|default:"?" }}
                             </div>
                         </div>
                         <ul tabindex="0"
@@ -319,7 +335,7 @@
             <!-- Page Content -->
             <main class="flex-1 overflow-y-auto relative p-6">
                 <!-- Event Header -->
-                <div class="bg-white mb-8 rounded-2xl border border-slate-200 shadow-sm p-6">
+                <div class="bg-white mb-6 rounded-2xl border border-slate-200 shadow-sm p-6">
                     <!-- Back link -->
                     <div class="mb-4">
                         
@@ -442,6 +458,27 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- MESSAGES -->
+                {% if messages %}
+                <div class="mb-4 flex flex-col gap-4">
+                    {% for message in messages %}
+                    {% if message.tags == "success" %}
+                    <div class="w-full bg-green-300 p-3 rounded-lg ring-1 ring-gray-300/70 flex items-center gap-3">
+                        <img src="{% static 'images/alert-circle.svg' %}" class="rotate-90 w-4 h-4">
+                        <p class="text-center text-sm font-medium text-slate-900">{{ message }}</p>
+                    </div>
+                    {% else %}
+                    <div class="w-full bg-red-300 p-3 rounded-lg ring-1 ring-gray-300/70 flex items-center gap-3">
+                        <img src="{% static 'images/alert-circle.svg' %}" class="rotate-90 w-4 h-4">
+                        <p class="text-center text-sm font-medium text-slate-900">{{ message }}</p>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                {% endif %} 
+
+                <!-- BODY CONTENT -->
                 {% block body %}
 
                 {% endblock %}
@@ -463,8 +500,7 @@
             const textElements = document.querySelectorAll('.sidebar-text');
 
             // Mock State
-            let isExpanded = true;
-            sidebarToggle(); // Init state
+            let isExpanded = false;
 
             if (toggleBtn) {
                 toggleBtn.addEventListener('click', sidebarToggle);

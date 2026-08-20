@@ -158,6 +158,7 @@
                 </select>
             </div>
 
+            <!-- <span class="loading loading-spinner loading-xs"></span> -->
             <div class="pt-4">
                 <button type="submit"
                     class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-slate-800 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-4 focus:ring-blue-100">
@@ -188,6 +189,13 @@
         const standaloneEventCheckbox = document.getElementById('is_standalone_event');
         const macroEventRow = document.getElementById('macro-event-row');
         const macroEventSelect = document.getElementById('macro_event');
+
+        form.addEventListener('submit', async (e)=>{
+            await handleForm(e) // Modular File Handling
+            form.submit()
+        });
+
+
 
         const quill = new Quill('#event_long_description_editor', {
             theme: 'snow',

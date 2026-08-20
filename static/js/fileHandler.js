@@ -4,12 +4,18 @@ let formsubmit;
 let files;
 let fileObj = {}
 let successArray = [];
+const fileDetailsft = document.createElement('input');
+fileDetailsft.type = 'hidden';
+fileDetailsft.name = 'file_details';
+
 const infodiv = document.createElement('div')
 
 document.addEventListener('DOMContentLoaded', ()=>{
     files = document.querySelectorAll(".file-inp");
     formsubmit = document.querySelector('.form-submit')
     form = document.querySelector(".primary-form")
+    form.appendChild(fileDetailsft);
+
     csrfmiddlewaretoken = document.getElementsByName("csrfmiddlewaretoken")[0].value
   
     form.addEventListener('submit', handleForm)
@@ -51,30 +57,24 @@ function failureHandling() {
     return false
 }
 
-    async function handleForm(event) {
-        event.preventDefault();
-        frontEndOps();
-        guardPage();
+async function handleForm(event) {
+    event.preventDefault();
+    frontEndOps();
+    guardPage();
 
 
-        for (const file of files){
-            await handleFile(file)
-        }
-
-        window.onbeforeunload = null;
-
-        const filedt = JSON.stringify(fileObj);
-        const fileDetailsft = document.createElement('input');
-        fileDetailsft.type = 'hidden';
-        fileDetailsft.name = 'file_details';
-        fileDetailsft.value = filedt;
-
-        form.appendChild(fileDetailsft);
-        clearFileInputs()
-        
-        
-        form.submit();
+    for (const file of files){
+        await handleFile(file)
     }
+
+    window.onbeforeunload = null;
+
+    const filedt = JSON.stringify(fileObj);
+
+    fileDetailsft.value = filedt;
+    clearFileInputs()        
+    // form.submit();
+}
 
 
 function isAllTrue(arr) {

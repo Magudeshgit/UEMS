@@ -6,7 +6,7 @@ from django.contrib.auth.views import PasswordResetConfirmView, PasswordResetCom
 urlpatterns = [
     path('signin/', views.signin, name='signin'),
     path('signup/', views.signup, name='signup'),
-    path('invited-signup/<str:invite_token>/', views.invited_signup, name='invited_signup'),
+    path('invited-signup/<str:invite_token>/', views.invited_signup, name='user_invite'),
     
     path('signin-submit/', views.signin_submit, name='signin_submit'),
     path('signup-submit/', views.signup_submit, name='signup_submit'),
@@ -23,13 +23,16 @@ urlpatterns = [
 
     path('delegate-permission-scope/<uuid:uuid>/<str:event_name>/', views.delegate_permission_scope, name='delegate_permission_scope'),
     path('delegate-permission/<uuid:uuid>/<str:event_name>/', views.delegate_permission, name='delegate_permission'),
-    path('edit-permission/<uuid:uuid>/<str:event_name>/<int:round_id>/<int:user_id>/', views.edit_permission, name='edit_permission'),
-    path('revoke-permission/<uuid:uuid>/<int:round_id>/<int:user_id>/', views.revoke_round_permission, name='revoke_permission'),
+
     path('manage-user-scope/<uuid:uuid>/<str:event_name>/<int:user_id>/', views.manage_user_scope, name='manage_user_scope'),
+    path('manage-permission/<uuid:uuid>/<str:event_name>/<int:round_id>/<int:user_id>/', views.manage_permission, name='manage_permission'),
+
     path('revoke-scope/<uuid:uuid>/<str:event_name>/<int:user_id>/', views.revoke_scope, name='revoke_scope'),
+    path('revoke-permission/<uuid:uuid>/<int:round_id>/<int:user_id>/', views.revoke_round_permission, name='revoke_permission'),
+
     path('auth-closed/', views.auth_closed, name='auth_closed'),
 
-    path('user-invite/<str:token>/', views.user_invite, name='user_invite'),
+    # path('user-invite/<str:token>/', views.user_invite, name='user_invite'),
 
     path('permission-denied/', views.permission_denied, name='permission_denied'),
 ]

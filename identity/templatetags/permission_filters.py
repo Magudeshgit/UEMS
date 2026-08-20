@@ -6,6 +6,10 @@ def is_event_creator(request, event_id):
     return request.permission_service._is_event_creator(event_id)
 
 @register.filter
+def can_create_events(request):
+    return request.permission_service.can_create_events()
+
+@register.filter
 def can_edit_event(request, event_id):
     return request.permission_service.can_update_event(event_id)
 
@@ -36,3 +40,39 @@ def can_update_round(request, round_id):
 @register.filter
 def can_delete_round(request, round_id):
     return request.permission_service.can_delete_round(round_id)
+
+
+# Module Permissions
+
+@register.simple_tag
+def can_create_module(request, module_name, event_id):
+    return request.permission_service.can_create_module(module_name, event_id)
+
+@register.filter
+def can_read_module(request, module_name, event_id):  
+    return request.permission_service.can_read_module(module_name, event_id)
+
+@register.simple_tag
+def can_update_module(request, module_name, round_id):
+    return request.permission_service.can_update_module(module_name, round_id)
+
+@register.simple_tag
+def can_delete_module(request, module_name, round_id): 
+    return request.permission_service.can_delete_module(module_name, round_id)
+
+# ES Module Permissions
+@register.simple_tag
+def can_create_es_module(request, module_name, event_id):
+    return request.permission_service.can_create_es_module(module_name, event_id)
+
+@register.filter
+def can_read_es_module(request, module_name, event_id):  
+    return request.permission_service.can_read_es_module(module_name, event_id)
+
+@register.simple_tag
+def can_update_es_module(request, module_name, round_id):
+    return request.permission_service.can_update_es_module(module_name, round_id)
+
+@register.simple_tag
+def can_delete_es_module(request, module_name, round_id): 
+    return request.permission_service.can_delete_es_module(module_name, round_id)
