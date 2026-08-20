@@ -1,0 +1,319 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+{% load permission_filters %}
+{% block btr_url %}{% url 'event_dashboard' uuid=event.uuid event_name=event.event_name %}{% endblock %}
+{% block btr_txt %}Back to Event Dashboard{% endblock %}
+{% block dashboard_title %}Jury Panel Configuration{% endblock %}
+
+{% block body %}
+<div class="space-y-6 max-w-7xl mx-auto">
+
+    <!-- ── Page Header ── -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-xl font-semibold text-slate-900 sm:text-2xl">Jury Panels</h1>
+            <p class="mt-1 text-sm text-slate-500">
+                Manage jury members, evaluation criteria, and judging schedules for each round of
+                <strong class="text-slate-700">{{ event.event_name }}</strong>.
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'evaluation_template_list' uuid=event.uuid event_name=event.event_name %}"
+            class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 transition-colors focus:outline-none focus:ring-4 focus:ring-blue-100 flex-shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 -960 960 960" fill="#1f1f1f"><path fill="#fff" d="M160-120v-720h640v400H240v80h200v80H240v80h200v80H160Zm456 0L504-232l56-56 56 56 142-142 56 56-198 198ZM240-520h200v-80H240v80Zm280 0h200v-80H520v80ZM240-680h200v-80H240v80Zm280 0h200v-80H520v80Z"/></svg>
+            Evaluation Templates
+        </a>
+        {% can_create_module request "jurypanelconfiguration" event.id as can_create %}
+        {% if request|is_event_creator:event.id or can_create %}
+        <a href="{% url 'create_jury_config' uuid=event.uuid event_name=event.event_name %}"
+            class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-700 transition-colors focus:outline-none focus:ring-4 focus:ring-blue-100 flex-shrink-0">
+            <svg class="h-4 w-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Jury Panel
+        </a>
+        {% endif %}
+        </div>
+    </div>
+
+    {% if panels %}
+
+    <!-- ── Config Cards Grid ── -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {% for panel in panels %}
+        <div class="flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+
+            <!-- Card Header: Round identity -->
+            <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex-shrink-0 w-9 h-9 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M160-120v-80h480v80H160Zm226-194L160-540l84-86 228 226-86 86Zm254-254L414-796l86-84 226 226-86 86Zm184 408L302-682l56-56 522 522-56 56Z"/></svg>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="font-semibold text-slate-900 text-sm leading-tight truncate">{{ panel.round.round_name }}</p>
+                        <span class="inline-flex items-center gap-1 mt-0.5 text-[11px] text-slate-500 font-medium truncate">
+                            <svg class="h-2.5 w-2.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                            </svg>
+                            {{ panel.round.track.track_name }}
+                        </span>
+                    </div>
+                </div>
+                <!-- Action buttons -->
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    {% can_update_module request "jurypanelconfiguration" panel.round.id as can_update %}
+                    {% if request|is_event_creator:event.id or can_update %}
+                    <a href="{% url 'edit_jury_config' uuid=event.uuid event_name=event.event_name round_id=panel.round.id config_id=panel.id %}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-colors">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        Edit
+                    </a>
+                    {% endif %}
+                    
+                    {% can_delete_module request "jurypanelconfiguration" panel.round.id as can_delete %}
+                    {% if request|is_event_creator:event.id or can_delete %}
+                    <button
+                        class="delete-config-btn inline-flex items-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-400 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
+                        data-round-name="{{ panel.round.round_name }}"
+                        data-config-id="{{ panel.id }}"
+                        data-round-id="{{ panel.round.id }}"
+                        title="Delete">
+                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70">
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Card Body: sectioned info -->
+            <div class="flex-1 divide-y divide-slate-100">
+
+                <!-- ── Section: Details & Template ── -->
+                <div class="px-5 py-4">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="min-w-0">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Panel Overview</p>
+                            <h3 class="text-lg font-bold text-slate-800 truncate">{{ panel.jury_panel_name }}</h3>
+                            {% if panel.evaluation_template %}
+
+                            <p class=" text-slate-600 mt-1 truncate">Evaluation Template:
+                                <span class="font-medium text-slate-700">{{ panel.evaluation_template.template_name }}</span>
+                            </p>
+                            {% else %}
+                            <!-- <p class="text-[11px] text-slate-400 mt-1 italic">No Evaluation Template</p> -->
+                            <span class="flex-shrink-0 mt-2 inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                                    <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                    </svg>
+                                    Action Required: Evaluation Template Not Configured
+                                </span>
+                            {% endif %}
+                        </div>
+                        {% if panel.active_state == "Active" %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-green-100 text-green-800 flex-shrink-0">
+                            Active
+                        </span>
+                        {% elif panel.active_state == "Upcoming" %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800 flex-shrink-0">
+                            Upcoming
+                        </span>
+                        {% elif panel.active_state == "Closed" %}
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 flex-shrink-0">
+                            Closed
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ── Section: Judging Window ── -->
+                <div class="px-5 py-4 bg-slate-50/50">
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Judging Window</p>
+                    <div class="flex items-center justify-between text-sm">
+                        <div class="text-slate-700">
+                            <p class="font-medium">{{ panel.judging_window_start|date:"M d, Y" }}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ panel.judging_window_start|date:"g:i A" }}</p>
+                        </div>
+                        <svg class="h-4 w-4 text-slate-300 mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                        </svg>
+                        <div class="text-slate-700 text-right">
+                            <p class="font-medium">{{ panel.judging_window_end|date:"M d, Y" }}</p>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ panel.judging_window_end|date:"g:i A" }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Section: Jury Members ── -->
+                <div class="px-5 py-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Jury Members</p>
+                        <span class="text-xs text-slate-500 font-medium">{{ panel.juries.count }} Members</span>
+                    </div>
+                    {% if panel.juries.exists %}
+                    <div class="flex flex-wrap gap-2">
+                        {% for jury in panel.juries.all|slice:":5" %}
+                        <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700">
+                            <div class="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-slate-200 text-[8px] font-bold uppercase text-slate-600">
+                                {{ jury.first_name|slice:":1"|default:"?" }}
+                            </div>
+                            <span class="truncate max-w-[120px]">{{ jury.get_full_name|default:jury.email }}</span>
+                        </span>
+                        {% endfor %}
+                        {% if panel.juries.count > 5 %}
+                        <span class="inline-flex items-center justify-center rounded-full bg-slate-50 border border-slate-200 px-2.5 py-1 text-[10px] font-semibold text-slate-500">
+                            +{{ panel.juries.count|add:"-5" }} more
+                        </span>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <p class="text-xs text-slate-400 italic">No jury members assigned yet.</p>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <!-- Card Footer: Secondary CTA -->
+            <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
+                <a href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">
+                    Jury Panel Allocation
+                    <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <!-- ── Empty State ── -->
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+            <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-slate-400" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M160-120v-80h480v80H160Zm226-194L160-540l84-86 228 226-86 86Zm254-254L414-796l86-84 226 226-86 86Zm184 408L302-682l56-56 522 522-56 56Z"/></svg>
+            </div>
+            <div>
+                <p class="text-sm font-semibold text-slate-700">No Jury Panels Found</p>
+                <p class="mt-1 text-sm text-slate-600 max-w-sm">
+                    There are no jury panels set up for this event yet, or you don't have access to them.
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Round Coverage Summary ── -->
+    {% if event.tracks.all %}
+    <div class="mt-8 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        <div class="flex items-center gap-2 border-b border-slate-100 px-6 py-3 bg-slate-50">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-700">Round Coverage</span>
+            <div class="flex-1 h-px bg-slate-100"></div>
+            <span class="text-xs text-slate-400">Rounds without a jury panel</span>
+        </div>
+        <div class="divide-y divide-slate-100">
+            {% for track in event.tracks.all %}
+            {% for round in track.rounds.all %}
+            <div class="flex items-center gap-4 px-6 py-3">
+                <div class="flex-shrink-0 w-2 h-2 rounded-full {% if round.jurypanelconfiguration %}bg-indigo-500{% else %}bg-amber-400{% endif %}"></div>
+                <div class="flex-1 min-w-0 flex items-center gap-2">
+                    <span class="text-sm font-medium text-slate-800 truncate">{{ round.round_name }}</span>
+                    <span class="text-[11px] text-slate-400 truncate">/ {{ track.track_name }}</span>
+                </div>
+                
+                {% if round.jurypanelconfiguration %}
+                <span class="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                    <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Configured
+                </span>
+                {% endif %}
+                
+                {% can_create_module request "jurypanelconfiguration" event.id as create_event %}
+                {% if request|is_event_creator:event.id or create_event %}
+                {% if not round.jurypanelconfiguration %}
+                <a href="{% url 'create_jury_config' uuid=event.uuid event_name=event.event_name %}" class="flex-shrink-0 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors">+ Add Config</a>
+                {% endif %}
+                {% endif %}
+
+            </div>
+            {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+<p class="og-ac hidden">{% url 'delete_jury_config' uuid=event.uuid event_name=event.event_name round_id=0 config_id=0 %}</p>
+
+<!-- ── Delete Confirmation Modal ── -->
+<div id="modal-delete-config" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4"
+    role="dialog" aria-modal="true" aria-labelledby="modal-delete-config-title">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" id="modal-delete-config-backdrop"></div>
+    <div class="relative w-full max-w-sm bg-white rounded-2xl shadow-xl overflow-hidden">
+        <div class="h-1 bg-red-500 w-full"></div>
+        <div class="p-6">
+            <div class="flex items-start gap-4 mb-4">
+                <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="modal-delete-config-title" class="text-base font-bold text-slate-900">Delete Configuration</h3>
+                    <p class="text-sm text-slate-500 mt-0.5">This action cannot be undone.</p>
+                </div>
+            </div>
+            <p class="text-sm text-slate-700">
+                You are about to delete the jury panel configuration for
+                <strong id="modal-delete-config-round" class="text-slate-900"></strong>.
+                All associated settings will be permanently removed.
+            </p>
+            <div class="flex gap-3 justify-end mt-6">
+                <button type="button" id="modal-delete-config-cancel"
+                    class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
+                    Cancel
+                </button>
+                <form id="modal-delete-config-form" method="POST" action="{% url 'delete_jury_config' uuid=event.uuid event_name=event.event_name round_id=0 config_id=0 %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors cursor-pointer">
+                        Yes, Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var modal     = document.getElementById('modal-delete-config');
+    var backdrop  = document.getElementById('modal-delete-config-backdrop');
+    var cancelBtn = document.getElementById('modal-delete-config-cancel');
+    var roundLabel = document.getElementById('modal-delete-config-round');
+    var deleteForm = document.getElementById('modal-delete-config-form');
+
+    function openModal()  { modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+    function closeModal() { modal.classList.add('hidden');    document.body.style.overflow = ''; }
+
+    backdrop.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+    document.querySelectorAll('.delete-config-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            roundLabel.textContent = btn.dataset.roundName;
+            let ac = document.querySelector('.og-ac').innerText
+            var originalAction = "{% url 'delete_jury_config' uuid=event.uuid event_name=event.event_name round_id=0 config_id=0 %}";
+            deleteForm.action = ac.replace('/0/0/', '/' + btn.dataset.roundId + '/' + btn.dataset.configId + '/');
+            console.log(ac, deleteForm.action)
+            openModal();
+        });
+    });
+})();
+</script>
+{% endblock %}

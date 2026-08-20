@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.core.exceptions import ObjectDoesNotExist
 from .models import StudentProfile, FacultyProfile, ExternalStudentProfile, YearOfStudy, Department, BaseConfiguration, UserInvitation, AccessControlMap
 from django.contrib.auth.models import Group
+from django.contrib.contenttypes.models import ContentType
 
 def generate_token(data: object, purpose="verification"):
     return signing.dumps({"data": data, "purpose": purpose}, 
@@ -50,22 +51,14 @@ def create_user_profile(user, user_type, data):
     return profile
 
 def handle_invited_user_signup(user):
-    try:
-        user_invitation = UserInvitation.objects.get(email=user.email, accepted=False)
-        user_invitation.accepted = True
-        user_invitation.save()
+    user_invitations = UserInvitation.objects.filter(email=user.email)
+    user_invitations.update(accepted=True)
 
-        # UserInvite context is bi-lateral, either event permissions or team inclusion can be made.
-        if user_invitation.purpose == "event_organizer":
-            acl_map = AccessControlMap.objects.get(user_invite=user_invitation)
-            acl_map.process_user_attachment(user)
-            user.groups.add(Group.objects.get(name="organizer"))
-        else:
-            # For handling team inclusion, the context_object_id will have the team id and the content type will be Team. The AccessControl entries will have the relevant permissions for the user to access the team and its associated event.
-            pass
+    for invitation in user_invitations:
+        context_object = invitation.context_model.get_object_for_this_type(id=invitation.context_object_id)
+        context_object.process_user_attachment(user)
 
-    except ObjectDoesNotExist:
-        pass
+    user.groups.add(Group.objects.get(name="organizer"))
 
 # A minimal function to enforce email verification before allowing access to the system. Can be extended in the future to include other verification mandates.
 def verification_mandate(user):
@@ -106,24 +99,24 @@ def send_verification_email(user):
     )
     return verification_token
 
-def send_jury_invite_mail(user_invitation: UserInvitation):
-    token = generate_token({"user_invitation_id": user_invitation.id, "purpose": "jury_invite"})
+# def send_jury_invite_mail(user_invitation: UserInvitation):
+#     token = generate_token({"user_invitation_id": user_invitation.id, "purpose": "jury_invite"})
 
-    html_content = render_to_string('identity/email/invite_user_email.html', {
-        "invite_link": f"{settings.BASE_URL}{reverse('user_invite', kwargs={'token': token})}",
-        "BASE_URL": settings.BASE_URL,
-        "email": f"{user_invitation.email}",
-        "invited_by": user_invitation.invited_by.first_name + " " + user_invitation.invited_by.last_name,
-        "invite_type": "jury",
-        "event_name": user_invitation.event.event_name if user_invitation.event else "N/A",
-    })
+#     html_content = render_to_string('identity/email/invite_user_email.html', {
+#         "invite_link": f"{settings.BASE_URL}{reverse('user_invite', kwargs={'token': token})}",
+#         "BASE_URL": settings.BASE_URL,
+#         "email": f"{user_invitation.email}",
+#         "invited_by": user_invitation.invited_by.first_name + " " + user_invitation.invited_by.last_name,
+#         "invite_type": "Event Organizer",
+#         "event_name": user_invitation.event.event_name if user_invitation.event else "N/A",
+#     })
     
-    send_mail(
-        subject="MCET UEMS - Invitation to Onboard as platform user",
-        message="Please click the link below to accept the invitation and create your account.",
-        from_email=settings.EMAIL_HOST_USER,
-        recipient_list=[user_invitation.email],
-        html_message=html_content,
-        fail_silently=False,
-    )
-    return token
+#     send_mail(
+#         subject="MCET UEMS - Invitation to Onboard as platform user",
+#         message="Please click the link below to accept the invitation and create your account.",
+#         from_email=settings.EMAIL_HOST_USER,
+#         recipient_list=[user_invitation.email],
+#         html_message=html_content,
+#         fail_silently=False,
+#     )
+#     return token

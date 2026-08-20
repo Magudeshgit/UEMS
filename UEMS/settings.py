@@ -65,6 +65,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 
     'identity.objectaccessmiddleware.ObjectAccessMiddleware',
+
 ]
 
 ROOT_URLCONF = 'UEMS.urls'
@@ -158,3 +159,5 @@ PASSWORD_RESET_TIMEOUT = 60 * 15
 ENDPOINT_URL=os.getenv('ENDPOINT_URL'),
 R2_ACCESS_KEY_ID=os.getenv('R2_ACCESS_KEY_ID'),
 R2_SECRET_KEY=os.getenv('R2_SECRET_KEY'),
+
+LOGIN_URL = "/identity/signin/"

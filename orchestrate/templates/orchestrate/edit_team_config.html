@@ -1,0 +1,110 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+
+{% block dashboard_title %}Edit Team Configuration - {{ event.event_name }}{% endblock %}
+{% block btr_url %}{% url 'team_configuration_list' uuid=event.uuid event_name=event.event_name %}{% endblock %}
+{% block btr_txt %}Back to Team Configurations{% endblock %}
+
+{% block body %}
+<div class="mx-auto max-w-7xl">
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+
+        {# ── Form header ── #}
+        <div class="px-6 py-5 border-b border-slate-100 bg-white">
+            <h1 class="text-lg font-semibold text-slate-900">Edit Team Configuration</h1>
+            <p class="mt-1 text-sm text-slate-500">Update team size constraints for this round.</p>
+        </div>
+
+        <form id="teamConfigForm" method="POST" class="divide-y divide-slate-100">
+            {% csrf_token %}
+
+            {# ══════════════════════════════════════════ #}
+            {# 2 · CONFIGURATION NAME #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <div class="pt-0.5">
+                    <label for="team_configuration_name" class="text-sm font-semibold text-slate-800">Configuration Name <span class="text-red-500">*</span></label>
+                    <p class="mt-0.5 text-xs text-slate-400">A clear identifier for this configuration.</p>
+                </div>
+                <div>
+                    <input type="text" name="team_configuration_name" id="team_configuration_name"
+                        value="{{ config.team_configuration_name }}" required
+                        class="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                        placeholder="e.g., Standard Team Setup">
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 3 · TEAM SIZE #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-start">
+                <div class="pt-0.5">
+                    <label class="text-sm font-semibold text-slate-800">Team Size <span class="text-red-500">*</span></label>
+                    <p class="mt-0.5 text-xs text-slate-400">Define the minimum and maximum number of members per team.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md">
+                    <div>
+                        <label for="min_team_size" class="block text-xs font-medium text-slate-600 mb-1.5">
+                            Minimum <span class="text-red-400">*</span>
+                        </label>
+                        <input type="number" id="min_team_size" name="min_team_size" min="1"
+                            value="{{ config.min_team_size }}" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                    </div>
+                    <div>
+                        <label for="max_team_size" class="block text-xs font-medium text-slate-600 mb-1.5">
+                            Maximum <span class="text-red-400">*</span>
+                        </label>
+                        <input type="number" id="max_team_size" name="max_team_size" min="1"
+                            value="{{ config.max_team_size }}" required
+                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow">
+                    </div>
+                    <p class="sm:col-span-2 text-xs font-medium text-red-500 hidden" id="size_error">
+                        Maximum team size must be greater than or equal to minimum team size.
+                    </p>
+                </div>
+            </div>
+
+            {# ── Form Actions ── #}
+            <div class="px-6 py-5 flex items-center gap-3 bg-slate-50/50">
+                <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 transition-colors focus:outline-none focus:ring-4 focus:ring-indigo-100 shadow-sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                    Save Changes
+                </button>
+                <a href="{% url 'team_configuration_list' uuid=event.uuid event_name=event.event_name %}"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const form = document.getElementById("teamConfigForm");
+    const minInput = document.getElementById("min_team_size");
+    const maxInput = document.getElementById("max_team_size");
+    const sizeError = document.getElementById("size_error");
+
+    form.addEventListener("submit", function(e) {
+        const minVal = parseInt(minInput.value, 10);
+        const maxVal = parseInt(maxInput.value, 10);
+        if (isNaN(minVal) || isNaN(maxVal) || maxVal < minVal) {
+            e.preventDefault();
+            sizeError.classList.remove("hidden");
+            maxInput.focus();
+        } else {
+            sizeError.classList.add("hidden");
+        }
+    });
+
+    [minInput, maxInput].forEach(function(input) {
+        input.addEventListener("input", function() {
+            sizeError.classList.add("hidden");
+        });
+    });
+});
+</script>
+{% endblock %}

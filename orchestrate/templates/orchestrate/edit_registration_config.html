@@ -31,7 +31,7 @@
         </div>
 
         <form id="edit-reg-config-form" method="POST"
-            action="{% url 'edit_registration_config' uuid=event.uuid event_name=event.event_name config_id=config.id %}"
+            action="{% url 'edit_registration_config' uuid=event.uuid event_name=event.event_name round_id=config.round.id config_id=config.id %}"
             class="divide-y divide-slate-100">
             {% csrf_token %}
 

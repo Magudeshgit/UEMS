@@ -1,0 +1,228 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% load static %}
+
+{% block dashboard_title %}Create Evaluation Template - {{ event.event_name }}{% endblock %}
+{% block btr_url %}{% url 'evaluation_template_list' uuid=event.uuid event_name=event.event_name %}{% endblock %}
+{% block btr_txt %}Back to Evaluation Templates{% endblock %}
+
+{% block body %}
+<div class="mx-auto max-w-7xl">
+    <div class="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+        
+        {# ── Form header ── #}
+        <div class="px-6 py-5 border-b border-slate-100">
+            <h1 class="text-lg font-semibold text-slate-900">Create Evaluation Template</h1>
+            <p class="mt-1 text-sm text-slate-500">Design the criteria used to evaluate submissions in this template.</p>
+        </div>
+
+        <form id="evaluationForm" method="POST" class="divide-y divide-slate-100">
+            {% csrf_token %}
+            <input type="hidden" name="criteria_data" id="criteria_data" value="[]">
+
+
+            {# ══════════════════════════════════════════ #}
+            {# 2 · TEMPLATE NAME #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-center">
+                <div class="pt-0.5">
+                    <label for="template_name" class="text-sm font-semibold text-slate-800">Template Name <span class="text-red-500">*</span></label>
+                    <p class="mt-0.5 text-xs text-slate-400">A clear identifier for this template.</p>
+                </div>
+                <div>
+                    <input type="text" name="template_name" id="template_name" required autofocus
+                        class="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20 transition-shadow"
+                        placeholder="e.g., Technical Judging Template">
+                </div>
+            </div>
+
+            {# ══════════════════════════════════════════ #}
+            {# 3 · EVALUATION CRITERIA #}
+            {# ══════════════════════════════════════════ #}
+            <div class="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4 px-6 py-5 md:items-start">
+                <div class="pt-0.5">
+                    <label class="text-sm font-semibold text-slate-800">Evaluation Criteria</label>
+                    <p class="mt-0.5 text-xs text-slate-400 pr-4">Define the metrics and logic used for scoring.</p>
+                </div>
+                
+                <div class="w-full max-w-3xl">
+                    <!-- Dynamic Criteria Input UI -->
+                    <div class="bg-indigo-50/50 rounded-lg border border-indigo-100 p-5 transition-all duration-200 shadow-sm" id="criteria_input_container">
+                        <!-- Trigger -->
+                        <button type="button" id="btn_toggle_add" class="flex items-center justify-center w-full py-2.5 border border-dashed border-indigo-300 bg-white rounded-md text-sm font-medium text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 hover:border-indigo-400 focus:outline-none transition-colors shadow-sm">
+                            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Add Criteria
+                        </button>
+
+                        <!-- Inline Form (Hidden Initially) -->
+                        <div id="inline_form" class="hidden">
+                            <div class="grid grid-cols-1 gap-y-4 gap-x-4 sm:grid-cols-6 items-end">
+                                <div class="sm:col-span-3">
+                                    <label for="temp_title" class="block text-xs font-semibold text-slate-700 mb-1">Criteria Title</label>
+                                    <input type="text" id="temp_title" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow" placeholder="e.g., Innovation">
+                                </div>
+                                <div class="sm:col-span-1">
+                                    <label for="temp_max_score" class="block text-xs font-semibold text-slate-700 mb-1">Max Score</label>
+                                    <input type="number" id="temp_max_score" min="1" value="10" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+                                </div>
+                                <div class="sm:col-span-1">
+                                    <label for="temp_weightage" class="block text-xs font-semibold text-slate-700 mb-1">Weightage</label>
+                                    <input type="number" step="0.1" id="temp_weightage" min="0.1" value="1.0" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-shadow">
+                                </div>
+                                <div class="sm:col-span-1 flex flex-col justify-end">
+                                    <div class="flex items-center gap-1.5 h-[38px]">
+                                        <button type="button" id="btn_save_criteria" class="flex-1 inline-flex items-center justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-1 transition-colors h-full">
+                                            Save
+                                        </button>
+                                        <button type="button" id="btn_cancel_criteria" class="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-600 focus:outline-none transition-colors h-full aspect-square">
+                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="mt-2 text-xs font-medium text-red-500 hidden" id="criteria_error">Please enter a valid title, score, and weightage.</p>
+                        </div>
+                    </div>
+                    <!-- Existing Criteria Cards Container -->
+                    <div id="criteria_list" class="space-y-3 mt-3 mb-6">
+                        <!-- Criteria cards will be appended here dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            {# ── Form Actions ── #}
+            <div class="px-6 py-5 flex items-center gap-3 bg-slate-50/50">
+                <button type="submit"
+                    class="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-6 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 transition-colors focus:outline-none focus:ring-4 focus:ring-indigo-100 shadow-sm">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+                    Create Template
+                </button>
+                <a href="{% url 'evaluation_template_list' uuid=event.uuid event_name=event.event_name %}"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        let criteriaList = [];
+        const criteriaDataInput = document.getElementById("criteria_data");
+        const criteriaListContainer = document.getElementById("criteria_list");
+        const btnToggleAdd = document.getElementById("btn_toggle_add");
+        const inlineForm = document.getElementById("inline_form");
+        const btnSaveCriteria = document.getElementById("btn_save_criteria");
+        const btnCancelCriteria = document.getElementById("btn_cancel_criteria");
+        
+        const tempTitle = document.getElementById("temp_title");
+        const tempMaxScore = document.getElementById("temp_max_score");
+        const tempWeightage = document.getElementById("temp_weightage");
+        const criteriaError = document.getElementById("criteria_error");
+
+        function renderCriteria() {
+            criteriaDataInput.value = JSON.stringify(criteriaList);
+            criteriaListContainer.innerHTML = "";
+            
+            criteriaList.forEach((item, index) => {
+                const card = document.createElement("div");
+                card.className = "flex items-center justify-between px-4 py-3 bg-white border border-slate-200 rounded-xl shadow-sm group hover:border-slate-300 transition-colors";
+                
+                card.innerHTML = `
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="h-8 w-8 rounded-full bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs shadow-sm shadow-indigo-100/50">
+                            ${index + 1}
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="text-sm font-semibold text-slate-900 truncate">${item.title}</h4>
+                            <div class="flex items-center gap-2 mt-1">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                    ${item.max_score} pts
+                                </span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                    ${item.weightage} wt
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-delete-criteria p-1.5 text-slate-400 hover:text-red-600 rounded-md bg-white hover:bg-red-50 border border-transparent hover:border-red-100 transition-colors focus:outline-none" data-index="${index}" title="Remove criteria">
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                criteriaListContainer.appendChild(card);
+            });
+
+            // Reattach delete listeners
+            document.querySelectorAll(".btn-delete-criteria").forEach(btn => {
+                btn.addEventListener("click", function() {
+                    const idx = parseInt(this.getAttribute("data-index"));
+                    criteriaList.splice(idx, 1);
+                    renderCriteria();
+                });
+            });
+        }
+
+        function showForm() {
+            btnToggleAdd.classList.add("hidden");
+            inlineForm.classList.remove("hidden");
+            inlineForm.classList.add("animate-fade-in");
+            tempTitle.focus();
+        }
+
+        function hideForm() {
+            btnToggleAdd.classList.remove("hidden");
+            inlineForm.classList.add("hidden");
+            tempTitle.value = "";
+            tempMaxScore.value = "10";
+            tempWeightage.value = "1.0";
+            criteriaError.classList.add("hidden");
+        }
+
+        function saveCriteria() {
+            const title = tempTitle.value.trim();
+            const maxScore = parseFloat(tempMaxScore.value);
+            const weightage = parseFloat(tempWeightage.value);
+
+            if (!title || isNaN(maxScore) || isNaN(weightage) || maxScore <= 0 || weightage <= 0) {
+                criteriaError.classList.remove("hidden");
+                return;
+            }
+
+            criteriaList.push({
+                title: title,
+                max_score: maxScore,
+                weightage: weightage
+            });
+
+            renderCriteria();
+            
+            // Allow rapid consecutive entry
+            tempTitle.value = "";
+            tempMaxScore.value = "10";
+            tempWeightage.value = "1.0";
+            criteriaError.classList.add("hidden");
+            tempTitle.focus();
+        }
+
+        btnToggleAdd.addEventListener("click", showForm);
+        btnCancelCriteria.addEventListener("click", hideForm);
+        btnSaveCriteria.addEventListener("click", saveCriteria);
+        
+        // Keyboard Support
+        inlineForm.addEventListener("keydown", function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault(); // Prevent form submission
+                saveCriteria();
+            }
+            if (e.key === "Escape") {
+                hideForm();
+            }
+        });
+        
+        // Initial Render
+        renderCriteria();
+    });
+</script>
+{% endblock %}

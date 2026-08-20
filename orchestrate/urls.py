@@ -19,6 +19,28 @@ urlpatterns = [
     path('manage-access/<uuid:uuid>/<str:event_name>/', views.manage_access, name='manage_access'),
 
     path('registration-configuration/<uuid:uuid>/<str:event_name>/', views.registration_configuration, name='registration_configuration'),
-        path('registration-configuration/<uuid:uuid>/<str:event_name>/create/', views.create_registration_config, name='create_registration_config'),
-    path('registration-configuration/<uuid:uuid>/<str:event_name>/edit/<int:config_id>/', views.edit_registration_config, name='edit_registration_config'),
+    path('registration-configuration/<uuid:uuid>/<str:event_name>/create/', views.create_registration_config, name='create_registration_config'),
+    path('registration-configuration/<uuid:uuid>/<str:event_name>/edit/<int:round_id>/<int:config_id>/', views.edit_registration_config, name='edit_registration_config'),
+    path('registration-configuration/<uuid:uuid>/<str:event_name>/delete/<int:round_id>/<int:config_id>/', views.delete_registration_config, name='delete_registration_config'),
+
+    path('jury-panel/<uuid:uuid>/<str:event_name>/', views.jury_panel_list, name='jury_panel_list'),
+    path('jury-panel/<uuid:uuid>/<str:event_name>/create/', views.create_jury_config, name='create_jury_config'),
+    path('jury-panel/<uuid:uuid>/<str:event_name>/edit/<int:round_id>/<int:config_id>/', views.edit_jury_config, name='edit_jury_config'),
+    path('jury-panel/<uuid:uuid>/<str:event_name>/delete/<int:round_id>/<int:config_id>/', views.delete_jury_config, name='delete_jury_config'),
+
+    path('evaluation-templates/<uuid:uuid>/<str:event_name>/', views.evaluation_template_list, name='evaluation_template_list'),
+    path('evaluation-templates/<uuid:uuid>/<str:event_name>/create/', views.create_evaluation_template, name='create_evaluation_template'),
+    path('evaluation-templates/<uuid:uuid>/<str:event_name>/edit/<int:template_id>/', views.edit_evaluation_template, name='edit_evaluation_template'),
+    path('evaluation-templates/<uuid:uuid>/<str:event_name>/delete/<int:template_id>/', views.delete_evaluation_template, name='delete_evaluation_template'),
+
+    path('team-configuration/<uuid:uuid>/<str:event_name>/', views.team_configuration_list, name='team_configuration_list'),
+    path('team-configuration/<uuid:uuid>/<str:event_name>/create/', views.create_team_config, name='create_team_config'),
+    path('team-configuration/<uuid:uuid>/<str:event_name>/edit/<int:config_id>/', views.edit_team_config, name='edit_team_config'),
+    path('team-configuration/<uuid:uuid>/<str:event_name>/delete/<int:config_id>/', views.delete_team_config, name='delete_team_config'),
+    path('file-submission/<uuid:uuid>/<str:event_name>/', views.file_submission_list, name='file_submission_list'),
+    path('file-submission/<uuid:uuid>/<str:event_name>/create/', views.create_file_submission, name='create_file_submission'),
+    path('file-submission/<uuid:uuid>/<str:event_name>/edit/<int:round_id>/<int:config_id>/', views.edit_file_submission, name='edit_file_submission'),
+    path('file-submission/<uuid:uuid>/<str:event_name>/delete/<int:round_id>/<int:config_id>/', views.delete_file_submission, name='delete_file_submission'),
+
+    path('test-email/', views.testemail, name="testemail")
 ]

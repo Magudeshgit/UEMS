@@ -6,12 +6,24 @@
 {% block body %}
 <!-- Top Header -->
 <div class="space-y-8 max-w-7xl mx-auto p-6">
+    {% if messages %}
+        {% for message in messages %}
+        {% if message.tags == "success" %}
+        <div class="w-full bg-green-300 p-3 rounded-lg ring-1 ring-gray-300/70 flex items-center gap-3">
+            <img src="{% static 'images/alert-circle.svg' %}" class="rotate-90 w-4 h-4">
+            <p class="text-center text-sm font-medium text-slate-900">{{ message }}</p>
+        </div>
+        {% endif %}
+        {% endfor %}
+    {% endif %} 
+       
     <div class="sm:flex sm:items-center sm:justify-between">
         <div class="md:max-w-[80%]">
             <h1 class="text-2xl font-bold text-gray-900 sm:text-3xl">Organizer Overview</h1>
             <p class="mt-1.5 text-sm text-gray-500">Manage events that you created or assigned to manage</p>
         </div>
         <div class="mt-4 sm:mt-0 flex gap-3">
+            {% if request.permission_service.can_create_events %}
             <a
                 href="{% url 'create_event' %}"
                 class="inline-flex items-center justify-center rounded-lg bg-white border border-slate-300 px-4 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-100 transition-colors">
@@ -21,6 +33,7 @@
                 </svg>
                 New Event
             </a>
+            {% endif %}
         </div>
     </div>
 

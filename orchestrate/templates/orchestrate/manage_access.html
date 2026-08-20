@@ -62,7 +62,7 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                {% for delegate_scope in delegatoryScopes %}
+                {% for delegate_scope in tpu %}
                 <tr class="group hover:bg-slate-50/60 transition-colors">
                     <!-- User column -->
                     {% if delegate_scope.user__id %}
@@ -140,18 +140,20 @@
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-                {% for access in accessProvided %}
+                {% for tpu in tpu %}
+                {% for track in event.tracks.all %}
+                {% for round in track.rounds.all %}
                 <tr class="group hover:bg-slate-50/60 transition-colors">
                     <!-- User column -->
                     <td class="px-6 py-4">
                         <div class="flex items-center gap-3">
                             <!-- Avatar initial -->
-                            {% if access.user__id %}
+                            {% if tpu.user__id %}
                             <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 uppercase">
-                                {{ access.user__first_name|slice:":1" }}
+                                {{ tpu.user__first_name|slice:":1" }}
                             </div>
                             <div class="min-w-0">
-                                <p class="font-medium text-slate-800 truncate">{{ access.user__first_name }} {{ access.user__last_name }}</p>
+                                <p class="font-medium text-slate-800 truncate">{{ tpu.user__first_name }} {{ tpu.user__last_name }}</p>
                             </div>
                             {% else %}
                             <div class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600 uppercase">
@@ -166,16 +168,16 @@
 
                     <!-- Round & Track column -->
                     <td class="px-6 py-4">
-                        <p class="font-medium text-slate-800">{{ access.round_name }} {{access.id}}</p>
+                        <p class="font-medium text-slate-800">{{ round.round_name }} {{round.id}}</p>
                         <span class="mt-1 inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-500">
-                            {{ access.track_name }}
+                            {{ track.track_name }}
                         </span>
                     </td>
 
                     <!-- Actions column -->
-                    {% if access.user__id %}
+                    {% if tpu.user__id %}
                     <td class="px-6 py-4 text-right">
-                        <a href="{% url 'edit_permission' uuid=event.uuid event_name=event.event_name round_id=access.object_id user_id=access.user__id %}"
+                        <a href="{% url 'manage_permission' uuid=event.uuid event_name=event.event_name round_id=round.id user_id=tpu.user__id %}"
                             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-100">
                             <svg class="h-3.5 w-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -199,6 +201,8 @@
                         </div>
                     </td>
                 </tr>
+                {% endfor %}
+                {% endfor %}
                 {% endfor %}
             </tbody>
         </table>

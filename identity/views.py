@@ -8,16 +8,17 @@ from django.contrib.auth.views import PasswordResetView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
+from django.db.models import Q
 from itertools import groupby
 
-from provision.models import Event, EventRound
+from provision.models import Event, EventRound, FileSubmissionManager, RegistrationConfiguration, TeamConfiguration, JuryPanelConfiguration, FileSubmissionConfiguration, Cohort, AttendanceConfiguration
 from identity.models import AccessControl, AccessControlMap, UserInvitation
 from identity.decorators import is_event_creator
 
 from .models import BaseConfiguration, YearOfStudy, Department, StudentProfile, ExternalStudentProfile, FacultyProfile, CustomUser, AccessControl
 from .formvalidator import RegisterForm
-from .helpers import generate_token, validate_token, create_user_profile, verification_mandate, send_verification_email, send_jury_invite_mail, handle_invited_user_signup
-
+from .helpers import generate_token, validate_token, create_user_profile, verification_mandate, send_verification_email, handle_invited_user_signup
+from .invitedonboard import send_onboarding_invitations
 
 def signin(request):
     base_configuration = BaseConfiguration.objects.get(active = True)
@@ -41,7 +42,7 @@ def invited_signup(request, invite_token):
         return redirect("signup")
     
     try:
-        user_invite = UserInvitation.objects.get(id=token_data.get("user_invitation_id"))
+        user_invite = UserInvitation.objects.get(uuid=token_data.get("user_invitation_uuid"))
         if user_invite.accepted:
             messages.warning(request, "This invitation has already been accepted, please sign in.")
             return redirect("signin")
@@ -165,7 +166,8 @@ class password_reset(SuccessMessageMixin, PasswordResetView):
 def passwordResetMailSent(request):
     return render(request, 'identity/forgot_password_email_sent.html')
 
-# Event Access Control
+# Authorization and Permission Management Views
+
 def delegate_permission_scope(request, uuid, event_name):
     event = Event.objects.get(uuid = uuid)
     if request.method == "POST":
@@ -179,14 +181,7 @@ def delegate_permission_scope(request, uuid, event_name):
         try:
             permitted_user = CustomUser.objects.get(email=request.POST.get("user_email"))
         except ObjectDoesNotExist: 
-            user_invite = UserInvitation.objects.create(
-                email=request.POST.get("user_email"),
-                invited_by=request.user,
-                event=event,
-                context_model=ContentType.objects.get(model="event"),
-                context_object_id=event.id,
-                purpose="event_organizer"
-            )
+            user_invite = request.POST.get("user_email")
 
         permitted_user.groups.add(Group.objects.get(name="organizer")) if permitted_user else None
         
@@ -209,11 +204,12 @@ def delegate_permission_scope(request, uuid, event_name):
                 permission_collection.append(acl)
         
         acl_list = AccessControl.objects.bulk_create(permission_collection)
+        
         if user_invite != None:
-            aclmap = AccessControlMap.objects.create(name=f"Invite for {user_invite.email}", user_invite=user_invite)
+            aclmap = AccessControlMap.objects.create(name=f"Invite for {user_invite}", creator=request.user)
             aclmap.acls.set(acl_list)
-            send_jury_invite_mail(user_invite)
-            messages.success(request, f"Invitation sent to {user_invite.email} successfully. User will be confirmed once they accept the invitation.")
+            send_onboarding_invitations([user_invite], event, AccessControlMap, aclmap.id, "Event Organizing Member")
+            messages.success(request, f"Invitation sent to {user_invite} successfully. User will be confirmed once they accept the invitation.")
 
         return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": event_name}))
 
@@ -233,7 +229,9 @@ def delegate_permission(request, uuid, event_name):
                     round_selected = EventRound.objects.get(id=int(round))
 
                     # Delete all previous permission for same round, if any, to avoid duplicates and conflicts
-                    AccessControl.objects.filter(user=permitted_user, round = round_selected).delete()
+                    AccessControl.objects.filter(user=permitted_user, event=event).exclude(Q(content_type__model="event", code_name__icontains="read") | Q(content_type__model="eventround", code_name__icontains="read") | Q(content_type__model="eventtrack", code_name__icontains="read")).delete()
+                    
+
 
                     acl = AccessControl(
                         content_type = content_type,
@@ -248,51 +246,6 @@ def delegate_permission(request, uuid, event_name):
         return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": event_name}))
 
     return render(request, 'orchestrate/delegate_permissions.html', {"event": event})
-
-
-def edit_permission(request, uuid, event_name, round_id, user_id):
-    event = Event.objects.get(uuid = uuid)
-    accessProvisons = AccessControl.objects.filter(user__id = user_id, object_id = round_id)
-    er = EventRound.objects.get(id=round_id) # Check if round exists, if not 404 will be thrown
-    if request.method == "POST":
-        accessProvisons.delete()
-        permission_collection = []
-        for key in request.POST.keys():
-            if key.startswith("perm"):
-                acl = AccessControl(
-                    content_type = ContentType.objects.get(model = request.POST.get(key)),
-                    user = CustomUser.objects.get(id=user_id),
-                    code_name = key[5:],
-                    name = f"CAN {key[5:].replace("_", " ").upper()}",
-                    object_id = round_id,
-                    event = event
-                )
-                permission_collection.append(acl)
-        AccessControl.objects.bulk_create(permission_collection)
-        return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": event_name}))
-    
-    accessProvisioned = {}
-    for key, grp in groupby(accessProvisons.order_by('content_type'), key=lambda x:x.content_type.model):
-        cleanGrp = []
-        for item in grp:
-            cleanGrp.append(item.code_name)
-        accessProvisioned[key] = cleanGrp
-    print(accessProvisioned)
-    return render(request, 'orchestrate/manage_permissions.html', {"accessProvisoned": accessProvisioned, "event": event, "user": accessProvisons.first().user, "round": er})
-
-
-@is_event_creator
-def revoke_round_permission(request, uuid, round_id, user_id):
-    AccessControl.objects.filter(user__id = user_id, object_id = round_id).delete()
-    user = CustomUser.objects.get(id=user_id)
-    # Check if user has any other permissions, if not remove from organizer group
-    if not AccessControl.objects.filter(user=user).exists():
-        user.groups.remove(Group.objects.get(name="organizer"))
-    return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": Event.objects.get(uuid=uuid).event_name}))
-
-def permission_denied(request):
-    return render(request, 'identity/fallback_pages/permission_denied.html')
-
 
 def manage_user_scope(request, uuid, event_name, user_id):
     event = Event.objects.get(uuid=uuid)
@@ -343,6 +296,63 @@ def manage_user_scope(request, uuid, event_name, user_id):
         "scope_data": scope_data,
     })
 
+def manage_permission(request, uuid, event_name, round_id, user_id):
+    event = Event.objects.get(uuid = uuid)
+    er = EventRound.objects.get(id=round_id)
+
+    # Collect the object IDs we care about: the round itself + each configuration object that
+    # belongs to this round, across all module content-types.
+    relevant_object_ids = [round_id]
+    module_classes = [
+        RegistrationConfiguration, JuryPanelConfiguration,
+        FileSubmissionManager, AttendanceConfiguration,
+    ]
+    for cls in module_classes:
+        obj = cls.objects.filter(round=er).first()
+        if obj:
+            relevant_object_ids.append(obj.id)
+    # SupportFileConfiguration uses a regular FK (multiple per round)
+    # for obj in SupportFileConfiguration.objects.filter(round=er):
+    #     relevant_object_ids.append(obj.id)
+
+    accessProvisons = AccessControl.objects.filter(
+        user__id=user_id, event=event, object_id = round_id
+    )
+
+    if request.method == "POST":
+        print(request.POST)
+        deletable = accessProvisons.exclude(Q(content_type__model="event", code_name__icontains="read") | Q(content_type__model="eventround", code_name__icontains="read") | Q(content_type__model="eventtrack", code_name__icontains="read"))
+        print(deletable)
+        deletable.delete() # Delete all previous permissions for this round, except read permissions, to avoid duplicates and conflicts
+        
+        permission_collection = []
+        for key in request.POST.keys():
+            print(key)
+            if key.startswith("perm"):
+                print(request.POST.get(key))    
+                cont_type = ContentType.objects.get(model = request.POST.get(key))
+                acl = AccessControl(
+                    content_type = cont_type,
+                    user = CustomUser.objects.get(id=user_id),
+                    code_name = key[5:],
+                    name = f"CAN {key[5:].replace('_', ' ').upper()}",
+                    object_id = er.id,
+                    event = event
+                )
+                # "Create" is considered a higher level permission with respect to an object, therefore we assign the round id to the create acl of modules, so that it can be easily queried and managed as a group, while other permissions are assigned to the specific object id of the module config.
+                permission_collection.append(acl)
+        print(permission_collection)
+        AccessControl.objects.bulk_create(permission_collection)
+        return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": event_name}))
+    
+    accessProvisioned = {}
+    for key, grp in groupby(accessProvisons.order_by('content_type'), key=lambda x:x.content_type.model):
+        cleanGrp = []
+        for item in grp:
+            cleanGrp.append(item.code_name)
+        accessProvisioned[key] = cleanGrp
+    print(accessProvisioned)
+    return render(request, 'identity/manage_permissions.html', {"accessProvisoned": accessProvisioned, "event": event, "user": accessProvisons.first().user, "round": er})
 
 def revoke_scope(request, uuid, event_name, user_id):
     """Revoke all scope-level AccessControl records for a delegate on this event."""
@@ -354,7 +364,21 @@ def revoke_scope(request, uuid, event_name, user_id):
         user.groups.remove(Group.objects.get(name="organizer"))
     return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
+@is_event_creator
+def revoke_round_permission(request, uuid, round_id, user_id):
+    AccessControl.objects.filter(user__id = user_id, object_id = round_id).delete()
+    user = CustomUser.objects.get(id=user_id)
+    # Check if user has any other permissions, if not remove from organizer group
+    if not AccessControl.objects.filter(user=user).exists():
+        user.groups.remove(Group.objects.get(name="organizer"))
+    return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": Event.objects.get(uuid=uuid).event_name}))
 
+def permission_denied(request):
+    return render(request, 'identity/fallback_pages/permission_denied.html')
+
+# End of Authorization and Permission Management Views
+
+# User Invitation Views - Join as Event Organizer
 def user_invite(request, token):
     validated_token = validate_token(token, expiration=60*60*24*3) # 3 day expiration for invite tokens
     token_data = validated_token['data'] if validated_token else None
@@ -362,8 +386,8 @@ def user_invite(request, token):
     if token_data is None:
         messages.error(request, "Invalid or expired invitation link.")
         return redirect("signin")
-    
-    if UserInvitation.objects.filter(id=token_data.get("user_invitation_id")).exists():
+    print(token_data.get("user_invitation_uuid"))
+    if UserInvitation.objects.filter(uuid=token_data.get("user_invitation_uuid")).exists():
         return redirect(reverse("invited_signup", kwargs={"invite_token": token}))
     else:
         messages.error(request, "The invitation link is invalid or the invitation does not exist.")

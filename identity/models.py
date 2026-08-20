@@ -5,6 +5,8 @@ from .authmanager import CustomUserManager
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from provision.models import Event
+from django.contrib.auth.models import Group
+import uuid
 
 """
 The actors in the portal are discretized into 3 categories
@@ -76,7 +78,6 @@ class CustomUser(AbstractUser):
     
     def is_organizer(self):
         return self.groups.filter(name="organizer").exists()
-    
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}" 
@@ -164,16 +165,18 @@ class AccessControl(models.Model):
 class AccessControlMap(models.Model):
     acls = models.ManyToManyField(AccessControl)
     name = models.CharField(max_length=100)
-    user_invite = models.ForeignKey("UserInvitation", on_delete=models.CASCADE, null=True, blank=True)
+    creator = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="aclmap_creator", null=True, blank=True)
 
     def process_user_attachment(self, user):
         self.acls.update(user=user)
         self.name = f"Access Control Map for {user.first_name} {user.last_name}"
         self.save()
+
     def __str__(self):
         return self.user_invite.email if self.user_invite else self.name
     
 class UserInvitation(models.Model):
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
     email = models.EmailField()
     invited_by = models.ForeignKey(CustomUser, on_delete=models.CASCADE, related_name="invited_by")
     event = models.ForeignKey(Event, on_delete=models.CASCADE, null=True, blank=True)
