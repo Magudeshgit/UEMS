@@ -23,7 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-eh(v$m01wm!x^tu=#4y^fgy!sc0z$6(^o_m6@4(6w4j14ak_m%'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'local-only-insecure-key-change-me')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -149,15 +149,15 @@ CELERY_TIMEZONE = TIME_ZONE
 
 # SMTP Configuration
 EMAIL_USE_TLS = True
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_HOST_USER = 'teammghproduction@gmail.com'
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('SMTP_PASS')
-EMAIL_PORT = 587
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 
 PASSWORD_RESET_TIMEOUT = 60 * 15
 
-ENDPOINT_URL=os.getenv('ENDPOINT_URL'),
-R2_ACCESS_KEY_ID=os.getenv('R2_ACCESS_KEY_ID'),
-R2_SECRET_KEY=os.getenv('R2_SECRET_KEY'),
+ENDPOINT_URL = os.getenv('ENDPOINT_URL', '')
+R2_ACCESS_KEY_ID = os.getenv('R2_ACCESS_KEY_ID', '')
+R2_SECRET_KEY = os.getenv('R2_SECRET_KEY', '')
 
 LOGIN_URL = "/identity/signin/"
