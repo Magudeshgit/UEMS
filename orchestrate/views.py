@@ -5,6 +5,7 @@ from django.views.decorators.http import require_POST
 from django.urls import reverse
 from provision.models import Event, EventTrack, EventRound, RegistrationConfiguration, TeamConfiguration, RegistrationScopeMap, Cohort, JuryPanelConfiguration, EvaluationTemplate, EvaluationCriteria, FileSubmissionManager, FileSubmissionConfiguration
 from provision.forms import EventForm, EventRoundForm, TeamConfigurationForm, RegistrationConfigurationForm, FileSubmissionConfigurationForm, JuryPanelConfigurationForm
+from provision.modules import sidebar_modules, round_modules
 from identity.models import Department, YearOfStudy
 import json
 from provision.fileHelper import create_files
@@ -261,10 +262,22 @@ def event_dashboard(request, uuid, event_name):
     capacity_values = RegistrationConfiguration.objects.filter(round__track__event=event).values_list("max_participants", flat=True)
     finite_capacities = [value for value in capacity_values if value is not None]
     registration_capacity = sum(finite_capacities) if finite_capacities else None
+    coverage = {}
+    for round_obj in EventRound.objects.filter(track__event=event):
+        items = []
+        for module in round_modules():
+            model = globals()[module["model"]]
+            configured = model.objects.filter(round=round_obj).exists()
+            if module["key"] == "registration" and configured:
+                configured = model.objects.get(round=round_obj).active_state() != "Not set up"
+            items.append({**module, "configured": configured})
+        round_obj.module_coverage = items
+        coverage[round_obj.pk] = items
     return render(request, 'orchestrate/event_dashboard.html', {
         'event': event, 'registrations_count': registration_count,
         'registration_capacity': registration_capacity,
         'registration_percent': min(100, round(registration_count * 100 / registration_capacity)) if registration_capacity else 0,
+        'sidebar_modules': sidebar_modules(), 'round_module_coverage': coverage,
     })
 
 # Modules

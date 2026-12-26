@@ -90,67 +90,16 @@
 
                     <!-- Extensions Section -->
                     <div>
-                        <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text hidden">
-                            Round-Scoped Configurations</p>
                         <ul class="space-y-1">
-                            {% if request|is_event_creator:event.id %}
-                            {% endif %}
+                            {% for module in sidebar_modules %}
                             <li>
-                                <a href="{% url 'registration_configuration' uuid=event.uuid event_name=event.event_name %}"
+                                <a href="{% url module.url_name uuid=event.uuid event_name=event.event_name %}"
                                     class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                        class="h-5 w-5 flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M9 3h6v4h4v14H5V7h4V3zm0 4h6M9 12l2 2 4-4" />
-                                    </svg>
-                                    <span class="sidebar-text truncate hidden">Registration</span>
+                                    <span class="h-5 w-5 flex-shrink-0 rounded bg-slate-100" aria-hidden="true"></span>
+                                    <span class="sidebar-text truncate hidden">{{ module.label }}</span>
                                 </a>
                             </li>
-                            <li>
-                                <a href="{% url 'jury_panel_list' uuid=event.uuid event_name=event.event_name %}"
-                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
-                                    
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 -960 960 960" width="24px" fill="#1f1f1f"><path d="M160-120v-80h480v80H160Zm226-194L160-540l84-86 228 226-86 86Zm254-254L414-796l86-84 226 226-86 86Zm184 408L302-682l56-56 522 522-56 56Z"/></svg>
-                                    <span class="sidebar-text truncate hidden">Jury Panel</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{% url 'file_submission_list' uuid=event.uuid event_name=event.event_name %}"
-                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9l-6-6zm0 0v6h6M12 18v-6m0 0l-3 3m3-3l3 3" />
-                                    </svg>
-                                    <span class="sidebar-text truncate hidden">File Submission</span>
-                                </a>
-                            </li>
-                            </ul>
-                            <ul class="space-y-1 mt-6">
-                             <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text hidden">
-                            Event Scoped Configurations</p>
-                            <li>
-                                <a href="{% url 'evaluation_template_list' uuid=event.uuid event_name=event.event_name %}"
-                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
-                                    
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 -960 960 960" fill="#1f1f1f"><path d="M160-120v-720h640v400H240v80h200v80H240v80h200v80H160Zm456 0L504-232l56-56 56 56 142-142 56 56-198 198ZM240-520h200v-80H240v80Zm280 0h200v-80H520v80ZM240-680h200v-80H240v80Zm280 0h200v-80H520v80Z"/></svg>
-                                    <span class="sidebar-text truncate hidden">Evaluation Templates</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{% url 'team_configuration_list' uuid=event.uuid event_name=event.event_name %}"
-                                    class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
-                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                        class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"
-                                        stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                                    </svg>
-                                    <span class="sidebar-text truncate hidden">Team Formations</span>
-                                </a>
-                            </li>
+                            {% endfor %}
                         </ul>
                         <ul class="space-y-1 mt-6">
                              <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 sidebar-text hidden">

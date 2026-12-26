@@ -239,6 +239,12 @@ Event Dashboard
                     </p>
                 </div>
 
+                <div class="flex flex-wrap gap-1" aria-label="Round module coverage">
+                    {% for module in round.module_coverage %}
+                    <span class="rounded-full px-2 py-1 text-xs {% if module.configured %}bg-green-50 text-green-700{% else %}bg-slate-100 text-slate-500{% endif %}">{{ module.label }}: {% if module.configured %}Configured{% else %}Off{% endif %}</span>
+                    {% endfor %}
+                </div>
+
                 <!-- Type / Mode + Date (grouped) -->
                 <div class="flex-shrink-0 text-right hidden sm:block">
                     <div class="flex items-center gap-1.5 justify-end mb-1.5">

@@ -2,8 +2,8 @@
 
 ## Current (overwrite)
 Task: none
-Done so far: P1.1–P1.3 complete; added lifecycle forms, publish status/action, completed-event restrictions, and stable edits for file and criteria rows.
-Next step: P1.4 module registry.
+Done so far: P1.1–P1.4 complete; registry now drives configured sidebar items and round coverage.
+Next step: P1.5 SQLite, Celery and notifications.
 Uncommitted or broken: None.
 
 ## Tasks
@@ -20,7 +20,7 @@ Uncommitted or broken: None.
 - [x] P1.1 Central policy
 - [x] P1.2 Known bugs
 - [x] P1.3 Lifecycle and validation
-- [ ] P1.4 Module registry
+- [x] P1.4 Module registry
 - [ ] P1.5 SQLite, Celery, notifications
 - [ ] Phase 1 gate
 
@@ -76,6 +76,9 @@ Uncommitted or broken: None.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P1.4: Added static module registry and used it for organizer navigation and round coverage; empty optional configs show Off.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test orchestrate.tests.test_p1_4_module_registry orchestrate.tests.test_owner_workflow` — 4 passed.
+- Open items: none.
 - P1.3: Added validated event/round/team/registration/jury/file forms, publish status/action, read-only completed edits, destructive registration guards and stable criteria/file config updates.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test provision.tests.test_p1_3_forms orchestrate.tests.test_owner_workflow orchestrate.tests.test_p1_2_known_bugs` — 8 passed; check and migration check clean.
 - Open items: attendee/other config screens still depend on shared form layer; no known test failures.
