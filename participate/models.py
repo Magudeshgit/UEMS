@@ -30,6 +30,69 @@ class Registration(models.Model):
 
     def __str__(self):
         return f"{self.registrar.get_full_name()} - {self.round.round_name} Registration"
+
+
+class RegistrationRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        CONVERTED = "CONVERTED", "Converted"
+        CANCELLED = "CANCELLED", "Cancelled"
+        EXPIRED = "EXPIRED", "Expired"
+
+    round = models.ForeignKey(EventRound, on_delete=models.CASCADE, related_name="registration_requests")
+    leader = models.ForeignKey("identity.CustomUser", on_delete=models.CASCADE, related_name="registration_requests")
+    team_name = models.CharField(max_length=255)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING)
+    registration = models.ForeignKey(
+        Registration, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="source_request",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"{self.team_name} - {self.get_status_display()}"
+
+
+class RegistrationInvite(models.Model):
+    class Status(models.TextChoices):
+        INVITED = "INVITED", "Invited"
+        ACCEPTED = "ACCEPTED", "Accepted"
+        DECLINED = "DECLINED", "Declined"
+        REVOKED = "REVOKED", "Revoked"
+
+    request = models.ForeignKey(RegistrationRequest, on_delete=models.CASCADE, related_name="invites")
+    email = models.EmailField()
+    user = models.ForeignKey(
+        "identity.CustomUser", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="registration_invites",
+    )
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.INVITED)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("request", "email"), name="uniq_registration_invite_request_email"),
+        ]
+
+    def __str__(self):
+        return f"{self.email} - {self.get_status_display()}"
+
+
+class RegistrationMember(models.Model):
+    registration = models.ForeignKey(Registration, on_delete=models.CASCADE, related_name="members")
+    round = models.ForeignKey(EventRound, on_delete=models.CASCADE, related_name="registration_members")
+    user = models.ForeignKey("identity.CustomUser", on_delete=models.CASCADE, related_name="registration_memberships")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("round", "user"), name="uniq_registration_member_round_user"),
+        ]
+
+    def __str__(self):
+        return f"{self.user.get_full_name()} - {self.round.round_name} Registration Member"
     
 class RoundFileSubmission(models.Model):
     file_submission_requirement = models.ForeignKey("provision.FileSubmissionConfiguration", on_delete=models.CASCADE, related_name="file_submissions")
