@@ -9,6 +9,9 @@ from django.utils.dateparse import parse_date
 
 from provision.models import Event, EventRound
 from participate.services.registration import register_individual as register_individual_service
+from participate.services.team_registration import (
+    cancel_team_request, change_invite, create_team_request, invite_token,
+)
 
 
 @login_required(login_url="signup")
@@ -75,3 +78,38 @@ def register_individual(request, round_id):
     return render(request, "participate/registration_confirmed.html", {
         "event": round_obj.track.event, "round": round_obj,
     }, status=201)
+
+
+@login_required(login_url="signup")
+@require_POST
+def create_team_registration_request(request, round_id):
+    round_obj = get_object_or_404(
+        EventRound.objects.select_related("track__event"),
+        pk=round_id, track__event__status="PUBLISHED",
+    )
+    raw_emails = request.POST.get("member_emails", "")
+    member_emails = [value for line in raw_emails.splitlines() for value in line.split(",")]
+    result = create_team_request(request.user, round_obj, request.POST.get("team_name", ""), member_emails)
+    if not result.allowed:
+        return HttpResponse(result.reason, status=400)
+    invites = result.request.invites.all()
+    invite_links = [(invite.email, invite_token(invite)) for invite in invites]
+    return render(request, "participate/team_request_created.html", {
+        "team_request": result.request, "invite_links": invite_links,
+        "message": result.reason,
+    }, status=201)
+
+
+@login_required(login_url="signup")
+@require_POST
+def cancel_team_registration_request(request, request_id):
+    result = cancel_team_request(request.user, request_id)
+    return HttpResponse(result.reason, status=200 if result.allowed else 404)
+
+
+@login_required(login_url="signup")
+@require_POST
+def update_team_registration_invite(request, request_id, invite_id):
+    revoke = request.POST.get("action") == "revoke"
+    result = change_invite(request.user, request_id, invite_id, revoke=revoke)
+    return HttpResponse(result.reason, status=200 if result.allowed else 404)

@@ -3,7 +3,7 @@
 ## Current (overwrite)
 Task: None
 Done so far: P1.1–P1.5 implemented; targeted tests pass, including the test-client journey that creates the event, configures modules, delegates and edits a team config.
-Next step: Implement team requests, signed invites, and leader controls.
+Next step: Implement invite acceptance, decline, and atomic request conversion.
 Uncommitted or broken: None.
 
 ## Tasks
@@ -29,7 +29,7 @@ Uncommitted or broken: None.
 - [x] P2.2 Discovery and event page
 - [x] P2.3 Eligibility service
 - [x] P2.4 Individual registration
-- [ ] P2.5 Team request and invites
+- [x] P2.5 Team request and invites
 - [ ] P2.6 Accept, decline, convert
 - [ ] P2.7 Mail and expiry
 - [ ] P2.8 Participant screens
@@ -76,6 +76,7 @@ Uncommitted or broken: None.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P2.5: Added pending team requests without seat/team/registration creation, team-size/email validation, signed seven-day invites bound to verified recipient email, and leader cancel/revoke/reissue controls. Verify: `..\\Scripts\\python.exe manage.py test participate.tests.test_p2_5_team_requests` — 6 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open item: invite acceptance/conversion is P2.6.
 - P2.4: Added transactional individual registration, one-member registration rows, full-capacity checks, and POST-only event registration. Configured a file-backed SQLite test DB for threaded race coverage. Verify: `..\\Scripts\\python.exe manage.py test participate.tests.test_p2_4_registration` — 3 passed, including six concurrent attempts for one seat; full `participate.tests` — 13 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open items: none.
 - P2.3: Added eligibility service for registration windows, internal/external/faculty flags, department/year scopes, cohort overrides, existing registration/member checks and the Phase 3 support-file hook. Verify: `..\\Scripts\\python.exe manage.py test participate.tests.test_p2_3_eligibility` — 5 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open items: none.
 - P2.2: Added upcoming published-event discovery with text/tag/date filters and replaced the static detail page with event and round data plus registration availability reasons. Verify: `..\\Scripts\\python.exe manage.py test participate.tests.test_p2_2_discovery` — 3 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open item: registration action connects in P2.4.

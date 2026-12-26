@@ -6,4 +6,7 @@ urlpatterns = [
     path('events/', views.event_discovery, name='event_discovery'),
     path('event-detail/<uuid:uuid>/<str:event_name>/', views.event_detail, name='event_detail'),
     path('round/<int:round_id>/register/', views.register_individual, name='register_individual'),
+    path('round/<int:round_id>/team-request/', views.create_team_registration_request, name='create_team_registration_request'),
+    path('team-request/<int:request_id>/cancel/', views.cancel_team_registration_request, name='cancel_team_registration_request'),
+    path('team-request/<int:request_id>/invite/<int:invite_id>/', views.update_team_registration_invite, name='update_team_registration_invite'),
 ]
