@@ -1,9 +1,9 @@
 # Progress
 
 ## Current (overwrite)
-Task: P0.3 Lock down identity views
-Done so far: Secured permission-management views for logged-in event creators, made revocation POST-only and event-scoped, fixed round ACL storage, and removed debug output.
-Next step: Commit P0.3 and begin P0.4.
+Task: P0.4 Lock down APIs
+Done so far: Presigning now issues short-lived user/size-bound keys; `create_files` verifies them; upload client uses returned server keys; autofill and template API require authentication and permission.
+Next step: Commit P0.4 and begin P0.5.
 Uncommitted or broken: Browser verification is unavailable in this session.
 
 ## Tasks
@@ -12,7 +12,7 @@ Uncommitted or broken: Browser verification is unavailable in this session.
 - [x] P0.1 Settings and secrets
 - [x] P0.2 Test harness
 - [x] P0.3 Lock down identity views
-- [ ] P0.4 Lock down APIs (`provision/apiView.py`)
+- [x] P0.4 Lock down APIs (`provision/apiView.py`)
 - [ ] P0.5 Scope every object lookup
 - [ ] Phase 0 gate
 
@@ -76,6 +76,9 @@ Uncommitted or broken: Browser verification is unavailable in this session.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P0.4: Secured presign, autofill, and evaluation-template endpoints; added signed upload grants, server-side key/size checks, and updated the upload client.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P04Apis provision.tests.test_upload_grants` — 10 tests passed.
+- Browser banner upload could not run because no browser tool is available.
 - P0.3: Permission delegation and management now require login and event ownership; revokes are POST-only and event-scoped; removed debug prints and corrected the nonexistent `round` ACL field.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P03IdentityViews` — 4 tests passed.
 - Browser creator journey could not run because no browser tool is available.

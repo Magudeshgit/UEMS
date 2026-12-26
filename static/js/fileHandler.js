@@ -22,25 +22,34 @@ document.addEventListener('DOMContentLoaded', ()=>{
 })
 
 async function handleFile(fileInput) {
-    let selectedFiles = fileInput.files
-    let nameArray = new Array()
+    const selectedFiles = Array.from(fileInput.files)
+    const fileMetadata = selectedFiles.map(file => ({
+        name: file.name,
+        size: file.size,
+        content_type: file.type || "application/octet-stream"
+    }))
+    const response = await propogate_to_get_signature(fileMetadata)
+    if (!response.ok) return failureHandling()
+    const grants = await response.json()
+    const pendingFiles = {}
 
-    for (let index = 0; index < selectedFiles.length; index++) {
-        let generated_name = `${uuidv4(selectedFiles[index].name)}.${selectedFiles[index].name.split('.')[1]}`
-        nameArray.push(generated_name)
-        fileObj[generated_name] = {
-            original_name: selectedFiles[index].name,
-            purl: "",
-            filesize: selectedFiles[index].size,
-            file: selectedFiles[index],
+    for (const file of selectedFiles) {
+        const grant = grants[file.name]
+        if (!grant || !grant.key || !grant.url) return failureHandling()
+        pendingFiles[grant.key] = {
+            original_name: file.name,
+            purl: grant.url,
+            filesize: file.size,
+            file: file,
             purpose: fileInput.getAttribute("data-purpose")
         }
     }
-    let purls = await (await propogate_to_get_signature(nameArray)).json()
-    fileObj = populate_with_urls(fileObj, purls)
 
-    const sendingStatus = await sendFiles(fileObj)
-    if (sendingStatus) return true
+    const sendingStatus = await sendFiles(pendingFiles)
+    if (sendingStatus) {
+        Object.assign(fileObj, pendingFiles)
+        return true
+    }
     return false
 }
 
@@ -69,7 +78,13 @@ async function handleForm(event) {
 
     window.onbeforeunload = null;
 
-    const filedt = JSON.stringify(fileObj);
+    const filedt = JSON.stringify(Object.fromEntries(
+        Object.entries(fileObj).map(([key, details]) => [key, {
+            original_name: details.original_name,
+            filesize: details.filesize,
+            purpose: details.purpose
+        }])
+    ));
 
     fileDetailsft.value = filedt;
     clearFileInputs()        
@@ -113,15 +128,6 @@ async function sendFiles(fileDetails){
     return true;
 }
 
-function populate_with_urls(fileObj, purls){
-    Object.keys(purls).forEach(filename=>{
-        console.log(filename, purls[filename])
-        fileObj[filename]["purl"] = purls[filename] 
-    })
-    console.log(fileObj)
-    return fileObj
-}
-
 async function frontEndOps(){
     formsubmit.innerHTML = `<span class="loading loading-spinner loading-xs"></span> Please wait while we upload your files`
     formsubmit.setAttribute('disabled', 'disabled')
@@ -149,17 +155,6 @@ async function propogate_to_get_signature(filenameArray) {
     })
 
     return resp;
-}
-
-function uuidv4() {
-    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(
-        /[xy]/g,
-        function (c) {
-        const r = (Math.random() * 16) | 0,
-            v = c == "x" ? r : (r & 0x3) | 0x8;
-        return v.toString(16);
-        }
-    );
 }
 
 function truth_array(length) {
