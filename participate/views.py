@@ -4,20 +4,38 @@ from django.http import HttpResponse
 from django.db.models import Q
 import re
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from provision.models import Event, EventRound
 from participate.services.registration import register_individual as register_individual_service
+from participate.services.registration import cancel_registration as cancel_registration_service
 from participate.services.team_registration import (
     cancel_team_request, change_invite, create_team_request, invite_token,
     resolve_invite, respond_to_invite,
 )
+from participate.models import Registration, RegistrationInvite, RegistrationRequest
 
 
 @login_required(login_url="signup")
 def dashboard(request):
-    return render(request, "participate/dashboard.html")
+    registrations = Registration.objects.filter(
+        Q(registrar=request.user) | Q(members__user=request.user),
+    ).select_related("round__track__event", "team").distinct().order_by("-timestamp")
+    team_requests = RegistrationRequest.objects.filter(
+        leader=request.user,
+    ).select_related("round__track__event").prefetch_related("invites").order_by("-created_at")
+    invites = list(RegistrationInvite.objects.filter(
+        Q(user=request.user) | Q(email__iexact=request.user.email),
+        status=RegistrationInvite.Status.INVITED,
+        request__status=RegistrationRequest.Status.PENDING,
+    ).select_related("request__leader", "request__round__track__event"))
+    for invite in invites:
+        invite.accept_url = reverse("respond_registration_invite", kwargs={"token": invite_token(invite)})
+    return render(request, "participate/dashboard.html", {
+        "registrations": registrations, "team_requests": team_requests, "invites": invites,
+    })
 
 
 def event_discovery(request):
@@ -106,6 +124,19 @@ def create_team_registration_request(request, round_id):
 def cancel_team_registration_request(request, request_id):
     result = cancel_team_request(request.user, request_id)
     return HttpResponse(result.reason, status=200 if result.allowed else 404)
+
+
+@login_required(login_url="signup")
+@require_POST
+def cancel_participant_registration(request, registration_id):
+    registration = get_object_or_404(
+        Registration.objects.filter(Q(registrar=request.user) | Q(members__user=request.user)).distinct(),
+        pk=registration_id,
+    )
+    result = cancel_registration_service(request.user, registration)
+    if not result.allowed:
+        return HttpResponse(result.reason, status=403)
+    return HttpResponse(result.reason, status=302, headers={"Location": reverse("participant_dashboard")})
 
 
 @login_required(login_url="signup")

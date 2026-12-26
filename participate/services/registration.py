@@ -117,3 +117,31 @@ def register_individual(user, round_id):
     except IntegrityError:
         return RegistrationResult(False, "You are already registered for this round.")
     return RegistrationResult(True, "Registration confirmed.", registration)
+
+
+@transaction.atomic
+def cancel_registration(user, registration):
+    registration = Registration.objects.select_for_update().select_related(
+        "round", "team__team_lead",
+    ).filter(pk=registration.pk).first()
+    if registration is None:
+        return RegistrationResult(False, "Registration not found.")
+    if registration.team_id:
+        if registration.team.team_lead_id != user.pk:
+            return RegistrationResult(False, "Only the team leader can cancel this registration.")
+    elif registration.registrar_id != user.pk:
+        return RegistrationResult(False, "You cannot cancel another user's registration.")
+    try:
+        config = RegistrationConfiguration.objects.get(round=registration.round)
+    except RegistrationConfiguration.DoesNotExist:
+        return RegistrationResult(False, "Registration is not configured for this round.")
+    if timezone.now() >= config.registration_end:
+        return RegistrationResult(False, "Registration can only be cancelled before the registration window closes.")
+    team = registration.team
+    member_maps = list(team.member_map.all()) if team else []
+    registration.delete()
+    if team:
+        team.delete()
+        for member_map in member_maps:
+            member_map.delete()
+    return RegistrationResult(True, "Registration cancelled; the seat is available again.")
