@@ -1,16 +1,16 @@
 # Progress
 
 ## Current (overwrite)
-Task: P0.1 Settings and secrets
-Done so far: Env-backed settings, local env example, seed command, Redis dependency, and SQLite ignore/untrack change.
-Next step: Commit this task.
-Uncommitted or broken: The verification test and Django check pass. Browser signup verification could not run because no browser tool is available.
+Task: P0.2 Test harness
+Done so far: Added `tests/` packages in all five apps, profile/event/round/delegate factories, and factory tests.
+Next step: Commit P0.2 and begin P0.3.
+Uncommitted or broken: P0.1 browser signup check remains unverified as noted below.
 
 ## Tasks
 
 ### Phase 0
 - [x] P0.1 Settings and secrets
-- [ ] P0.2 Test harness
+- [x] P0.2 Test harness
 - [ ] P0.3 Lock down identity views
 - [ ] P0.4 Lock down APIs (`provision/apiView.py`)
 - [ ] P0.5 Scope every object lookup
@@ -76,6 +76,9 @@ Uncommitted or broken: The verification test and Django check pass. Browser sign
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P0.2: Replaced empty app `tests.py` stubs with per-app test packages; added user profile, event, round, and delegate factories.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test` — 2 tests passed, 2 found.
+- Open item: P0.1 browser signup check remains unverified because no browser tool is available.
 - P0.1: Added env-driven Django security settings, `.env.example`, `seed_initial_data`, Redis requirement, and untracked SQLite DB.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P01Settings` — 2 tests passed; `DJANGO_DEBUG=true ../bin/python manage.py seed_initial_data` — success; `DJANGO_DEBUG=true ../bin/python manage.py check` — no issues.
 - Browser signup check was unavailable because this session has no browser tool; automated setting checks passed.
