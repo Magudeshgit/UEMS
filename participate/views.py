@@ -11,6 +11,7 @@ from provision.models import Event, EventRound
 from participate.services.registration import register_individual as register_individual_service
 from participate.services.team_registration import (
     cancel_team_request, change_invite, create_team_request, invite_token,
+    resolve_invite, respond_to_invite,
 )
 
 
@@ -113,3 +114,28 @@ def update_team_registration_invite(request, request_id, invite_id):
     revoke = request.POST.get("action") == "revoke"
     result = change_invite(request.user, request_id, invite_id, revoke=revoke)
     return HttpResponse(result.reason, status=200 if result.allowed else 404)
+
+
+@login_required(login_url="signup")
+def respond_registration_invite(request, token):
+    if request.method == "GET":
+        try:
+            invite = resolve_invite(token, request.user)
+        except PermissionError as exc:
+            return HttpResponse(str(exc), status=403)
+        except ValueError as exc:
+            return HttpResponse(str(exc), status=400)
+        return render(request, "participate/respond_invite.html", {"invite": invite})
+    if request.method != "POST":
+        return HttpResponse(status=405)
+    result = respond_to_invite(token, request.user, accept=request.POST.get("action") == "accept")
+    if not result.allowed:
+        return HttpResponse(result.reason, status=409)
+    if result.converted:
+        return render(request, "participate/team_registration_confirmed.html", {
+            "request_obj": result.request, "registration": result.request.registration,
+            "reason": result.reason,
+        }, status=201)
+    return render(request, "participate/invite_response.html", {
+        "request_obj": result.request, "reason": result.reason,
+    }, status=200)

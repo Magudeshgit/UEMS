@@ -9,4 +9,5 @@ urlpatterns = [
     path('round/<int:round_id>/team-request/', views.create_team_registration_request, name='create_team_registration_request'),
     path('team-request/<int:request_id>/cancel/', views.cancel_team_registration_request, name='cancel_team_registration_request'),
     path('team-request/<int:request_id>/invite/<int:invite_id>/', views.update_team_registration_invite, name='update_team_registration_invite'),
+    path('team-invite/<str:token>/', views.respond_registration_invite, name='respond_registration_invite'),
 ]

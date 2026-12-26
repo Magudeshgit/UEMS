@@ -4,10 +4,10 @@ from datetime import timedelta
 from django.core import signing
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from participate.models import RegistrationInvite, RegistrationRequest
+from participate.models import MemberMap, Registration, RegistrationInvite, RegistrationMember, RegistrationRequest, Team
 from participate.services.registration import eligibility
 from provision.models import RegistrationConfiguration
 
@@ -20,6 +20,14 @@ class TeamRequestResult:
     allowed: bool
     reason: str
     request: RegistrationRequest | None = None
+
+
+@dataclass(frozen=True)
+class InviteResponseResult:
+    allowed: bool
+    reason: str
+    request: RegistrationRequest | None = None
+    converted: bool = False
 
 
 def _open_window(request_obj, now=None):
@@ -121,3 +129,96 @@ def change_invite(leader, request_id, invite_id, *, revoke):
         return TeamRequestResult(False, "This invitation cannot be replaced now.")
     invite.save(update_fields=["status", "user", "updated_at"])
     return TeamRequestResult(True, "Invitation updated.", invite.request)
+
+
+def _local_time(value):
+    return timezone.localtime(value).strftime("%b %d, %Y at %I:%M %p %Z")
+
+
+@transaction.atomic
+def respond_to_invite(token, user, *, accept):
+    try:
+        invite = resolve_invite(token, user)
+    except (PermissionError, ValueError) as exc:
+        return InviteResponseResult(False, str(exc))
+    request_obj = RegistrationRequest.objects.select_for_update().select_related("round__track__event", "leader").get(
+        pk=invite.request_id,
+    )
+    invite = RegistrationInvite.objects.select_for_update().get(pk=invite.pk)
+    if not accept:
+        invite.status = RegistrationInvite.Status.DECLINED
+        invite.user = user
+        invite.save(update_fields=["status", "user", "updated_at"])
+        return InviteResponseResult(True, "Invitation declined. The leader must replace or revoke it before confirmation.", request_obj)
+
+    config = RegistrationConfiguration.objects.get(round=request_obj.round)
+    now = timezone.now()
+    if now >= config.registration_end:
+        request_obj.status = RegistrationRequest.Status.EXPIRED
+        request_obj.save(update_fields=["status", "updated_at"])
+        return InviteResponseResult(
+            False, f"Registration closed at {_local_time(config.registration_end)}. The pending team request expired.", request_obj,
+        )
+    if now < config.registration_start:
+        return InviteResponseResult(False, "Registration has not opened yet.", request_obj)
+
+    result = eligibility(user, request_obj.round)
+    if not result.allowed:
+        return InviteResponseResult(False, result.reason, request_obj)
+    invite.status = RegistrationInvite.Status.ACCEPTED
+    invite.user = user
+    invite.save(update_fields=["status", "user", "updated_at"])
+
+    active_invites = request_obj.invites.exclude(status=RegistrationInvite.Status.REVOKED)
+    if active_invites.exclude(status=RegistrationInvite.Status.ACCEPTED).exists():
+        return InviteResponseResult(True, "Acceptance recorded. The request is pending other invitees.", request_obj)
+
+    if now < config.registration_start or now >= config.registration_end:
+        request_obj.status = RegistrationRequest.Status.EXPIRED
+        request_obj.save(update_fields=["status", "updated_at"])
+        return InviteResponseResult(
+            False, f"Registration closed at {_local_time(config.registration_end)}. The pending team request expired.", request_obj,
+        )
+
+    member_users = [request_obj.leader] + [entry.user for entry in active_invites.select_related("user")]
+    if not config.team_configuration.min_team_size <= len(member_users) <= config.team_configuration.max_team_size:
+        return InviteResponseResult(False, "The accepted team no longer meets the configured team size.", request_obj)
+    for member in member_users:
+        member_eligibility = eligibility(member, request_obj.round)
+        if not member_eligibility.allowed:
+            return InviteResponseResult(False, member_eligibility.reason, request_obj)
+
+    if config.max_participants is not None and Registration.objects.filter(round=request_obj.round).count() >= config.max_participants:
+        request_obj.status = RegistrationRequest.Status.CANCELLED
+        request_obj.save(update_fields=["status", "updated_at"])
+        active_invites.filter(status=RegistrationInvite.Status.INVITED).update(status=RegistrationInvite.Status.REVOKED)
+        return InviteResponseResult(
+            False, f"Registration capacity was reached before {_local_time(config.registration_end)}. The team request was cancelled; no seat was reserved.",
+            request_obj,
+        )
+
+    try:
+        with transaction.atomic():
+            team = Team.objects.create(team_name=request_obj.team_name, team_lead=request_obj.leader, creator=request_obj.leader)
+            for member in member_users:
+                role = "Leader" if member.pk == request_obj.leader_id else "Member"
+                member_map = MemberMap.objects.create(role_name=role, member=member, consented=True)
+                team.member_map.add(member_map)
+            registration = Registration.objects.create(round=request_obj.round, registrar=request_obj.leader, team=team)
+            RegistrationMember.objects.bulk_create([
+                RegistrationMember(registration=registration, round=request_obj.round, user=member)
+                for member in member_users
+            ])
+    except IntegrityError:
+        invite.status = RegistrationInvite.Status.DECLINED
+        invite.save(update_fields=["status", "updated_at"])
+        return InviteResponseResult(False, "A team member has already registered for this round.", request_obj)
+
+    request_obj.status = RegistrationRequest.Status.CONVERTED
+    request_obj.registration = registration
+    request_obj.save(update_fields=["status", "registration", "updated_at"])
+    RegistrationInvite.objects.filter(
+        request__round=request_obj.round, email__iexact=user.email,
+        status=RegistrationInvite.Status.INVITED,
+    ).exclude(request=request_obj).update(status=RegistrationInvite.Status.DECLINED, user=user)
+    return InviteResponseResult(True, "Team registration confirmed.", request_obj, converted=True)
