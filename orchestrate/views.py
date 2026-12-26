@@ -13,6 +13,7 @@ from provision.fileHelper import create_files
 from django.core.signing import Signer
 from identity.accesscontrol import isEventCreator
 from identity.models import AccessControl, CustomUser, UserInvitation
+from identity.policy import can as policy_can
 from identity.decorators import *
 from django.apps import apps
 from django.db.models import Subquery, OuterRef, Q, Count, F, Sum
@@ -491,6 +492,27 @@ def registration_configuration(request, uuid, event_name):
     return render(request, 'orchestrate/registration_configuration.html', {
         "event": event,
         "reg_configs": reg_configs,
+    })
+
+
+@login_required
+def organizer_registration_list(request, uuid, event_name, round_id):
+    event = get_object_or_404(Event, uuid=uuid, event_name=event_name)
+    round_obj = get_object_or_404(EventRound.objects.select_related("track__event"),
+                                  pk=round_id, track__event=event)
+    config = get_object_or_404(RegistrationConfiguration.objects.select_related("round"), round=round_obj)
+    if not policy_can(request.user, "read_registration_config", event, config):
+        return HttpResponse("You do not have permission to view registrations for this round.", status=403)
+    from participate.models import Registration, RegistrationRequest
+    registrations = Registration.objects.filter(round=round_obj).select_related(
+        "registrar", "team__team_lead",
+    ).prefetch_related("members__user").order_by("timestamp")
+    pending_requests = RegistrationRequest.objects.filter(
+        round=round_obj, status=RegistrationRequest.Status.PENDING,
+    ).select_related("leader").prefetch_related("invites").order_by("created_at")
+    return render(request, "orchestrate/registration_list.html", {
+        "event": event, "round": round_obj, "registrations": registrations,
+        "pending_requests": pending_requests, "registration_count": registrations.count(),
     })
 
 @login_required

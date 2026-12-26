@@ -20,6 +20,7 @@ urlpatterns = [
     path('manage-access/<uuid:uuid>/<str:event_name>/', views.manage_access, name='manage_access'),
 
     path('registration-configuration/<uuid:uuid>/<str:event_name>/', views.registration_configuration, name='registration_configuration'),
+    path('registrations/<uuid:uuid>/<str:event_name>/round/<int:round_id>/', views.organizer_registration_list, name='organizer_registration_list'),
     path('registration-configuration/<uuid:uuid>/<str:event_name>/create/', views.create_registration_config, name='create_registration_config'),
     path('registration-configuration/<uuid:uuid>/<str:event_name>/edit/<int:round_id>/<int:config_id>/', views.edit_registration_config, name='edit_registration_config'),
     path('registration-configuration/<uuid:uuid>/<str:event_name>/delete/<int:round_id>/<int:config_id>/', views.delete_registration_config, name='delete_registration_config'),
