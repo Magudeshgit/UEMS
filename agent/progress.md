@@ -1,17 +1,17 @@
 # Progress
 
 ## Current (overwrite)
-Task: P0.2 Test harness
-Done so far: Added `tests/` packages in all five apps, profile/event/round/delegate factories, and factory tests.
-Next step: Commit P0.2 and begin P0.3.
-Uncommitted or broken: P0.1 browser signup check remains unverified as noted below.
+Task: P0.3 Lock down identity views
+Done so far: Secured permission-management views for logged-in event creators, made revocation POST-only and event-scoped, fixed round ACL storage, and removed debug output.
+Next step: Commit P0.3 and begin P0.4.
+Uncommitted or broken: Browser verification is unavailable in this session.
 
 ## Tasks
 
 ### Phase 0
 - [x] P0.1 Settings and secrets
 - [x] P0.2 Test harness
-- [ ] P0.3 Lock down identity views
+- [x] P0.3 Lock down identity views
 - [ ] P0.4 Lock down APIs (`provision/apiView.py`)
 - [ ] P0.5 Scope every object lookup
 - [ ] Phase 0 gate
@@ -76,6 +76,9 @@ Uncommitted or broken: P0.1 browser signup check remains unverified as noted bel
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P0.3: Permission delegation and management now require login and event ownership; revokes are POST-only and event-scoped; removed debug prints and corrected the nonexistent `round` ACL field.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P03IdentityViews` — 4 tests passed.
+- Browser creator journey could not run because no browser tool is available.
 - P0.2: Replaced empty app `tests.py` stubs with per-app test packages; added user profile, event, round, and delegate factories.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test` — 2 tests passed, 2 found.
 - Open item: P0.1 browser signup check remains unverified because no browser tool is available.

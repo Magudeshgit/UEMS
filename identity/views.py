@@ -5,10 +5,13 @@ from django.contrib.auth.models import Group
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.views import PasswordResetView
+from django.contrib.auth.decorators import login_required
 from django.contrib.messages.views import SuccessMessageMixin
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from itertools import groupby
 
 from provision.models import Event, EventRound, FileSubmissionManager, RegistrationConfiguration, TeamConfiguration, JuryPanelConfiguration, FileSubmissionConfiguration, Cohort, AttendanceConfiguration
@@ -66,7 +69,6 @@ def signin_submit(request):
     if request.method == "POST":
         email = request.POST.get("email")
         password = request.POST.get("password")
-        print(password, email)
         user = authenticate(request, email=email, password=password)
         if user is not None:
             verification_flow = verification_mandate(user)
@@ -168,8 +170,10 @@ def passwordResetMailSent(request):
 
 # Authorization and Permission Management Views
 
+@login_required
+@is_event_creator
 def delegate_permission_scope(request, uuid, event_name):
-    event = Event.objects.get(uuid = uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     if request.method == "POST":
         permission_collection = []
         user_invite, permitted_user = None, None
@@ -191,7 +195,13 @@ def delegate_permission_scope(request, uuid, event_name):
                 object_id = int(key.split("_")[-1])
                 permission_code = key[5:-len(str(object_id))-1]
                 # Delete all previous permission for same round, if any, to avoid duplicates and conflicts
-                AccessControl.objects.filter(user=permitted_user, content_type = content_type, object_id = object_id).delete()
+                if permitted_user:
+                    AccessControl.objects.filter(
+                        user=permitted_user,
+                        event=event,
+                        content_type=content_type,
+                        object_id=object_id,
+                    ).delete()
 
                 acl = AccessControl(
                     content_type = content_type,
@@ -213,20 +223,24 @@ def delegate_permission_scope(request, uuid, event_name):
 
         return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": event_name}))
 
-    return render(request, 'identity/permission_scope.html', {"event": Event.objects.get(uuid=uuid)})
+    return render(request, 'identity/permission_scope.html', {"event": event})
 
+@login_required
+@is_event_creator
 def delegate_permission(request, uuid, event_name):
-    event = Event.objects.get(uuid = uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     
     if request.method == "POST":
         permission_collection = []
-        permitted_user = CustomUser.objects.get(id=int(request.POST.get("existing_user_id")))
+        permitted_user = get_object_or_404(CustomUser, id=request.POST.get("existing_user_id"))
         
         for key in request.POST.keys():
             if key.startswith("perm"):
                 content_type = ContentType.objects.get(model = request.POST.get(key))
                 for round in request.POST.getlist("round_access"):
-                    round_selected = EventRound.objects.get(id=int(round))
+                    round_selected = get_object_or_404(
+                        EventRound, id=round, track__event=event
+                    )
 
                     # Delete all previous permission for same round, if any, to avoid duplicates and conflicts
                     AccessControl.objects.filter(user=permitted_user, event=event).exclude(Q(content_type__model="event", code_name__icontains="read") | Q(content_type__model="eventround", code_name__icontains="read") | Q(content_type__model="eventtrack", code_name__icontains="read")).delete()
@@ -238,8 +252,9 @@ def delegate_permission(request, uuid, event_name):
                         user = permitted_user,
                         code_name = key[5:],
                         name = f"CAN {key[5:].replace("_", " ").upper()}",
-                        round = round_selected,
-                        object_id = event.id
+                        object_id = round_selected.id,
+                        event = event,
+                        granted_by=request.user,
                     )
                     permission_collection.append(acl)
         AccessControl.objects.bulk_create(permission_collection)
@@ -247,9 +262,11 @@ def delegate_permission(request, uuid, event_name):
 
     return render(request, 'orchestrate/delegate_permissions.html', {"event": event})
 
+@login_required
+@is_event_creator
 def manage_user_scope(request, uuid, event_name, user_id):
-    event = Event.objects.get(uuid=uuid)
-    delegate_user = CustomUser.objects.get(id=user_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    delegate_user = get_object_or_404(CustomUser, id=user_id)
 
     # Fetch all existing scope AccessControl records for this user on this event
     existing_access = AccessControl.objects.filter(user=delegate_user, event=event)
@@ -289,16 +306,17 @@ def manage_user_scope(request, uuid, event_name, user_id):
         if key not in scope_data:
             scope_data[key] = []
         scope_data[key].append(record.code_name)
-    print(scope_data)
     return render(request, 'identity/manage_user_scope.html', {
         "event": event,
         "delegate_user": delegate_user,
         "scope_data": scope_data,
     })
 
+@login_required
+@is_event_creator
 def manage_permission(request, uuid, event_name, round_id, user_id):
-    event = Event.objects.get(uuid = uuid)
-    er = EventRound.objects.get(id=round_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    er = get_object_or_404(EventRound, id=round_id, track__event=event)
 
     # Collect the object IDs we care about: the round itself + each configuration object that
     # belongs to this round, across all module content-types.
@@ -320,28 +338,24 @@ def manage_permission(request, uuid, event_name, round_id, user_id):
     )
 
     if request.method == "POST":
-        print(request.POST)
         deletable = accessProvisons.exclude(Q(content_type__model="event", code_name__icontains="read") | Q(content_type__model="eventround", code_name__icontains="read") | Q(content_type__model="eventtrack", code_name__icontains="read"))
-        print(deletable)
         deletable.delete() # Delete all previous permissions for this round, except read permissions, to avoid duplicates and conflicts
         
         permission_collection = []
         for key in request.POST.keys():
-            print(key)
             if key.startswith("perm"):
-                print(request.POST.get(key))    
                 cont_type = ContentType.objects.get(model = request.POST.get(key))
                 acl = AccessControl(
                     content_type = cont_type,
-                    user = CustomUser.objects.get(id=user_id),
+                    user = get_object_or_404(CustomUser, id=user_id),
                     code_name = key[5:],
                     name = f"CAN {key[5:].replace('_', ' ').upper()}",
                     object_id = er.id,
-                    event = event
+                    event = event,
+                    granted_by=request.user,
                 )
                 # "Create" is considered a higher level permission with respect to an object, therefore we assign the round id to the create acl of modules, so that it can be easily queried and managed as a group, while other permissions are assigned to the specific object id of the module config.
                 permission_collection.append(acl)
-        print(permission_collection)
         AccessControl.objects.bulk_create(permission_collection)
         return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": event_name}))
     
@@ -351,27 +365,36 @@ def manage_permission(request, uuid, event_name, round_id, user_id):
         for item in grp:
             cleanGrp.append(item.code_name)
         accessProvisioned[key] = cleanGrp
-    print(accessProvisioned)
-    return render(request, 'identity/manage_permissions.html', {"accessProvisoned": accessProvisioned, "event": event, "user": accessProvisons.first().user, "round": er})
+    delegate_user = get_object_or_404(CustomUser, id=user_id)
+    return render(request, 'identity/manage_permissions.html', {"accessProvisoned": accessProvisioned, "event": event, "user": delegate_user, "round": er})
 
+@login_required
+@require_POST
+@is_event_creator
 def revoke_scope(request, uuid, event_name, user_id):
     """Revoke all scope-level AccessControl records for a delegate on this event."""
-    event = Event.objects.get(uuid=uuid)
-    user = CustomUser.objects.get(id=user_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    user = get_object_or_404(CustomUser, id=user_id)
     AccessControl.objects.filter(user=user, event=event).delete()
     # Remove from organizer group if no permissions remain anywhere
     if not AccessControl.objects.filter(user=user).exists():
         user.groups.remove(Group.objects.get(name="organizer"))
     return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
+@login_required
+@require_POST
 @is_event_creator
 def revoke_round_permission(request, uuid, round_id, user_id):
-    AccessControl.objects.filter(user__id = user_id, object_id = round_id).delete()
-    user = CustomUser.objects.get(id=user_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    round_obj = get_object_or_404(EventRound, id=round_id, track__event=event)
+    user = get_object_or_404(CustomUser, id=user_id)
+    AccessControl.objects.filter(
+        user=user, event=event, object_id=round_obj.id
+    ).delete()
     # Check if user has any other permissions, if not remove from organizer group
     if not AccessControl.objects.filter(user=user).exists():
         user.groups.remove(Group.objects.get(name="organizer"))
-    return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": Event.objects.get(uuid=uuid).event_name}))
+    return redirect(reverse('manage_access', kwargs={"uuid":uuid, "event_name": event.event_name}))
 
 def permission_denied(request):
     return render(request, 'identity/fallback_pages/permission_denied.html')
@@ -386,9 +409,8 @@ def user_invite(request, token):
     if token_data is None:
         messages.error(request, "Invalid or expired invitation link.")
         return redirect("signin")
-    print(token_data.get("user_invitation_uuid"))
     if UserInvitation.objects.filter(uuid=token_data.get("user_invitation_uuid")).exists():
         return redirect(reverse("invited_signup", kwargs={"invite_token": token}))
     else:
         messages.error(request, "The invitation link is invalid or the invitation does not exist.")
-        return redirect("signin")   
+        return redirect("signin")
