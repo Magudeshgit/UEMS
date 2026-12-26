@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: Phase 1 gate
+Task: None
 Done so far: P1.1–P1.5 implemented; targeted tests pass, including the test-client journey that creates the event, configures modules, delegates and edits a team config.
-Next step: Commit the final review fixes after independent review.
-Uncommitted or broken: Full Phase 1 verifier passes; independent review is pending.
+Next step: Begin P2.1.
+Uncommitted or broken: None.
 
 ## Tasks
 
@@ -22,7 +22,7 @@ Uncommitted or broken: Full Phase 1 verifier passes; independent review is pendi
 - [x] P1.3 Lifecycle and validation
 - [x] P1.4 Module registry
 - [x] P1.5 SQLite, Celery, notifications
-- [ ] Phase 1 gate
+- [x] Phase 1 gate
 
 ### Phase 2
 - [ ] P2.1 Models
@@ -76,8 +76,8 @@ Uncommitted or broken: Full Phase 1 verifier passes; independent review is pendi
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Phase 1 gate completed: recorded verifier result passed (system and migration checks clean; 73 tests passed) and test-client organizer journey passed. Independent review: no findings. No code changes were needed, so no tests were pending after review.
 - Phase 1 gate rerun: `scripts/verify.py --phase 1` in a temporary project-root mirror — `PHASE 1 AUTOMATED CHECKS PASS`; clean system check and migration check; 73 tests passed. The test-client organizer journey created an event, configured the registry modules, delegated access, and verified a delegate edit.
-- Independent Phase 1 review rerun is pending.
 - P1.5: Added durable Notification/EmailLog, dedupe, on-commit task dispatch, retry/rate limits and beat; migrated verification, onboarding and jury mail; set token TTL and SQLite WAL/IMMEDIATE options.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_p1_5_notifications` — 4 passed; system check and migration check clean.
 - Open items: independent review pending.
