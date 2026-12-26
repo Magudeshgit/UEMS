@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: P0.4 Lock down APIs
-Done so far: Presigning now issues short-lived user/size-bound keys; `create_files` verifies them; upload client uses returned server keys; autofill and template API require authentication and permission.
-Next step: Commit P0.4 and begin P0.5.
-Uncommitted or broken: Browser verification is unavailable in this session.
+Task: P0.3 follow-up — signup role assignment
+Done so far: Phase 0 automated checks pass; a fresh-copy signup journey exposed organizer access being assigned to every new user.
+Next step: Restrict organizer role assignment to event-organizer invitations, add regression tests, then rerun the Phase 0 gate.
+Uncommitted or broken: Browser UI checks are unavailable; creator organizer screens were exercised through Django's test client.
 
 ## Tasks
 
@@ -13,7 +13,7 @@ Uncommitted or broken: Browser verification is unavailable in this session.
 - [x] P0.2 Test harness
 - [x] P0.3 Lock down identity views
 - [x] P0.4 Lock down APIs (`provision/apiView.py`)
-- [ ] P0.5 Scope every object lookup
+- [x] P0.5 Scope every object lookup
 - [ ] Phase 0 gate
 
 ### Phase 1
@@ -76,6 +76,9 @@ Uncommitted or broken: Browser verification is unavailable in this session.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P0.5: Scoped orchestrator track/round/module/template lookups to the URL event; module permissions use the config's own round; all delete views require POST; fixed track creator checks and access-screen round annotations.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P05ObjectScope` — 4 tests passed; organizer screen and scope regression tests — 4 tests passed. Independent review: no remaining findings.
+- P0.5 creator screen journey ran via Django test client; browser UI checks remain unavailable.
 - P0.4: Secured presign, autofill, and evaluation-template endpoints; added signed upload grants, server-side key/size checks, and updated the upload client.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P04Apis provision.tests.test_upload_grants` — 10 tests passed.
 - Browser banner upload could not run because no browser tool is available.

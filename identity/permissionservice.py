@@ -1,4 +1,4 @@
-from provision.models import EventRound, Event
+from provision.models import EventRound, Event, EventTrack
 from .models import AccessControl
 class PermissionService:
     def __init__(self, user):
@@ -10,7 +10,7 @@ class PermissionService:
         if (isinstance(event, Event)):
             return self.user.created_events.filter(id=event.id).exists()
         return self.user.created_events.filter(id=event).exists()
-    
+
     def can_create_events(self):
         return self.user.groups.filter(name="event_creator").exists()
     
@@ -31,30 +31,66 @@ class PermissionService:
         return self._is_event_creator(event_id) or self.user_permissions.filter(content_type__model="event", object_id=event_id, code_name__icontains="create_tracks").exists()
     
     def can_update_track(self, track_id):
-        return self._is_event_creator(track_id) or self.user_permissions.filter(content_type__model="eventtrack", object_id=track_id, code_name__icontains="update_track").exists()
+        track = EventTrack.objects.filter(pk=track_id).select_related("event").first()
+        if track is None:
+            return False
+        return self._is_event_creator(track.event_id) or self.user_permissions.filter(
+            content_type__model="eventtrack", object_id=track.id,
+            event=track.event, code_name__icontains="update_track",
+        ).exists()
    
     def can_delete_track(self, track_id):
-        return self._is_event_creator(track_id) or self.user_permissions.filter(content_type__model="eventtrack", object_id=track_id, code_name__icontains="delete_track").exists()
+        track = EventTrack.objects.filter(pk=track_id).select_related("event").first()
+        if track is None:
+            return False
+        return self._is_event_creator(track.event_id) or self.user_permissions.filter(
+            content_type__model="eventtrack", object_id=track.id,
+            event=track.event, code_name__icontains="delete_track",
+        ).exists()
 
     # Round Permissions
     def can_create_round(self, track_id):
-        return self.user_permissions.filter(content_type__model="eventtrack", object_id=track_id, code_name__icontains="create_rounds").exists()
+        track = EventTrack.objects.filter(pk=track_id).first()
+        return bool(track and self.user_permissions.filter(
+            content_type__model="eventtrack", object_id=track.id,
+            event=track.event, code_name__icontains="create_rounds",
+        ).exists())
     
     def can_update_round(self, round_id):
-        return self.user_permissions.filter(content_type__model="eventround", object_id=round_id, code_name__icontains="update_round").exists()
+        round_obj = EventRound.objects.filter(pk=round_id).select_related("track__event").first()
+        return bool(round_obj and self.user_permissions.filter(
+            content_type__model="eventround", object_id=round_obj.id,
+            event=round_obj.track.event, code_name__icontains="update_round",
+        ).exists())
 
     def can_delete_round(self, round_id):
-        return self.user_permissions.filter(content_type__model="eventround", object_id=round_id, code_name__icontains="delete_round").exists()
+        round_obj = EventRound.objects.filter(pk=round_id).select_related("track__event").first()
+        return bool(round_obj and self.user_permissions.filter(
+            content_type__model="eventround", object_id=round_obj.id,
+            event=round_obj.track.event, code_name__icontains="delete_round",
+        ).exists())
     
     # Module CUD Operations
     def can_create_module(self, module_name, event_id):
         return self.user_permissions.filter(content_type__model=module_name, event__id=event_id, code_name__icontains="create").exists()
 
-    def can_update_module(self, module_name, round_id):
-        return self.user_permissions.filter(content_type__model=module_name, object_id = round_id, code_name__icontains="update").exists()
-    
-    def can_delete_module(self, module_name, round_id):
-        return self.user_permissions.filter(content_type__model=module_name, object_id=round_id, code_name__icontains="delete").exists()
+    def can_update_module(self, module_name, round_id, event_id=None):
+        permissions = self.user_permissions.filter(
+            content_type__model=module_name, object_id=round_id,
+            code_name__icontains="update",
+        )
+        if event_id is not None:
+            permissions = permissions.filter(event_id=event_id)
+        return permissions.exists()
+
+    def can_delete_module(self, module_name, round_id, event_id=None):
+        permissions = self.user_permissions.filter(
+            content_type__model=module_name, object_id=round_id,
+            code_name__icontains="delete",
+        )
+        if event_id is not None:
+            permissions = permissions.filter(event_id=event_id)
+        return permissions.exists()
     
     def viewable_module_objects(self, module_name, event_uuid):
         return self.user_permissions.filter(content_type__model=module_name, event__uuid=event_uuid).values_list("object_id", flat=True)

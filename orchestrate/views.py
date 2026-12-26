@@ -1,5 +1,6 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, permission_required
+from django.views.decorators.http import require_POST
 from django.urls import reverse
 from provision.models import Event, EventTrack, EventRound, RegistrationConfiguration, TeamConfiguration, RegistrationScopeMap, Cohort, JuryPanelConfiguration, EvaluationTemplate, EvaluationCriteria, FileSubmissionManager, FileSubmissionConfiguration
 from identity.models import Department, YearOfStudy
@@ -64,7 +65,7 @@ def create_event(request):
 @login_required
 @can_update_event
 def edit_event(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     created_events = Event.objects.filter(creator=request.user)
     
     if request.method == 'POST':
@@ -109,8 +110,8 @@ def edit_event(request, uuid, event_name):
 @has_event_access
 @can_create_round
 def create_round(request, uuid, track_id):
-    event = Event.objects.get(uuid = uuid)
-    eligible_track = event.tracks.get(id=track_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    eligible_track = get_object_or_404(EventTrack, id=track_id, event=event)
     if request.method == "POST":
         print(request.POST)
         formData = request.POST
@@ -129,7 +130,9 @@ def create_round(request, uuid, track_id):
             creator = request.user,
 
             track = eligible_track,
-            previous_round = EventRound.objects.filter(id=formData.get('previous_round_id')).first(),
+            previous_round = EventRound.objects.filter(
+                id=formData.get('previous_round_id'), track__event=event
+            ).first(),
             poster = file_references.get('round_poster') 
         )
         return redirect(reverse("event_dashboard", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
@@ -140,8 +143,8 @@ def create_round(request, uuid, track_id):
 @has_event_access
 @can_update_round
 def edit_round(request, uuid, round_id):
-    event = Event.objects.get(uuid = uuid)
-    round = EventRound.objects.get(id=round_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    round = get_object_or_404(EventRound, id=round_id, track__event=event)
     if request.method == "POST":
         formData = request.POST
 
@@ -157,7 +160,9 @@ def edit_round(request, uuid, round_id):
         round.round_venue = formData.get('round_venue')
         round.compulsory_participation = True if formData.get('compulsory_participation') == 'on' else False
 
-        round.previous_round = EventRound.objects.filter(id=formData.get('previous_round_id')).first()
+        round.previous_round = EventRound.objects.filter(
+            id=formData.get('previous_round_id'), track__event=event
+        ).first()
         if file_references.get('round_poster'):
             round.poster = file_references.get('round_poster')
 
@@ -166,15 +171,16 @@ def edit_round(request, uuid, round_id):
     return render(request, 'orchestrate/edit_round.html', {'event': event, 'round': round})
 @login_required
 @can_delete_round
+@require_POST
 def delete_round(request, uuid, round_id):
-    event = Event.objects.get(uuid=uuid)
-    round = EventRound.objects.get(id=round_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    round = get_object_or_404(EventRound, id=round_id, track__event=event)
     round.delete()
     return redirect(reverse("event_dashboard", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
 @login_required
 @can_create_track
 def create_track(request, uuid):
-    event = Event.objects.get(uuid = uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     if request.method == "POST":
         EventTrack.objects.create(
             event = event,
@@ -188,8 +194,8 @@ def create_track(request, uuid):
 @login_required
 @can_update_track
 def edit_track(request, uuid, track_id):
-    event = Event.objects.get(uuid=uuid)
-    track = EventTrack.objects.get(id=track_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    track = get_object_or_404(EventTrack, id=track_id, event=event)
     if request.method == "POST":
         track.track_name = request.POST.get('track_name')
         track.track_description = request.POST.get('track_description')
@@ -199,23 +205,25 @@ def edit_track(request, uuid, track_id):
 
 @login_required
 @can_delete_track
+@require_POST
 def delete_track(request, uuid, track_id):
-    event = Event.objects.get(uuid=uuid)
-    track = EventTrack.objects.get(id=track_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    track = get_object_or_404(EventTrack, id=track_id, event=event)
     track.delete()
     return redirect(reverse("event_dashboard", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
 
 @login_required
 @is_event_creator
+@require_POST
 def delete_event(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     event.delete()
     return redirect(reverse("orchestrate_dashboard"))
 
 @login_required
 @has_event_access
 def event_dashboard(request, uuid, event_name):
-    event = Event.objects.get(uuid = uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     return render(request, 'orchestrate/event_dashboard.html', {'event': event})
 
 # Modules
@@ -223,15 +231,28 @@ def event_dashboard(request, uuid, event_name):
 @is_organizer
 @is_event_creator
 def manage_access(request, uuid, event_name):
-    event = Event.objects.get(uuid = uuid, creator = request.user)
+    event = get_object_or_404(Event, uuid=uuid, creator=request.user)
     user_accesses = AccessControl.objects.filter(event=event, event__creator = request.user)
     tpu = user_accesses.values("user__id", "user__first_name", "user__last_name", "user__email").distinct()
     
-    acts = user_accesses.exclude(content_type__model__in=["eventtrack", "event"]).distinct().values("user__first_name","user__last_name", "user__id", "object_id").annotate(
+    round_scoped_models = [
+        "eventround", "registrationconfiguration", "jurypanelconfiguration",
+        "filesubmissionmanager", "attendanceconfiguration",
+        "supportfileeventconfiguration",
+    ]
+    acts = user_accesses.filter(
+        content_type__model__in=round_scoped_models
+    ).distinct().values(
+        "user__first_name", "user__last_name", "user__id", "object_id"
+    ).annotate(
         round_name=Subquery(
-            EventRound.objects.filter(id=OuterRef("object_id")).values("round_name")),
+            EventRound.objects.filter(
+                id=OuterRef("object_id"), track__event=event
+            ).values("round_name")),
         track_name=Subquery(
-            EventRound.objects.filter(id=OuterRef("object_id")).values("track__track_name")))
+            EventRound.objects.filter(
+                id=OuterRef("object_id"), track__event=event
+            ).values("track__track_name")))
 
     delegatory_scopes = user_accesses.values("user__id", "user__first_name", "user__last_name", "user__email").distinct()
 
@@ -241,7 +262,7 @@ def manage_access(request, uuid, event_name):
 @has_event_access
 # @can_read_module(module_name="registrationconfiguration")
 def registration_configuration(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds = request.permission_service.eligible_round_per_module(module_name="registrationconfiguration", event_uuid=uuid)
     reg_configs = (
         RegistrationConfiguration.objects
@@ -265,10 +286,11 @@ def registration_configuration(request, uuid, event_name):
 @has_event_access
 @can_update_module(module_name="registrationconfiguration")
 def edit_registration_config(request, uuid, event_name, round_id, config_id):
-    event  = Event.objects.get(uuid=uuid)
-    config = RegistrationConfiguration.objects.select_related(
-        "round", "round__track", "team_configuration"
-    ).get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(
+        RegistrationConfiguration.objects.select_related("round", "round__track", "team_configuration"),
+        id=config_id, round_id=round_id, round__track__event=event,
+    )
 
     # ── POST: wipe-and-replace ─────────────────────────────────────────
     if request.method == "POST":
@@ -280,7 +302,7 @@ def edit_registration_config(request, uuid, event_name, round_id, config_id):
         config.max_participants   = fd.get("max_participants") or None
         tc_id = fd.get("team_configuration")
         config.team_configuration = (
-            TeamConfiguration.objects.filter(id=tc_id).first() if tc_id else None
+            TeamConfiguration.objects.filter(id=tc_id, event=event).first() if tc_id else None
         )
         # Checkboxes are only present in POST when checked
         config.allow_internal_registration = "allow_internal_registration" in fd
@@ -399,7 +421,7 @@ def edit_registration_config(request, uuid, event_name, round_id, config_id):
     context = {
         "event":               event,
         "config":              config,
-        "team_configs":        TeamConfiguration.objects.filter(round__track__event=event),
+        "team_configs":        TeamConfiguration.objects.filter(event=event),
         "depts":               Department.objects.all(),
         "yos":                 YearOfStudy.objects.all(),
         "scope_prefill":       json.dumps(scope_prefill),
@@ -412,10 +434,13 @@ def edit_registration_config(request, uuid, event_name, round_id, config_id):
 @has_event_access
 @can_create_module(module_name="registrationconfiguration")
 def create_registration_config(request, uuid, event_name):
-    event  = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     existing_rounds = RegistrationConfiguration.objects.filter(round__track__event=event).values("round__id")
     AccessControl.objects.filter(event=event, content_type__model="registrationconfiguration", code_name__icontains="create").values("object_id")
-    eligible_rounds = EventRound.objects.filter(id__in = request.permission_service.eligible_round_per_module("registrationconfiguration", uuid)).exclude(id__in=Subquery(existing_rounds)).select_related("track")
+    eligible_rounds = EventRound.objects.filter(
+        id__in=request.permission_service.eligible_round_per_module("registrationconfiguration", uuid),
+        track__event=event,
+    ).exclude(id__in=Subquery(existing_rounds)).select_related("track")
 
     if request.method == "POST":
         fd = request.POST        
@@ -424,7 +449,9 @@ def create_registration_config(request, uuid, event_name):
             registration_start=fd.get("registration_start"),
             registration_end=fd.get("registration_end"),
             max_participants=fd.get("max_participants") or None,
-            team_configuration=TeamConfiguration.objects.filter(id=fd.get("team_configuration")).first() if fd.get("team_configuration") else None,
+            team_configuration=TeamConfiguration.objects.filter(
+                id=fd.get("team_configuration"), event=event
+            ).first() if fd.get("team_configuration") else None,
             allow_internal_registration = "allow_internal_registration" in fd,
             allow_external_registration = "allow_external_registration" in fd,
             allow_faculty_registration  = "allow_faculty_registration"  in fd,
@@ -496,7 +523,7 @@ def create_registration_config(request, uuid, event_name):
     context = {
         "event":           event,
         "eligible_rounds": eligible_rounds,
-        "team_configs":    TeamConfiguration.objects.filter(round__track__event=event),
+        "team_configs":    TeamConfiguration.objects.filter(event=event),
         "depts":           Department.objects.all(),
         "yos":             YearOfStudy.objects.all(),
         "cohorts":         Cohort.objects.all(),
@@ -505,9 +532,13 @@ def create_registration_config(request, uuid, event_name):
 
 @login_required
 @can_delete_module(module_name="registrationconfiguration")
+@require_POST
 def delete_registration_config(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    config = RegistrationConfiguration.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(
+        RegistrationConfiguration, id=config_id, round_id=round_id,
+        round__track__event=event,
+    )
     config.delete()
 
     return redirect(reverse(
@@ -518,7 +549,7 @@ def delete_registration_config(request, uuid, event_name, round_id, config_id):
 @login_required
 @has_event_access
 def jury_panel_list(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds = request.permission_service.eligible_round_per_module(module_name="jurypanelconfiguration", event_uuid=uuid)
     
     panels = JuryPanelConfiguration.objects.filter(
@@ -535,17 +566,17 @@ def jury_panel_list(request, uuid, event_name):
 @has_event_access
 @can_create_module(module_name="jurypanelconfiguration")
 def create_jury_config(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     existing_rounds = JuryPanelConfiguration.objects.filter(round__track__event=event).values("round__id")
     eligible_rounds_ids = request.permission_service.create_eligible_rounds_per_module("jurypanelconfiguration", uuid)
-    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids)
+    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids, track__event=event)
 
     if request.method == "POST":
         fd = request.POST
         round_obj = eligible_rounds.get(id=fd.get("round_id"))
     
         template_id = fd.get("evaluation_template")
-        template = EvaluationTemplate.objects.filter(id=template_id).first() if template_id else None
+        template = EvaluationTemplate.objects.filter(id=template_id, event=event).first() if template_id else None
         panel = JuryPanelConfiguration.objects.create(
             round=round_obj,
             jury_panel_name=fd.get("jury_panel_name"),
@@ -587,12 +618,15 @@ def create_jury_config(request, uuid, event_name):
 @has_event_access
 @can_update_module(module_name="jurypanelconfiguration")
 def edit_jury_config(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     existing_rounds = JuryPanelConfiguration.objects.filter(round__track__event=event).values("round__id")
     eligible_rounds_ids = request.permission_service.eligible_round_per_module("jurypanelconfiguration", uuid)
-    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids)
+    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids, track__event=event)
 
-    config = JuryPanelConfiguration.objects.get(id=config_id)
+    config = get_object_or_404(
+        JuryPanelConfiguration, id=config_id, round_id=round_id,
+        round__track__event=event,
+    )
 
     if request.method == "POST":
         fd = request.POST
@@ -603,7 +637,7 @@ def edit_jury_config(request, uuid, event_name, round_id, config_id):
         config.judging_window_end = fd.get("judging_window_end")
         
         template_id = fd.get("evaluation_template")
-        config.evaluation_template = EvaluationTemplate.objects.filter(id=template_id).first() if template_id else None
+        config.evaluation_template = EvaluationTemplate.objects.filter(id=template_id, event=event).first() if template_id else None
         
         config.save()
 
@@ -664,9 +698,13 @@ def edit_jury_config(request, uuid, event_name, round_id, config_id):
 
 @login_required
 @can_delete_module(module_name="jurypanelconfiguration")
+@require_POST
 def delete_jury_config(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    config = JuryPanelConfiguration.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(
+        JuryPanelConfiguration, id=config_id, round_id=round_id,
+        round__track__event=event,
+    )
     
     if request.method == "POST":
         try:
@@ -685,7 +723,7 @@ def delete_jury_config(request, uuid, event_name, round_id, config_id):
 @has_event_access
 def evaluation_template_list(request, uuid, event_name):
     templates = []
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     if request.permission_service._is_event_creator(event.id) or request.permission_service.can_read_es_module("teamconfiguration", uuid):
         templates = EvaluationTemplate.objects.filter(event=event).annotate(criteria_count=Count('criteria')).order_by('-created_at')
     
@@ -699,7 +737,7 @@ def evaluation_template_list(request, uuid, event_name):
 @has_event_access
 @can_create_es_module(module_name="jurypanelconfiguration")
 def create_evaluation_template(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
 
     if request.method == "POST":
         template_name = request.POST.get("template_name")
@@ -742,8 +780,11 @@ def create_evaluation_template(request, uuid, event_name):
 @has_event_access
 @can_update_es_module(module_name="jurypanelconfiguration")
 def edit_evaluation_template(request, uuid, event_name, template_id):
-    event = Event.objects.get(uuid=uuid)
-    template = EvaluationTemplate.objects.prefetch_related('criteria').get(id=template_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    template = get_object_or_404(
+        EvaluationTemplate.objects.prefetch_related('criteria'),
+        id=template_id, event=event,
+    )
 
     if request.method == "POST":
         template.template_name = request.POST.get("template_name")
@@ -795,9 +836,10 @@ def edit_evaluation_template(request, uuid, event_name, template_id):
 @login_required
 @has_event_access
 @can_delete_es_module(module_name="jurypanelconfiguration")
+@require_POST
 def delete_evaluation_template(request, uuid, event_name, template_id):
-    event = Event.objects.get(uuid=uuid)
-    template = EvaluationTemplate.objects.get(id=template_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    template = get_object_or_404(EvaluationTemplate, id=template_id, event=event)
     
     if request.method == "POST":
         # Delete criteria explicitly as chosen
@@ -821,7 +863,7 @@ def delete_evaluation_template(request, uuid, event_name, template_id):
 @login_required
 @has_event_access
 def team_configuration_list(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     configs = ()
     if request.permission_service._is_event_creator(event.id) or request.permission_service.can_read_es_module("teamconfiguration", uuid):
         configs = (		
@@ -840,7 +882,7 @@ def team_configuration_list(request, uuid, event_name):
 @has_event_access
 @can_create_es_module(module_name="teamconfiguration")
 def create_team_config(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
 
     if request.method == "POST":
         fd = request.POST
@@ -866,8 +908,8 @@ def create_team_config(request, uuid, event_name):
 @has_event_access
 @can_update_es_module(module_name="teamconfiguration")
 def edit_team_config(request, uuid, event_name, config_id):
-    event = Event.objects.get(uuid=uuid)
-    config = TeamConfiguration.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(TeamConfiguration, id=config_id, event=event)
 
     if request.method == "POST":
         fd = request.POST
@@ -889,9 +931,10 @@ def edit_team_config(request, uuid, event_name, config_id):
 
 @login_required
 @can_delete_es_module(module_name="teamconfiguration")
+@require_POST
 def delete_team_config(request, uuid, event_name, config_id):
-    event = Event.objects.get(uuid=uuid)
-    config = TeamConfiguration.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(TeamConfiguration, id=config_id, event=event)
 
     if request.method == "POST":
         try:
@@ -918,7 +961,7 @@ def testemail(request):
 @login_required
 @has_event_access
 def file_submission_list(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds = request.permission_service.eligible_round_per_module(module_name="filesubmissionmanager", event_uuid=uuid)
 
     managers = (
@@ -939,9 +982,11 @@ def file_submission_list(request, uuid, event_name):
 @has_event_access
 @can_create_module(module_name="filesubmissionmanager")
 def create_file_submission(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds_ids = request.permission_service.eligible_round_per_module("filesubmissionmanager", uuid)
-    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids).select_related("track")
+    eligible_rounds = EventRound.objects.filter(
+        id__in=eligible_rounds_ids, track__event=event
+    ).select_related("track")
 
     if request.method == "POST":
         fd = request.POST
@@ -991,8 +1036,11 @@ def create_file_submission(request, uuid, event_name):
 @has_event_access
 @can_update_module(module_name="filesubmissionmanager")
 def edit_file_submission(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    manager = FileSubmissionManager.objects.select_related("round", "round__track").get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    manager = get_object_or_404(
+        FileSubmissionManager.objects.select_related("round", "round__track"),
+        id=config_id, round_id=round_id, round__track__event=event,
+    )
 
     if request.method == "POST":
         fd = request.POST
@@ -1052,9 +1100,13 @@ def edit_file_submission(request, uuid, event_name, round_id, config_id):
 
 @login_required
 @can_delete_module(module_name="filesubmissionmanager")
+@require_POST
 def delete_file_submission(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    manager = FileSubmissionManager.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    manager = get_object_or_404(
+        FileSubmissionManager, id=config_id, round_id=round_id,
+        round__track__event=event,
+    )
 
     if request.method == "POST":
         try:
