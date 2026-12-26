@@ -11,6 +11,10 @@ def _user_is_organizer(user):
 def _user_can_create_events(user):
     return user.groups.filter(name="event_creator").exists()
 
+def _event_is_completed(event):
+    from django.utils import timezone
+    return event.event_end < timezone.now()
+
 def is_organizer(func):
     def wrapper(request, *args, **kwargs):
         if _user_can_create_events(request.user) or _user_is_organizer(request.user):
@@ -152,6 +156,8 @@ def can_update_module(module_name):
             if model is None:
                 raise PermissionDenied
             event = get_object_or_404(Event, uuid=uuid)
+            if _event_is_completed(event):
+                raise PermissionDenied
             bound = signature(func).bind_partial(request, uuid, event_name, round_id, *args, **kwargs)
             config_id = bound.arguments.get("config_id")
             config = get_object_or_404(model, pk=config_id, round__track__event=event)
@@ -178,6 +184,8 @@ def can_delete_module(module_name):
             if model is None:
                 raise PermissionDenied
             event = get_object_or_404(Event, uuid=uuid)
+            if _event_is_completed(event):
+                raise PermissionDenied
             bound = signature(func).bind_partial(request, uuid, event_name, round_id, *args, **kwargs)
             config_id = bound.arguments.get("config_id")
             config = get_object_or_404(model, pk=config_id, round__track__event=event)
@@ -197,7 +205,10 @@ def can_create_es_module(module_name):
     def decorator(func):
         @wraps(func)
         def wrapper(request, uuid, event_name, *args, **kwargs):
-            if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_create_es_module(module_name, uuid):
+            event = get_object_or_404(Event, uuid=uuid)
+            if _event_is_completed(event):
+                raise PermissionDenied
+            if request.permission_service._is_event_creator(event.id) or request.permission_service.can_create_es_module(module_name, uuid):
                 return func(request, uuid, event_name, *args, **kwargs)
             else:
                 raise PermissionDenied
@@ -208,7 +219,10 @@ def can_update_es_module(module_name):
     def decorator(func):
         @wraps(func)
         def wrapper(request, uuid, event_name, *args, **kwargs):
-            if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_update_es_module(module_name, uuid):
+            event = get_object_or_404(Event, uuid=uuid)
+            if _event_is_completed(event):
+                raise PermissionDenied
+            if request.permission_service._is_event_creator(event.id) or request.permission_service.can_update_es_module(module_name, uuid):
                 return func(request, uuid, event_name, *args, **kwargs)
             else:
                 raise PermissionDenied
@@ -219,7 +233,10 @@ def can_delete_es_module(module_name):
     def decorator(func):
         @wraps(func)
         def wrapper(request, uuid, event_name, *args, **kwargs):
-            if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_delete_es_module(module_name, uuid):
+            event = get_object_or_404(Event, uuid=uuid)
+            if _event_is_completed(event):
+                raise PermissionDenied
+            if request.permission_service._is_event_creator(event.id) or request.permission_service.can_delete_es_module(module_name, uuid):
                 return func(request, uuid, event_name, *args, **kwargs)
             else:
                 raise PermissionDenied

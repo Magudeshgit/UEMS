@@ -2,8 +2,8 @@
 
 ## Current (overwrite)
 Task: none
-Done so far: P1.1 and P1.2 complete; known model, template, query and dashboard defects are fixed.
-Next step: P1.3 lifecycle and validation.
+Done so far: P1.1–P1.3 complete; added lifecycle forms, publish status/action, completed-event restrictions, and stable edits for file and criteria rows.
+Next step: P1.4 module registry.
 Uncommitted or broken: None.
 
 ## Tasks
@@ -19,7 +19,7 @@ Uncommitted or broken: None.
 ### Phase 1
 - [x] P1.1 Central policy
 - [x] P1.2 Known bugs
-- [ ] P1.3 Lifecycle and validation
+- [x] P1.3 Lifecycle and validation
 - [ ] P1.4 Module registry
 - [ ] P1.5 SQLite, Celery, notifications
 - [ ] Phase 1 gate
@@ -76,6 +76,9 @@ Uncommitted or broken: None.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P1.3: Added validated event/round/team/registration/jury/file forms, publish status/action, read-only completed edits, destructive registration guards and stable criteria/file config updates.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test provision.tests.test_p1_3_forms orchestrate.tests.test_owner_workflow orchestrate.tests.test_p1_2_known_bugs` — 8 passed; check and migration check clean.
+- Open items: attendee/other config screens still depend on shared form layer; no known test failures.
 - P1.2: Fixed Registration, AccessControlMap, SupportFile and AttendanceConfiguration strings; corrected jury-panel template access; rendered event-scoped team configs and real dashboard registration counts.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test orchestrate.tests.test_p1_2_known_bugs orchestrate.tests.test_owner_workflow` — 4 passed; check and migration check clean.
 - Open items: none.
