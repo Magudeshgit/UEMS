@@ -51,14 +51,22 @@ def create_user_profile(user, user_type, data):
     return profile
 
 def handle_invited_user_signup(user):
-    user_invitations = UserInvitation.objects.filter(email=user.email)
-    user_invitations.update(accepted=True)
-
+    user_invitations = list(UserInvitation.objects.filter(email=user.email, accepted=False))
+    organizer_invitation = False
     for invitation in user_invitations:
         context_object = invitation.context_model.get_object_for_this_type(id=invitation.context_object_id)
         context_object.process_user_attachment(user)
+        if (
+            invitation.purpose == "Event Organizing Member"
+            and invitation.context_model.model_class() is AccessControlMap
+        ):
+            organizer_invitation = True
+        invitation.accepted = True
+        invitation.save(update_fields=["accepted"])
 
-    user.groups.add(Group.objects.get(name="organizer"))
+    if organizer_invitation:
+        organizer_group, _ = Group.objects.get_or_create(name="organizer")
+        user.groups.add(organizer_group)
 
 # A minimal function to enforce email verification before allowing access to the system. Can be extended in the future to include other verification mandates.
 def verification_mandate(user):

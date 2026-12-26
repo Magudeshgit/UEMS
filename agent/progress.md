@@ -1,9 +1,9 @@
 # Progress
 
 ## Current (overwrite)
-Task: P0.3 follow-up — signup role assignment
-Done so far: Phase 0 automated checks pass; a fresh-copy signup journey exposed organizer access being assigned to every new user.
-Next step: Restrict organizer role assignment to event-organizer invitations, add regression tests, then rerun the Phase 0 gate.
+Task: Phase 0 gate
+Done so far: P0.3 follow-up limits the organizer role to event-organizer invitations; regression tests and clean-copy signup pass.
+Next step: Rerun the complete Phase 0 automated gate, then commit the gate result.
 Uncommitted or broken: Browser UI checks are unavailable; creator organizer screens were exercised through Django's test client.
 
 ## Tasks
@@ -76,6 +76,9 @@ Uncommitted or broken: Browser UI checks are unavailable; creator organizer scre
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P0.3 follow-up: Public signup and jury invitations no longer grant organizer access; event-organizer invitations still grant it.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_invited_onboarding_roles` — 3 tests passed. Fresh temporary copy: migrate + seed + signup GET/POST passed; new user has no organizer role.
+- Browser signup remains unavailable; the fresh-copy signup journey was exercised through Django's test client.
 - P0.5: Scoped orchestrator track/round/module/template lookups to the URL event; module permissions use the config's own round; all delete views require POST; fixed track creator checks and access-screen round annotations.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P05ObjectScope` — 4 tests passed; organizer screen and scope regression tests — 4 tests passed. Independent review: no remaining findings.
 - P0.5 creator screen journey ran via Django test client; browser UI checks remain unavailable.
@@ -87,7 +90,7 @@ Uncommitted or broken: Browser UI checks are unavailable; creator organizer scre
 - Browser creator journey could not run because no browser tool is available.
 - P0.2: Replaced empty app `tests.py` stubs with per-app test packages; added user profile, event, round, and delegate factories.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test` — 2 tests passed, 2 found.
-- Open item: P0.1 browser signup check remains unverified because no browser tool is available.
+- Fresh-copy migration, seed, and signup are now verified through Django's test client; browser UI remains unavailable.
 - P0.1: Added env-driven Django security settings, `.env.example`, `seed_initial_data`, Redis requirement, and untracked SQLite DB.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P01Settings` — 2 tests passed; `DJANGO_DEBUG=true ../bin/python manage.py seed_initial_data` — success; `DJANGO_DEBUG=true ../bin/python manage.py check` — no issues.
 - Browser signup check was unavailable because this session has no browser tool; automated setting checks passed.
