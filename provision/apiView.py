@@ -110,6 +110,7 @@ def create_evaluation_template_api(request):
     delegated = AccessControl.objects.filter(
         user=request.user,
         event=event,
+        content_type__model="jurypanelconfiguration",
         code_name="create_jury_panel",
     ).exists()
     if not (creator or delegated):

@@ -2,7 +2,7 @@
 
 ## Current (overwrite)
 Task: Phase 0 gate
-Done so far: P0.3 now validates submitted event/track/round IDs and event access, event update, and track creation checks require matching AccessControl.event.
+Done so far: P0.3 scope IDs are event-validated; evaluation-template creation now requires a jury-panel ACL; targeted review-fix tests pass.
 Next step: Rerun Phase 0 verification and request final independent review.
 Uncommitted or broken: Browser UI checks are unavailable; creator organizer screens were exercised through Django's test client.
 
@@ -76,6 +76,9 @@ Uncommitted or broken: Browser UI checks are unavailable; creator organizer scre
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P0.4 permission follow-up: Evaluation-template API requires `create_jury_panel` on a jury-panel ACL for the requested event.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P04Apis provision.tests.test_api_permissions` — 9 tests passed.
+- Full Phase 0 gate and independent review are pending.
 - P0.3 ACL follow-up: Scope forms reject IDs outside their URL event before replacing grants; event access/update/create-track checks match both ACL event and object ID.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_permission_scope` — 3 tests passed, including tampered Event B IDs under Event A.
 - Full Phase 0 gate rerun and independent review are pending.
