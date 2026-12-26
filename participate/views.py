@@ -1,11 +1,14 @@
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.http import HttpResponse
 from django.db.models import Q
 import re
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
-from provision.models import Event
+from provision.models import Event, EventRound
+from participate.services.registration import register_individual as register_individual_service
 
 
 @login_required(login_url="signup")
@@ -57,3 +60,18 @@ def event_detail(request, uuid, event_name):
         for track in event.tracks.all() for round_obj in track.rounds.all()
     ]
     return render(request, "participate/event_detail.html", {"event": event, "rounds": rounds})
+
+
+@login_required(login_url="signup")
+@require_POST
+def register_individual(request, round_id):
+    round_obj = get_object_or_404(
+        EventRound.objects.select_related("track__event"),
+        pk=round_id, track__event__status="PUBLISHED",
+    )
+    result = register_individual_service(request.user, round_obj.pk)
+    if not result.allowed:
+        return HttpResponse(result.reason, status=409)
+    return render(request, "participate/registration_confirmed.html", {
+        "event": round_obj.track.event, "round": round_obj,
+    }, status=201)

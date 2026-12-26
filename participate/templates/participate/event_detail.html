@@ -19,7 +19,11 @@
             <h3 class="text-lg font-semibold">{{ item.round.round_name }}</h3>
             <p class="mt-1 text-sm text-slate-600">{{ item.round.round_start }} – {{ item.round.round_end }} · {{ item.round.round_venue }}</p>
             <p class="mt-3 {% if item.registration_available %}text-green-700{% else %}text-amber-800{% endif %}">{{ item.registration_message }}</p>
-            {% if item.registration_available %}<button type="button" disabled class="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-white opacity-60">Registration opens in a later step</button>{% endif %}
+            {% if item.registration_available %}
+            <form method="post" action="{% url 'register_individual' item.round.pk %}" class="mt-3">
+                {% csrf_token %}<button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-white">Register</button>
+            </form>
+            {% endif %}
         </article>
         {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">No rounds have been configured.</p>{% endfor %}
     </section>

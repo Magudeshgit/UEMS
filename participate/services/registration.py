@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from identity.models import CustomUser
@@ -89,3 +90,30 @@ def eligibility(user_or_email, round_obj):
     if support_result:
         return support_result
     return EligibilityResult(True, "Eligible to register.")
+
+
+@dataclass(frozen=True)
+class RegistrationResult:
+    allowed: bool
+    reason: str
+    registration: Registration | None = None
+
+
+@transaction.atomic
+def register_individual(user, round_id):
+    from provision.models import EventRound
+
+    round_obj = EventRound.objects.select_related("track__event").get(pk=round_id)
+    result = eligibility(user, round_obj)
+    if not result.allowed:
+        return RegistrationResult(False, result.reason)
+    config = RegistrationConfiguration.objects.get(round=round_obj)
+    if config.max_participants is not None and Registration.objects.filter(round=round_obj).count() >= config.max_participants:
+        return RegistrationResult(False, "This round has reached its registration capacity.")
+    try:
+        with transaction.atomic():
+            registration = Registration.objects.create(round=round_obj, registrar=user)
+            RegistrationMember.objects.create(registration=registration, round=round_obj, user=user)
+    except IntegrityError:
+        return RegistrationResult(False, "You are already registered for this round.")
+    return RegistrationResult(True, "Registration confirmed.", registration)
