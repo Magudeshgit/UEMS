@@ -1,0 +1,91 @@
+from dataclasses import dataclass
+
+from django.utils import timezone
+
+from identity.models import CustomUser
+from participate.models import Registration, RegistrationMember
+from provision.models import RegistrationConfiguration, RegistrationScopeMap
+
+
+@dataclass(frozen=True)
+class EligibilityResult:
+    allowed: bool
+    reason: str
+
+
+def _profile_scope(user):
+    try:
+        profile = user.studentprofile
+        return "MCET Student", profile.department_id, profile.year_of_study_id
+    except CustomUser.studentprofile.RelatedObjectDoesNotExist:
+        pass
+    try:
+        profile = user.externalstudentprofile
+        return "External Student", profile.department_id, profile.year_of_study_id
+    except CustomUser.externalstudentprofile.RelatedObjectDoesNotExist:
+        pass
+    try:
+        profile = user.facultyprofile
+        return "Faculty", profile.department_id, None
+    except CustomUser.facultyprofile.RelatedObjectDoesNotExist:
+        return None
+
+
+def _support_file_check(user, round_obj):
+    """Phase 3 hook: required support-file acknowledgements are enforced there."""
+    return None
+
+
+def eligibility(user_or_email, round_obj):
+    if isinstance(user_or_email, str):
+        user = CustomUser.objects.filter(email__iexact=user_or_email.strip()).first()
+        if user is None:
+            return EligibilityResult(False, "Create an account before registering.")
+    else:
+        user = user_or_email
+
+    try:
+        config = round_obj.registrationconfiguration
+    except RegistrationConfiguration.DoesNotExist:
+        return EligibilityResult(False, "Registration is not set up for this round.")
+
+    now = timezone.now()
+    if config.registration_start >= config.registration_end:
+        return EligibilityResult(False, "Registration is not set up for this round.")
+    if now < config.registration_start:
+        return EligibilityResult(False, "Registration has not opened yet.")
+    if now >= config.registration_end:
+        return EligibilityResult(False, "Registration is closed.")
+
+    profile_scope = _profile_scope(user)
+    if profile_scope is None:
+        return EligibilityResult(False, "Your account profile is not eligible to register.")
+    scope_type, department_id, year_id = profile_scope
+    enabled = {
+        "MCET Student": config.allow_internal_registration,
+        "External Student": config.allow_external_registration,
+        "Faculty": config.allow_faculty_registration,
+    }[scope_type]
+    if not enabled:
+        return EligibilityResult(False, "Registration is not open to your account type.")
+
+    cohorts = config.only_cohort_registration.all()
+    if cohorts.exists():
+        if not cohorts.filter(members=user).exists():
+            return EligibilityResult(False, "You are not a member of an eligible cohort.")
+    else:
+        scopes = RegistrationScopeMap.objects.filter(registration_config=config, scope_type=scope_type)
+        if scopes.exists() and not scopes.filter(department_id=department_id).filter(
+            year_of_study_id__isnull=True
+        ).exists() and not scopes.filter(department_id=department_id, year_of_study_id=year_id).exists():
+            return EligibilityResult(False, "Your department and year are not eligible for this round.")
+
+    if Registration.objects.filter(round=round_obj, registrar=user).exists() or RegistrationMember.objects.filter(
+        round=round_obj, user=user
+    ).exists():
+        return EligibilityResult(False, "You are already registered for this round.")
+
+    support_result = _support_file_check(user, round_obj)
+    if support_result:
+        return support_result
+    return EligibilityResult(True, "Eligible to register.")
