@@ -224,7 +224,16 @@ def delete_event(request, uuid, event_name):
 @has_event_access
 def event_dashboard(request, uuid, event_name):
     event = get_object_or_404(Event, uuid=uuid)
-    return render(request, 'orchestrate/event_dashboard.html', {'event': event})
+    from participate.models import Registration
+    registration_count = Registration.objects.filter(round__track__event=event).count()
+    capacity_values = RegistrationConfiguration.objects.filter(round__track__event=event).values_list("max_participants", flat=True)
+    finite_capacities = [value for value in capacity_values if value is not None]
+    registration_capacity = sum(finite_capacities) if finite_capacities else None
+    return render(request, 'orchestrate/event_dashboard.html', {
+        'event': event, 'registrations_count': registration_count,
+        'registration_capacity': registration_capacity,
+        'registration_percent': min(100, round(registration_count * 100 / registration_capacity)) if registration_capacity else 0,
+    })
 
 # Modules
 @login_required
@@ -724,7 +733,7 @@ def delete_jury_config(request, uuid, event_name, round_id, config_id):
 def evaluation_template_list(request, uuid, event_name):
     templates = []
     event = get_object_or_404(Event, uuid=uuid)
-    if request.permission_service._is_event_creator(event.id) or request.permission_service.can_read_es_module("teamconfiguration", uuid):
+    if request.permission_service._is_event_creator(event.id) or request.permission_service.can_read_es_module("jurypanelconfiguration", uuid):
         templates = EvaluationTemplate.objects.filter(event=event).annotate(criteria_count=Count('criteria')).order_by('-created_at')
     
     context = {

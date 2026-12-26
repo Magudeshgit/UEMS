@@ -2,8 +2,8 @@
 
 ## Current (overwrite)
 Task: none
-Done so far: P1.1 complete; exact policy, compatibility facade, permission form values, data migration and matrix tests are in place.
-Next step: P1.2 known bugs.
+Done so far: P1.1 and P1.2 complete; known model, template, query and dashboard defects are fixed.
+Next step: P1.3 lifecycle and validation.
 Uncommitted or broken: None.
 
 ## Tasks
@@ -18,7 +18,7 @@ Uncommitted or broken: None.
 
 ### Phase 1
 - [x] P1.1 Central policy
-- [ ] P1.2 Known bugs
+- [x] P1.2 Known bugs
 - [ ] P1.3 Lifecycle and validation
 - [ ] P1.4 Module registry
 - [ ] P1.5 SQLite, Celery, notifications
@@ -76,6 +76,9 @@ Uncommitted or broken: None.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P1.2: Fixed Registration, AccessControlMap, SupportFile and AttendanceConfiguration strings; corrected jury-panel template access; rendered event-scoped team configs and real dashboard registration counts.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test orchestrate.tests.test_p1_2_known_bugs orchestrate.tests.test_owner_workflow` — 4 passed; check and migration check clean.
+- Open items: none.
 - P1.1: Added central exact-code `can`, migrated PermissionService decisions, aligned report model values, normalized legacy report codes.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_p1_1_central_policy identity.tests.test_permission_scope orchestrate.tests.test_object_scope provision.tests.test_api_permissions` — 13 passed; check and makemigrations check clean.
 - Open items: none.

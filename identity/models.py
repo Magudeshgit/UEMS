@@ -173,7 +173,7 @@ class AccessControlMap(models.Model):
         self.save()
 
     def __str__(self):
-        return self.user_invite.email if self.user_invite else self.name
+        return self.name
     
 class UserInvitation(models.Model):
     uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)

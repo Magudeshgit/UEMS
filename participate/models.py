@@ -29,7 +29,7 @@ class Registration(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.user.get_full_name()} - {self.round.round_name} Registration"
+        return f"{self.registrar.get_full_name()} - {self.round.round_name} Registration"
     
 class RoundFileSubmission(models.Model):
     file_submission_requirement = models.ForeignKey("provision.FileSubmissionConfiguration", on_delete=models.CASCADE, related_name="file_submissions")

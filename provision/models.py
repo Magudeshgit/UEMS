@@ -286,7 +286,7 @@ class SupportFile(models.Model):
     purpose = models.CharField(max_length=255, blank=True, null=True)
 
     def __str__(self):
-        return f"{self.file.original_name} uploaded by {self.user.email} for {self.round.round_name}"
+        return f"{self.file.original_name} uploaded by {self.user.email}"
 class Cohort(models.Model):
     cohort_name = models.CharField(max_length=255)
     cohort_description = models.TextField(blank=True, null=True)
@@ -311,4 +311,4 @@ class AttendanceConfiguration(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Attendance Requirement: {self.attendance_requirement_name}"
+        return f"Attendance Requirement: {self.configuration_name}"
