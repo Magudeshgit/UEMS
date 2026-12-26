@@ -1,9 +1,9 @@
 # Progress
 
 ## Current (overwrite)
-Task: None
-Done so far: Signup configuration root cause fixed, local database seeded, and regression tests pass.
-Next step: Begin P3.1.
+Task: Seed demo authorization users
+Done so far: Added a DEBUG-only idempotent command and seeded the local database with platform admin, event creator, limited delegate, juror, and internal/external/faculty accounts.
+Next step: Commit the seed command, test, and progress update.
 Uncommitted or broken: A separate uncommitted UEMS/settings.py DEBUG default change was preserved.
 
 ## Tasks
@@ -76,6 +76,7 @@ Uncommitted or broken: A separate uncommitted UEMS/settings.py DEBUG default cha
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Demo auth seed: Added `seed_demo_users` guarded by DEBUG, with accounts for all platform roles and participant types, scoped delegate ACLs, a published demo event, registration/team configuration, and juror assignment. Verify: `..\\Scripts\\python.exe manage.py test identity.tests.test_seed_demo_users` — 2 passed; local `seed_demo_users` succeeded and printed credentials. Existing `UEMS/settings.py` edit preserved.
 - Signup root cause: local DB had 0 BaseConfiguration rows; seed command populated one active row. Signup/sign-in now redirect to auth-closed rather than raising DoesNotExist when configuration is missing. Verify: `..\\Scripts\\python.exe manage.py test identity.tests.test_base_configuration_fallback` — 2 passed; `check` clean; seed succeeded; local test-client signup/sign-in both returned 200.
 - Phase 2 gate completed: independent review findings resolved with capacity/user-specific event-page availability and corrected event-scoped organizer link check. Full suite: 147 passed before the final review follow-up; final affected tests: 11 passed, including organizer workflow, availability, and end-to-end organizer journey. `check` clean; `makemigrations --check --dry-run` reports no changes. Manual test-client journey: publish, individual registration, team request/invite acceptance, organizer list counts.
 - P2.9: Added a permission-checked, round-scoped organizer list with confirmed registrations counted separately from pending team requests and linked it from registration configuration. Verify: `..\\Scripts\\python.exe manage.py test orchestrate.tests.test_p2_9_registration_list` — 3 passed, including publish → individual/team registration → organizer list; `check` clean; `makemigrations --check --dry-run` clean from the Phase 2 gate run. Open items: Phase 2 gate review and final rerun.
