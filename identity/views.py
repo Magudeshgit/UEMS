@@ -29,10 +29,14 @@ from .helpers import generate_token, validate_token, create_user_profile, verifi
 from .invitedonboard import send_onboarding_invitations
 
 def signin(request):
-    base_configuration = BaseConfiguration.objects.get(active = True)
+    base_configuration = BaseConfiguration.objects.filter(active=True).first()
+    if base_configuration is None:
+        return redirect("auth_closed")
     return render(request, 'identity/signin.html', {"base_configuration": base_configuration})
 def signup(request):
-    base_configuration = BaseConfiguration.objects.get(active = True)
+    base_configuration = BaseConfiguration.objects.filter(active=True).first()
+    if base_configuration is None:
+        return redirect("auth_closed")
     yos = YearOfStudy.objects.all()
     dept = Department.objects.all()
     return render(request, 'identity/signup.html', {"base_configuration": base_configuration,
@@ -57,7 +61,9 @@ def invited_signup(request, invite_token):
         
         dept = Department.objects.all()
         yos = YearOfStudy.objects.all()
-        base_configuration = BaseConfiguration.objects.get(active = True)
+        base_configuration = BaseConfiguration.objects.filter(active=True).first()
+        if base_configuration is None:
+            return redirect("auth_closed")
         return render(request, 'identity/signup.html', {"base_configuration": base_configuration,
                                                         "yos": yos,
                                                         "depts": dept,
@@ -71,6 +77,8 @@ def auth_closed(request):
     return render(request, 'identity/fallback_pages/authentication_closed.html')
 
 def signin_submit(request):
+    if not BaseConfiguration.objects.filter(active=True).exists():
+        return redirect("auth_closed")
     if request.method == "POST":
         email = request.POST.get("email")
         password = request.POST.get("password")
@@ -86,6 +94,8 @@ def signin_submit(request):
     return redirect("signin")
 
 def signup_submit(request):
+    if not BaseConfiguration.objects.filter(active=True).exists():
+        return redirect("auth_closed")
     # print(request.url)
     if request.method == "POST":
 
