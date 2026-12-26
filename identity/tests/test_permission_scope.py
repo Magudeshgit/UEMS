@@ -1,4 +1,5 @@
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.auth.models import Group
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -11,6 +12,7 @@ from provision.tests.factories import make_event
 
 class EventScopedPermissionTests(TestCase):
     def setUp(self):
+        Group.objects.get_or_create(name="organizer")
         self.owner_a = make_user("scope-a-owner@example.test")
         self.owner_b = make_user("scope-b-owner@example.test")
         self.delegate = make_user("scope-a-delegate@example.test")
@@ -72,3 +74,46 @@ class EventScopedPermissionTests(TestCase):
         self.assertFalse(policy.has_event_access(self.event_b.pk))
         self.assertFalse(policy.can_update_event(self.event_b.pk))
         self.assertFalse(policy.can_create_track(self.event_b.pk))
+
+    def test_creator_can_delegate_edit_and_revoke_event_scope(self):
+        new_delegate = make_user("new-scope-delegate@example.test")
+        client = Client()
+        client.force_login(self.owner_a)
+        response = client.post(
+            reverse("delegate_permission_scope", kwargs={
+                "uuid": self.event_a.uuid,
+                "event_name": self.event_a.event_name,
+            }),
+            {
+                "user_email": new_delegate.email,
+                f"perm_read_event_config_{self.event_a.pk}": "event",
+                f"perm_update_event_config_{self.event_a.pk}": "event",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            AccessControl.objects.filter(user=new_delegate, event=self.event_a).count(), 2
+        )
+
+        response = client.post(
+            reverse("manage_user_scope", kwargs={
+                "uuid": self.event_a.uuid,
+                "event_name": self.event_a.event_name,
+                "user_id": new_delegate.pk,
+            }),
+            {f"perm_read_event_config_{self.event_a.pk}": "event"},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            AccessControl.objects.filter(user=new_delegate, event=self.event_a).count(), 1
+        )
+
+        response = client.post(
+            reverse("revoke_scope", kwargs={
+                "uuid": self.event_a.uuid,
+                "event_name": self.event_a.event_name,
+                "user_id": new_delegate.pk,
+            })
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(AccessControl.objects.filter(user=new_delegate, event=self.event_a).exists())

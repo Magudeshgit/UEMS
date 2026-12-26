@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: Phase 0 gate
-Done so far: P0.3 scope IDs are event-validated; evaluation-template creation now requires a jury-panel ACL; targeted review-fix tests pass.
-Next step: Rerun Phase 0 verification and request final independent review.
-Uncommitted or broken: Browser UI checks are unavailable; creator organizer screens were exercised through Django's test client.
+Task: none
+Done so far: Phase 0 implementation, automated gate, fresh-copy signup, and creator workflow checks are complete.
+Next step: Begin P1.1 only after the owner requests Phase 1.
+Uncommitted or broken: Browser UI checks were unavailable; equivalent signup and organizer journeys passed through Django's test client.
 
 ## Tasks
 
@@ -14,7 +14,7 @@ Uncommitted or broken: Browser UI checks are unavailable; creator organizer scre
 - [x] P0.3 Lock down identity views
 - [x] P0.4 Lock down APIs (`provision/apiView.py`)
 - [x] P0.5 Scope every object lookup
-- [ ] Phase 0 gate
+- [x] Phase 0 gate
 
 ### Phase 1
 - [ ] P1.1 Central policy
@@ -76,11 +76,13 @@ Uncommitted or broken: Browser UI checks are unavailable; creator organizer scre
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Phase 0 gate: `scripts/verify.py --phase 0` in a temporary project-root mirror — `PHASE 0 AUTOMATED CHECKS PASS`; system check clean; migration check no changes; 35 tests passed. Independent review: no findings.
+- Manual journey coverage: fresh copy migrated, seeded, and completed signup via Django test client; creator screens, delegation/edit/revoke, and own edit/delete checks passed through test client. Browser UI was unavailable.
 - P0.4 permission follow-up: Evaluation-template API requires `create_jury_panel` on a jury-panel ACL for the requested event.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P04Apis provision.tests.test_api_permissions` — 9 tests passed.
 - Full Phase 0 gate and independent review are pending.
 - P0.3 ACL follow-up: Scope forms reject IDs outside their URL event before replacing grants; event access/update/create-track checks match both ACL event and object ID.
-- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_permission_scope` — 3 tests passed, including tampered Event B IDs under Event A.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_permission_scope` — 4 tests passed, including tampered Event B IDs under Event A.
 - Full Phase 0 gate rerun and independent review are pending.
 - P0.3 follow-up: Public signup and jury invitations no longer grant organizer access; event-organizer invitations still grant it.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_invited_onboarding_roles` — 3 tests passed. Fresh temporary copy: migrate + seed + signup GET/POST passed; new user has no organizer role.
@@ -99,4 +101,4 @@ Uncommitted or broken: Browser UI checks are unavailable; creator organizer scre
 - Fresh-copy migration, seed, and signup are now verified through Django's test client; browser UI remains unavailable.
 - P0.1: Added env-driven Django security settings, `.env.example`, `seed_initial_data`, Redis requirement, and untracked SQLite DB.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P01Settings` — 2 tests passed; `DJANGO_DEBUG=true ../bin/python manage.py seed_initial_data` — success; `DJANGO_DEBUG=true ../bin/python manage.py check` — no issues.
-- Browser signup check was unavailable because this session has no browser tool; automated setting checks passed.
+- Fresh-copy migration, seed, and signup GET/POST passed through Django's test client; no browser tool was available.
