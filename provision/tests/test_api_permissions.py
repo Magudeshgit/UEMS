@@ -48,3 +48,28 @@ class EvaluationTemplateApiPermissionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTrue(EvaluationTemplate.objects.filter(event=self.event).exists())
+
+    def test_completed_event_rejects_template_creation(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.event.event_end = timezone.now() - timedelta(days=1)
+        self.event.save(update_fields=["event_end"])
+        response = self.client.post(
+            "/api/provision/evaluation-template/create/",
+            json.dumps({"template_name": "Closed", "event_id": self.event.pk}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertFalse(EvaluationTemplate.objects.filter(event=self.event).exists())
+
+    def test_non_finite_criteria_weight_is_rejected(self):
+        self.grant(JuryPanelConfiguration)
+        response = self.client.post(
+            "/api/provision/evaluation-template/create/",
+            json.dumps({"template_name": "NaN", "event_id": self.event.pk, "criteria_data": [
+                {"title": "Clarity", "max_score": 10, "weightage": float("nan")},
+            ]}),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(EvaluationTemplate.objects.filter(event=self.event).exists())

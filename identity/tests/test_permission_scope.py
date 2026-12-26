@@ -117,3 +117,17 @@ class EventScopedPermissionTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertFalse(AccessControl.objects.filter(user=new_delegate, event=self.event_a).exists())
+
+    def test_permission_screen_rejects_unknown_codes(self):
+        client = Client()
+        client.force_login(self.owner_a)
+        response = client.post(
+            reverse("delegate_permission", kwargs={
+                "uuid": self.event_a.uuid,
+                "event_name": self.event_a.event_name,
+            }),
+            {"existing_user_id": self.delegate.pk,
+             "perm_update_everything": "event", "round_access": str(self.event_a.tracks.first().rounds.first().pk)},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(AccessControl.objects.filter(user=self.delegate, code_name="update_everything").exists())

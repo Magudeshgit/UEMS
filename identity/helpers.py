@@ -13,11 +13,14 @@ def generate_token(data: object, purpose="verification"):
                          salt="verification",
                          )
 
-def validate_token(token, expiration=60*60*24): # Verification links expire after 24 hours
+def validate_token(token, expiration=60*60*24, expected_purpose=None): # Verification links expire after 24 hours
     try:
-        return signing.loads(token, salt = "verification", max_age = expiration)
-    except (signing.BadSignature, signing.SignatureExpired) as e:
+        payload = signing.loads(token, salt="verification", max_age=expiration)
+    except (signing.BadSignature, signing.SignatureExpired):
         return None
+    if expected_purpose is not None and payload.get("purpose") != expected_purpose:
+        return None
+    return payload
 
 def create_user_profile(user, user_type, data):
     profile = None

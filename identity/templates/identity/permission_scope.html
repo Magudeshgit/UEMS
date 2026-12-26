@@ -106,6 +106,10 @@
                                 <span class="font-medium text-slate-500">No Access</span>
                             </label>
                             <div class="my-1 border-t border-slate-100"></div>
+                            <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
+                                <input type="checkbox" name="perm_create_tracks_{{event.id}}" value="event"
+                                    class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Can Create Tracks
+                            </label>
                             <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
                                 <input type="checkbox" name="perm_read_event_config_{{event.id}}" value="event" checked disabled
                                     class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
@@ -199,8 +203,8 @@
                                         </label>
                                         <div class="my-1 border-t border-slate-100"></div>
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
-                                            <input type="checkbox" name="perm_create_track_config_{{track.id}}" value="eventtrack"
-                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create
+                                            <input type="checkbox" name="perm_create_rounds_{{track.id}}" value="eventtrack"
+                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Can Create Rounds
                                         </label>
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
                                             <input type="checkbox" name="perm_read_track_config_{{track.id}}" value="eventtrack" checked disabled
@@ -261,10 +265,6 @@
                                             <span class="font-medium text-slate-500">No Access</span>
                                         </label>
                                         <div class="my-1 border-t border-slate-100"></div>
-                                        <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
-                                            <input type="checkbox" name="perm_create_round_config_{{round.id}}" value="eventround"
-                                                class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create
-                                        </label>
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
                                             <input type="checkbox" name="perm_read_round_config_{{round.id}}" checked disabled value="eventround"
                                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read

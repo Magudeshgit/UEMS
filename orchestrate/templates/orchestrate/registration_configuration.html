@@ -290,18 +290,22 @@
             {% for track in event.tracks.all %}
             {% for round in track.rounds.all %}
             <div class="flex items-center gap-4 px-6 py-3">
-                <div class="flex-shrink-0 w-2 h-2 rounded-full {% if has_config %}bg-emerald-500{% else %}bg-amber-400{% endif %}"></div>
+                <div class="flex-shrink-0 w-2 h-2 rounded-full {% if round.registrationconfiguration and round.registrationconfiguration.active_state != 'Not set up' %}bg-emerald-500{% else %}bg-amber-400{% endif %}"></div>
                 <div class="flex-1 min-w-0 flex items-center gap-2">
                     <span class="text-sm font-medium text-slate-800 truncate">{{ round.round_name }}</span>
                     <span class="text-[11px] text-slate-400 truncate">/ {{ track.track_name }}</span>
                 </div>
                 
-                {% if round.registrationconfiguration %}
+                {% if round.registrationconfiguration and round.registrationconfiguration.active_state != "Not set up" %}
                 <span class="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                     <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                     </svg>
                     Configured
+                </span>
+                {% elif round.registrationconfiguration %}
+                <span class="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                    Not set up
                 </span>
                 {% else %}
                 <span class="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
@@ -357,10 +361,13 @@
                     class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
                     Cancel
                 </button>
-                <a id="modal-delete-config-confirm" href="{% url 'delete_registration_config' uuid=event.uuid event_name=event.event_name round_id=0 config_id=0 %}"
-                    class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
-                    Yes, Delete
-                </a>
+                <form id="modal-delete-config-form" method="post" action="{% url 'delete_registration_config' uuid=event.uuid event_name=event.event_name round_id=0 config_id=0 %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
+                        Yes, Delete
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -372,7 +379,8 @@
     var backdrop  = document.getElementById('modal-delete-config-backdrop');
     var cancelBtn = document.getElementById('modal-delete-config-cancel');
     var roundLabel = document.getElementById('modal-delete-config-round');
-    var confirmBtn = document.getElementById('modal-delete-config-confirm');
+    var confirmForm = document.getElementById('modal-delete-config-form');
+    var confirmUrlTemplate = confirmForm.getAttribute('action');
 
     function openModal()  { modal.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
     function closeModal() { modal.classList.add('hidden');    document.body.style.overflow = ''; }
@@ -385,7 +393,7 @@
         btn.addEventListener('click', function () {
             roundLabel.textContent = btn.dataset.roundName;
             console.log('Original URL:', btn.dataset);
-            confirmBtn.href = confirmBtn.href.replace('/0/0', `/${btn.dataset.roundId}/${btn.dataset.configId}`);
+            confirmForm.action = confirmUrlTemplate.replace('/0/0', `/${btn.dataset.roundId}/${btn.dataset.configId}`);
             openModal();
         });
     });

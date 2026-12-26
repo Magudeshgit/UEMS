@@ -36,7 +36,7 @@ class Event(models.Model):
     banner = models.ForeignKey("provision.File", null=True, blank=True, on_delete=models.SET_NULL, related_name="event_banner")
     poster = models.ForeignKey("provision.File", null=True, blank=True, on_delete=models.SET_NULL, related_name="event_poster")
     
-    STATUS_CHOICES = [("DRAFT", "Draft"), ("PUBLISHED", "Published")]
+    STATUS_CHOICES = [("DRAFT", "Draft"), ("PUBLISHED", "Published"), ("CANCELLED", "Cancelled")]
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="DRAFT")
 
     creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_events")
@@ -49,9 +49,9 @@ class Event(models.Model):
     
     def active_state(self):
         now = timezone.now()
-        if self.event_start < now < self.event_end: return "Ongoing"
+        if self.event_end < now: return "Completed"
         if self.event_start > now: return "Upcoming"
-        if self.event_end < now : return "Completed"
+        if self.event_start <= now <= self.event_end: return "Ongoing"
     
     def formatted_date(self):
         start_str = self.event_start.strftime("%b %d, %Y")

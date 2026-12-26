@@ -21,6 +21,16 @@ class ModuleRegistryTests(TestCase):
         coverage = response.context["round_module_coverage"][round_obj.pk]
         self.assertEqual({item["key"] for item in coverage}, {item["key"] for item in round_modules()})
         self.assertTrue(all(not item["configured"] for item in coverage))
+        # Rendered HTML must actually display the coverage badges, not an empty strip.
+        self.assertIn("Registration: Off", html)
+        self.assertIn("Jury Panel: Off", html)
+        self.assertIn("File Submission: Off", html)
+        # Registry sidebar must also appear on module pages (not only event_dashboard).
+        for route in ("registration_configuration", "jury_panel_list", "file_submission_list", "team_configuration_list", "evaluation_template_list"):
+            with self.subTest(sidebar_route=route):
+                sub_html = self.client.get(reverse(route, kwargs={"uuid": event.uuid, "event_name": event.event_name})).content.decode()
+                for module in sidebar_modules():
+                    self.assertIn(module["label"], sub_html)
 
     def test_registry_has_explicit_contract_fields(self):
         self.assertTrue(MODULES)

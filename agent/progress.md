@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: none
-Done so far: P1.1–P1.5 implementation complete; durable notification queue, retries, SQLite writer options and Celery beat are configured.
-Next step: Run the full Phase 1 verify block and review the phase diff.
-Uncommitted or broken: None.
+Task: Phase 1 gate
+Done so far: P1.1–P1.5 implemented; targeted tests pass, including the test-client journey that creates the event, configures modules, delegates and edits a team config.
+Next step: Commit the final review fixes after independent review.
+Uncommitted or broken: Full Phase 1 verifier passes; independent review is pending.
 
 ## Tasks
 
@@ -76,9 +76,11 @@ Uncommitted or broken: None.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Phase 1 gate rerun: `scripts/verify.py --phase 1` in a temporary project-root mirror — `PHASE 1 AUTOMATED CHECKS PASS`; clean system check and migration check; 73 tests passed. The test-client organizer journey created an event, configured the registry modules, delegated access, and verified a delegate edit.
+- Independent Phase 1 review rerun is pending.
 - P1.5: Added durable Notification/EmailLog, dedupe, on-commit task dispatch, retry/rate limits and beat; migrated verification, onboarding and jury mail; set token TTL and SQLite WAL/IMMEDIATE options.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_p1_5_notifications` — 4 passed; system check and migration check clean.
-- Open items: full phase gate pending.
+- Open items: independent review pending.
 - P1.4: Added static module registry and used it for organizer navigation and round coverage; empty optional configs show Off.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test orchestrate.tests.test_p1_4_module_registry orchestrate.tests.test_owner_workflow` — 4 passed.
 - Open items: none.
@@ -95,10 +97,10 @@ Uncommitted or broken: None.
 - Manual journey coverage: fresh copy migrated, seeded, and completed signup via Django test client; creator screens, delegation/edit/revoke, and own edit/delete checks passed through test client. Browser UI was unavailable.
 - P0.4 permission follow-up: Evaluation-template API requires `create_jury_panel` on a jury-panel ACL for the requested event.
 - Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P04Apis provision.tests.test_api_permissions` — 9 tests passed.
-- Full Phase 0 gate and independent review are pending.
+- Phase 0 gate and independent review completed; see the gate entry above.
 - P0.3 ACL follow-up: Scope forms reject IDs outside their URL event before replacing grants; event access/update/create-track checks match both ACL event and object ID.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_permission_scope` — 4 tests passed, including tampered Event B IDs under Event A.
-- Full Phase 0 gate rerun and independent review are pending.
+- Phase 0 gate rerun and independent review completed; see the gate entry above.
 - P0.3 follow-up: Public signup and jury invitations no longer grant organizer access; event-organizer invitations still grant it.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_invited_onboarding_roles` — 3 tests passed. Fresh temporary copy: migrate + seed + signup GET/POST passed; new user has no organizer role.
 - Browser signup remains unavailable; the fresh-copy signup journey was exercised through Django's test client.

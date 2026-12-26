@@ -106,7 +106,7 @@
                             <div class="my-1 border-t border-slate-100"></div>
                             <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 text-sm text-slate-700">
                                 <input type="checkbox" name="perm_create_tracks_{{event.id}}" value="event"
-                                {% if scope_data|dict_key:event.id|has_code:"create_tracks" %} checked {% endif %}
+                                {% if scope_by_model.event|dict_key:event.id|has_code:"create_tracks" %} checked {% endif %}
                                     class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Can Create Tracks
                             </label>
                             <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
@@ -116,12 +116,12 @@
                             <input type="hidden" name="perm_read_event_config_{{event.id}}" value="event" />
                             <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
                                 <input type="checkbox" name="perm_update_event_config_{{event.id}}" value="event"
-                                    {% if scope_data|dict_key:event.id|has_code:"update_event_config" %} checked {% endif %}
+                                    {% if scope_by_model.event|dict_key:event.id|has_code:"update_event_config" %} checked {% endif %}
                                     class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update
                             </label>
                             <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
                                 <input type="checkbox" name="perm_delete_event_config_{{event.id}}" value="event"
-                                    {% if scope_data|dict_key:event.id|has_code:"delete_event_config" %} checked {% endif %}
+                                    {% if scope_by_model.event|dict_key:event.id|has_code:"delete_event_config" %} checked {% endif %}
                                     class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete
                             </label>
                         </div>
@@ -201,7 +201,7 @@
                                         <div class="my-1 border-t border-slate-100"></div>
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
                                             <input type="checkbox" name="perm_create_rounds_{{track.id}}" value="eventtrack"
-                                                {% if scope_data|dict_key:track.id|has_code:"create_rounds" %} checked {% endif %}
+                                                {% if scope_by_model.eventtrack|dict_key:track.id|has_code:"create_rounds" %} checked {% endif %}
                                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb"/>Can Create Rounds
                                         </label>
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-not-allowed text-sm text-slate-700">
@@ -211,12 +211,12 @@
                                         <input type="hidden" name="perm_read_track_config_{{track.id}}" value="eventtrack" />
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
                                             <input type="checkbox" name="perm_update_track_config_{{track.id}}" value="eventtrack"
-                                                {% if scope_data|dict_key:track.id|has_code:"update_track_config" %} checked {% endif %}
+                                                {% if scope_by_model.eventtrack|dict_key:track.id|has_code:"update_track_config" %} checked {% endif %}
                                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update
                                         </label>
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
                                             <input type="checkbox" name="perm_delete_track_config_{{track.id}}" value="eventtrack"
-                                                {% if scope_data|dict_key:track.id|has_code:"delete_track_config" %} checked {% endif %}
+                                                {% if scope_by_model.eventtrack|dict_key:track.id|has_code:"delete_track_config" %} checked {% endif %}
                                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete
                                         </label>
                                     </div>
@@ -271,12 +271,12 @@
                                         <input type="hidden" name="perm_read_round_config_{{round.id}}" value="eventround" />
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
                                             <input type="checkbox" name="perm_update_round_config_{{round.id}}" value="eventround"
-                                                {% if scope_data|dict_key:round.id|has_code:"update_round_config" %} checked {% endif %}
+                                                {% if scope_by_model.eventround|dict_key:round.id|has_code:"update_round_config" %} checked {% endif %}
                                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update
                                         </label>
                                         <label class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700">
                                             <input type="checkbox" name="perm_delete_round_config_{{round.id}}" value="eventround"
-                                                {% if scope_data|dict_key:round.id|has_code:"delete_round_config" %} checked {% endif %}
+                                                {% if scope_by_model.eventround|dict_key:round.id|has_code:"delete_round_config" %} checked {% endif %}
                                                 class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete
                                         </label>
                                     </div>
@@ -307,7 +307,9 @@
                             d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
                 </button>
-                <a href="{% url 'revoke_scope' uuid=event.uuid event_name=event.event_name user_id=delegate_user.id %}"
+                <button type="submit"
+                    formaction="{% url 'revoke_scope' uuid=event.uuid event_name=event.event_name user_id=delegate_user.id %}"
+                    formmethod="post"
                     class="inline-flex items-center gap-2 justify-center rounded-lg bg-red-600 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-100"
                     onclick="return confirm('Are you sure you want to revoke all scope permissions for this user?')">
                     Revoke Scope
@@ -315,7 +317,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
                     </svg>
-                </a>
+                </button>
             </div>
 
         </form>

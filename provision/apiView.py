@@ -1,4 +1,5 @@
 import json
+import math
 from django.contrib.auth.decorators import login_required
 from django.db.models import Value
 from django.db.models.functions import StrIndex
@@ -106,6 +107,8 @@ def create_evaluation_template_api(request):
     event = Event.objects.filter(pk=data.get("event_id")).first()
     if event is None:
         return JsonResponse({"error": "Event not found."}, status=404)
+    if event.active_state() == "Completed":
+        return JsonResponse({"error": "Completed events are read-only."}, status=409)
     creator = event.creator_id == request.user.pk
     delegated = AccessControl.objects.filter(
         user=request.user,
@@ -131,7 +134,7 @@ def create_evaluation_template_api(request):
             title = item.get("title")
             max_score = int(item.get("max_score", 10))
             weightage = float(item.get("weightage", 1.0))
-            if not isinstance(title, str) or not title.strip() or max_score < 1 or weightage <= 0:
+            if not isinstance(title, str) or not title.strip() or max_score < 1 or not math.isfinite(weightage) or weightage <= 0:
                 raise ValueError
             criteria.append((title.strip(), max_score, weightage))
     except (TypeError, ValueError, OverflowError):

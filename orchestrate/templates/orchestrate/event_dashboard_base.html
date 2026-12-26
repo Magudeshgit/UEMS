@@ -266,8 +266,8 @@
                     <div class="dropdown dropdown-end">
                         <div tabindex="0" role="button" class="btn btn-ghost btn-circle ring-1 ring-slate-200">
                             <div class="flex min-h-full w-full justify-center items-center rounded-full tracking-tighter bg-slate-100 text-xl font-semibold uppercase text-slate-500">
-                                        {{ event.creator.first_name|slice:":1"|default:"?" }}
-                                        {{ event.creator.last_name|slice:":1"|default:"?" }}
+                                        {{ request.user.first_name|slice:":1"|default:"?" }}
+                                        {{ request.user.last_name|slice:":1"|default:"?" }}
                             </div>
                         </div>
                         <ul tabindex="0"
@@ -309,7 +309,17 @@
                                     {{ event.event_name|default:"Event Name" }}
                                 </h1>
                                 <!-- Status Badge -->
-                                {% if event.active_state == "Ongoing" %}
+                                {% if event.status == "DRAFT" %}
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 flex-shrink-0">
+                                    Draft
+                                </span>
+                                {% elif event.status == "CANCELLED" %}
+                                <span
+                                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700 flex-shrink-0">
+                                    Cancelled
+                                </span>
+                                {% elif event.active_state == "Ongoing" %}
                                 <span
                                     class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800 flex-shrink-0">
                                     Ongoing
@@ -324,11 +334,14 @@
                                     class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-100 text-purple-800 flex-shrink-0">
                                     Completed
                                 </span>
-                                {% else %}
-                                <span
-                                    class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 flex-shrink-0">
-                                    Draft
-                                </span>
+                                {% endif %}
+                                {% if event.status == "DRAFT" and event.active_state != "Completed" and event.creator_id == request.user.id %}
+                                <form method="post" action="{% url 'publish_event' uuid=event.uuid event_name=event.event_name %}" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 transition-colors">
+                                        Publish Event
+                                    </button>
+                                </form>
                                 {% endif %}
                             </div>
                             <p class="text-sm text-slate-500 mt-1">

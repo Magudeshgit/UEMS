@@ -487,19 +487,18 @@ document.addEventListener('DOMContentLoaded', function() {
         if (isValid) {
             sbErrorSummary.classList.add('hidden');
             
-            // Calculate bytes
-            let maxFileBytes = 0;
-            if (maxUnit === 'KB') maxFileBytes = rawMaxSize * 1024;
-            else if (maxUnit === 'MB') maxFileBytes = rawMaxSize * 1048576;
-            else if (maxUnit === 'GB') maxFileBytes = rawMaxSize * 1073741824;
-            maxFileBytes = Math.floor(maxFileBytes); // normalize to whole bytes
+            // Convert size to megabytes (matches FileSubmissionConfiguration.max_file_size)
+            let maxFileMB = rawMaxSize;
+            if (maxUnit === 'KB') maxFileMB = rawMaxSize / 1024;
+            else if (maxUnit === 'GB') maxFileMB = rawMaxSize * 1024;
+            maxFileMB = Math.round(maxFileMB * 100) / 100;
 
             // Add to array
             fileConfigs.push({
                 file_name: fileName,
                 file_description: sbFileDesc.value.trim(),
                 file_mime: selectedMimes,
-                max_file_size: maxFileBytes,
+                max_file_size: maxFileMB,
                 max_file_size_display: `${rawMaxSize} ${maxUnit}`,
                 upload_window_start: winStart,
                 upload_window_end: winEnd

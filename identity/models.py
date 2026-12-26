@@ -203,7 +203,13 @@ class Notification(models.Model):
 
 
 class EmailLog(models.Model):
-    STATUS_CHOICES = [("queued", "Queued"), ("sending", "Sending"), ("retrying", "Retrying"), ("sent", "Sent")]
+    STATUS_CHOICES = [
+        ("queued", "Queued"),
+        ("sending", "Sending"),
+        ("retrying", "Retrying"),
+        ("sent", "Sent"),
+        ("failed", "Failed"),
+    ]
     notification = models.OneToOneField(Notification, on_delete=models.CASCADE, related_name="email_log")
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="queued")
     attempt_count = models.PositiveIntegerField(default=0)

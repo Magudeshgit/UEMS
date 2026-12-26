@@ -19,7 +19,7 @@ def send_onboarding_invitations(invited_users, event, context_model, context_obj
             context_object_id=context_object_id,
             purpose=purpose,
         )
-        token = generate_token({"user_invitation_uuid": str(invitation.uuid), "purpose": "jury_invite"})
+        token = generate_token({"user_invitation_uuid": str(invitation.uuid), "purpose": "jury_invite"}, purpose="invite")
         invite_link = f"{settings.BASE_URL}{reverse('user_invite', kwargs={'invite_token': token})}"
         notify(email, "identity/email/invite_user_email.html", {
             "invite_link": invite_link,

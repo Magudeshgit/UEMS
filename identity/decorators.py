@@ -33,7 +33,8 @@ def can_create_events(func):
 
 def has_event_access(func): # Permits event creator and users with permissions assigned by the creator
     def wrapper(request, uuid, *args, **kwargs):
-        if request.permission_service.has_event_access(event_id=Event.objects.get(uuid=uuid).id):
+        event = get_object_or_404(Event, uuid=uuid)
+        if request.permission_service.has_event_access(event_id=event.id):
             return func(request, uuid, *args, **kwargs)
         else:
             raise PermissionDenied
@@ -49,7 +50,10 @@ def is_event_creator(func):
 
 def can_update_event(func):
     def wrapper(request, uuid, *args, **kwargs):
-        if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_update_event(Event.objects.get(uuid=uuid).id):
+        event = get_object_or_404(Event, uuid=uuid)
+        if _event_is_completed(event):
+            raise PermissionDenied
+        if request.permission_service._is_event_creator(event) or request.permission_service.can_update_event(event.id):
             return func(request, uuid, *args, **kwargs)
         else:
             raise PermissionDenied
@@ -57,7 +61,10 @@ def can_update_event(func):
 
 def can_create_track(func):
     def wrapper(request, uuid, *args, **kwargs):
-        if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_create_track(Event.objects.get(uuid=uuid).id):
+        event = get_object_or_404(Event, uuid=uuid)
+        if _event_is_completed(event):
+            raise PermissionDenied
+        if request.permission_service._is_event_creator(event) or request.permission_service.can_create_track(event.id):
             return func(request, uuid, *args, **kwargs)
         else:
             raise PermissionDenied
@@ -68,6 +75,8 @@ def can_update_track(func):
     def wrapper(request, uuid, track_id, *args, **kwargs):
         event = get_object_or_404(Event, uuid=uuid)
         track = get_object_or_404(event.tracks, pk=track_id)
+        if _event_is_completed(event):
+            raise PermissionDenied
         if request.permission_service._is_event_creator(event) or request.permission_service.can_update_track(track.id):
             return func(request, uuid, track_id, *args, **kwargs)
         else:
@@ -79,6 +88,8 @@ def can_delete_track(func):
     def wrapper(request, uuid, track_id, *args, **kwargs):
         event = get_object_or_404(Event, uuid=uuid)
         track = get_object_or_404(event.tracks, pk=track_id)
+        if _event_is_completed(event):
+            raise PermissionDenied
         if request.permission_service._is_event_creator(event) or request.permission_service.can_delete_track(track.id):
             return func(request, uuid, track_id, *args, **kwargs)
         else:
@@ -90,6 +101,8 @@ def can_create_round(func):
     def wrapper(request, uuid, track_id, *args, **kwargs):
         event = get_object_or_404(Event, uuid=uuid)
         track = get_object_or_404(event.tracks, pk=track_id)
+        if _event_is_completed(event):
+            raise PermissionDenied
         if request.permission_service._is_event_creator(event) or request.permission_service.can_create_round(track.id):
             return func(request, uuid, track_id, *args, **kwargs)
         else:
@@ -101,6 +114,8 @@ def can_update_round(func):
     def wrapper(request, uuid, round_id, *args, **kwargs):
         event = get_object_or_404(Event, uuid=uuid)
         round_obj = get_object_or_404(EventRound, pk=round_id, track__event=event)
+        if _event_is_completed(event):
+            raise PermissionDenied
         if request.permission_service._is_event_creator(event) or request.permission_service.can_update_round(round_obj.id):
             return func(request, uuid, round_id, *args, **kwargs)
         else:
@@ -113,6 +128,8 @@ def can_delete_round(func):
     def wrapper(request, uuid, round_id, *args, **kwargs):
         event = get_object_or_404(Event, uuid=uuid)
         round_obj = get_object_or_404(EventRound, pk=round_id, track__event=event)
+        if _event_is_completed(event):
+            raise PermissionDenied
         if request.permission_service._is_event_creator(event) or request.permission_service.can_delete_round(round_obj.id):
             return func(request, uuid, round_id, *args, **kwargs)
         else:
@@ -125,6 +142,8 @@ def can_create_module(module_name):
         @wraps(func)
         def wrapper(request, uuid, *args, **kwargs):
             event = get_object_or_404(Event, uuid=uuid)
+            if _event_is_completed(event):
+                raise PermissionDenied
             if request.permission_service._is_event_creator(event) or request.permission_service.can_create_module(module_name, event.id):
                 return func(request, uuid, *args, **kwargs)
             else:
@@ -135,7 +154,8 @@ def can_create_module(module_name):
 def can_read_module(module_name):
     def decorator(func):
         def wrapper(request, uuid, *args, **kwargs):
-            if request.permission_service._is_event_creator(Event.objects.get(uuid=uuid).id) or request.permission_service.can_read_module(module_name):
+            event = get_object_or_404(Event, uuid=uuid)
+            if request.permission_service._is_event_creator(event) or request.permission_service.can_read_module(module_name, event_id=event.id):
                 return func(request, uuid, *args, **kwargs)
             else:
                 raise PermissionDenied

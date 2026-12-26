@@ -39,7 +39,7 @@ Event Dashboard
                     </div>
                     <span class="text-xs font-medium uppercase tracking-wider">Registrations</span>
                 </div>
-                <p class="text-2xl font-bold text-slate-900">{{ registrations_count|default:"–" }}</p>
+                <p class="text-2xl font-bold text-slate-900">{{ registrations_count|default:0 }}</p>
                 <div class="w-full bg-slate-100 rounded-full h-1 mt-0.5">
                     <div class="bg-purple-500 h-1 rounded-full" style="width: {{ registration_percent|default:0 }}%"></div>
                 </div>
@@ -78,7 +78,7 @@ Event Dashboard
                     </div>
                     <span class="text-xs font-medium uppercase tracking-wider">Active Tracks</span>
                 </div>
-                <p class="text-2xl font-bold text-slate-900">{{ tracks_count|default:"–" }}</p>
+                <p class="text-2xl font-bold text-slate-900">{{ tracks_count|default:0 }}</p>
             </div>
 
         </div>
@@ -176,7 +176,7 @@ Event Dashboard
                     <button type="button"
                         class="delete-track-btn text-xs flex gap-2 font-semibold text-slate-600 hover:text-red-600 border border-slate-200 hover:border-red-300 bg-white rounded-lg px-3 py-1.5 transition-colors"
                         data-delete-url="{% url 'delete_track' uuid=event.uuid track_id=track.id %}"
-                        data-track-name="{{ track.track_name }}"
+                        data-track-name="{{ round.track.track_name }}"
                         data-is-default="{% if track.default_track %}true{% else %}false{% endif %}"
                         data-rounds="{% for r in track.rounds.all %}{{ r.round_name }}{% if not forloop.last %}|||{% endif %}{% endfor %}">
                         <img src="{% static 'images/trash.svg' %}" class="w-4 h-4 opacity-65">
@@ -205,10 +205,9 @@ Event Dashboard
                 </p>
             </div>
         </div>
-        {% if event.tracks.all %}
+        {% if dashboard_rounds %}
         <div class="divide-y divide-slate-100">
-            {% for track in event.tracks.all %}
-            {% for round in track.rounds.all %}
+            {% for round in dashboard_rounds %}
             <div class="flex items-center gap-5 px-6 py-5 hover:bg-slate-50 transition-colors group">
 
                 <!-- Icon -->
@@ -235,7 +234,7 @@ Event Dashboard
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                         </svg>
-                        {{ track.track_name }}
+                        {{ round.track.track_name }}
                     </p>
                 </div>
 
@@ -284,7 +283,7 @@ Event Dashboard
                         class="delete-round-btn text-xs flex gap-2 font-semibold text-slate-600 hover:text-red-600 border border-slate-200 hover:border-red-300 bg-white rounded-lg px-3 py-1.5 transition-colors"
                         data-delete-url="{% url 'delete_round' uuid=event.uuid round_id=round.id %}"
                         data-round-name="{{ round.round_name }}"
-                        data-track-name="{{ track.track_name }}"
+                        data-track-name="{{ round.track.track_name }}"
                         data-is-default="{% if round.default_round %}true{% else %}false{% endif %}">
                         <img src="{% static 'images/trash.svg' %}" class="w-4 h-4 opacity-65">
                         Delete
@@ -294,7 +293,6 @@ Event Dashboard
                 </div>
 
             </div>
-            {% endfor %}
             {% endfor %}
         </div>
         {% endif %}
@@ -339,10 +337,13 @@ Event Dashboard
                         class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
                         Cancel
                     </button>
-                    <a id="modal-round-confirm" href="#"
-                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
-                        Yes, Delete Round
-                    </a>
+                    <form id="modal-round-form" method="post" action="#">
+                        {% csrf_token %}
+                        <button type="submit"
+                            class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
+                            Yes, Delete Round
+                        </button>
+                    </form>
                 </div>
             </div>
             <!-- Blocked: default entity state -->
@@ -402,10 +403,13 @@ Event Dashboard
                         class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
                         Cancel
                     </button>
-                    <a id="modal-track-confirm" href="#"
-                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
-                        Yes, Delete Track
-                    </a>
+                    <form id="modal-track-form" method="post" action="#">
+                        {% csrf_token %}
+                        <button type="submit"
+                            class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
+                            Yes, Delete Track
+                        </button>
+                    </form>
                 </div>
             </div>
             <!-- Blocked: default entity state -->
@@ -465,10 +469,13 @@ Event Dashboard
                     class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition-colors">
                     Cancel
                 </button>
-                <a id="modal-event-confirm" href="#"
-                    class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
-                    Yes, Delete Event
-                </a>
+                <form id="modal-event-form" method="post" action="#">
+                    {% csrf_token %}
+                    <button type="submit"
+                        class="px-4 py-2 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">
+                        Yes, Delete Event
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -514,7 +521,7 @@ Event Dashboard
                 /* Normal state */
                 document.getElementById('modal-round-name').textContent  = btn.dataset.roundName;
                 document.getElementById('modal-round-track').textContent = btn.dataset.trackName;
-                document.getElementById('modal-round-confirm').href      = btn.dataset.deleteUrl;
+                document.getElementById('modal-round-form').action = btn.dataset.deleteUrl;
                 normalBody.classList.remove('hidden');
                 blockedBody.classList.add('hidden');
             }
@@ -537,7 +544,7 @@ Event Dashboard
             } else {
                 /* Normal state: populate name, confirm URL, and cascading rounds */
                 document.getElementById('modal-track-name').textContent  = btn.dataset.trackName;
-                document.getElementById('modal-track-confirm').href      = btn.dataset.deleteUrl;
+                document.getElementById('modal-track-form').action = btn.dataset.deleteUrl;
 
                 var rawRounds  = (btn.dataset.rounds || '').trim();
                 var roundNames = rawRounds ? rawRounds.split('|||') : [];
@@ -570,7 +577,7 @@ Event Dashboard
     if (eventDeleteBtn) {
         eventDeleteBtn.addEventListener('click', function () {
             document.getElementById('modal-event-name').textContent = eventDeleteBtn.dataset.eventName;
-            document.getElementById('modal-event-confirm').href     = eventDeleteBtn.dataset.deleteUrl;
+            document.getElementById('modal-event-form').action = eventDeleteBtn.dataset.deleteUrl;
             openModal('modal-event');
         });
     }
