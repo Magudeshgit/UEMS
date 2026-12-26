@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from identity.tests.factories import make_user
+from participate.models import Registration
 from provision.models import Event, RegistrationConfiguration
 from provision.tests.factories import make_event, make_round
 
@@ -50,3 +51,42 @@ class PublicEventDiscoveryTests(TestCase):
             "uuid": self.published.uuid, "event_name": self.published.event_name,
         }))
         self.assertContains(response, "Registration opens")
+
+    def test_full_round_shows_capacity_reason_even_to_anonymous_user(self):
+        RegistrationConfiguration.objects.create(
+            round=self.round, registration_start=timezone.now() - timedelta(hours=1),
+            registration_end=timezone.now() + timedelta(hours=1), max_participants=1,
+        )
+        Registration.objects.create(round=self.round, registrar=make_user("p22-full@example.test"))
+        response = self.client.get(reverse("event_detail", kwargs={
+            "uuid": self.published.uuid, "event_name": self.published.event_name,
+        }))
+        self.assertContains(response, "Registration is full.")
+        self.assertFalse(response.context["rounds"][0]["registration_available"])
+
+    def test_signed_in_ineligible_user_sees_profile_reason(self):
+        RegistrationConfiguration.objects.create(
+            round=self.round, registration_start=timezone.now() - timedelta(hours=1),
+            registration_end=timezone.now() + timedelta(hours=1), max_participants=10,
+            allow_internal_registration=False,
+        )
+        external = make_user("p22-external@example.test", profile="external")
+        self.client.force_login(external)
+        response = self.client.get(reverse("event_detail", kwargs={
+            "uuid": self.published.uuid, "event_name": self.published.event_name,
+        }))
+        self.assertContains(response, "Registration is not open to your account type.")
+
+    def test_eligible_signed_in_user_sees_register_action(self):
+        RegistrationConfiguration.objects.create(
+            round=self.round, registration_start=timezone.now() - timedelta(hours=1),
+            registration_end=timezone.now() + timedelta(hours=1), max_participants=10,
+        )
+        user = make_user("p22-eligible@example.test", profile="internal")
+        self.client.force_login(user)
+        response = self.client.get(reverse("event_detail", kwargs={
+            "uuid": self.published.uuid, "event_name": self.published.event_name,
+        }))
+        item = next(item for item in response.context["rounds"] if item["round"].pk == self.round.pk)
+        self.assertTrue(item["registration_available"], item["registration_message"])
+        self.assertContains(response, "Register")

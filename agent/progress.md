@@ -2,8 +2,8 @@
 
 ## Current (overwrite)
 Task: None
-Done so far: P1.1–P1.5 implemented; targeted tests pass, including the test-client journey that creates the event, configures modules, delegates and edits a team config.
-Next step: Review the completed Phase 2 diff, rerun the gate suite after the end-to-end journey test, and close the Phase 2 gate.
+Done so far: Phase 2 tasks P2.1-P2.9 complete; independent review and tests are clean.
+Next step: Begin P3.1.
 Uncommitted or broken: None.
 
 ## Tasks
@@ -34,7 +34,7 @@ Uncommitted or broken: None.
 - [x] P2.7 Mail and expiry
 - [x] P2.8 Participant screens
 - [x] P2.9 Organizer view
-- [ ] Phase 2 gate
+- [x] Phase 2 gate
 
 ### Phase 3
 - [ ] P3.1 Upload service
@@ -76,6 +76,7 @@ Uncommitted or broken: None.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Phase 2 gate completed: independent review findings resolved with capacity/user-specific event-page availability and corrected event-scoped organizer link check. Full suite: 147 passed before the final review follow-up; final affected tests: 11 passed, including organizer workflow, availability, and end-to-end organizer journey. `check` clean; `makemigrations --check --dry-run` reports no changes. Manual test-client journey: publish, individual registration, team request/invite acceptance, organizer list counts.
 - P2.9: Added a permission-checked, round-scoped organizer list with confirmed registrations counted separately from pending team requests and linked it from registration configuration. Verify: `..\\Scripts\\python.exe manage.py test orchestrate.tests.test_p2_9_registration_list` — 3 passed, including publish → individual/team registration → organizer list; `check` clean; `makemigrations --check --dry-run` clean from the Phase 2 gate run. Open items: Phase 2 gate review and final rerun.
 - P2.8: Replaced participant mock dashboard with owned registrations, leader-only pending requests, actionable invite inbox, and status labels. Added POST-only individual/team leader cancellation that frees the seat and cleans team membership; non-leaders are refused. Verify: `..\\Scripts\\python.exe manage.py test participate.tests.test_p2_8_participant_screens` — 3 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open items: none.
 - P2.7: Routed team request, invite, accept/decline, confirmation, capacity cancellation, expiry, and 24-hour reminder messages through the existing durable notification service. Added Celery expiry/reminder tasks on a 60-second beat and clear close/capacity timelines. Verify: P2.7/P2.6 tests — 13 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open items: none.

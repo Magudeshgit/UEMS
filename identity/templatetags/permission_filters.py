@@ -53,8 +53,8 @@ def can_read_module(request, module_name, event_id):
     return request.permission_service.can_read_module(module_name, event_id)
 
 @register.simple_tag
-def can_read_module_access(request, module_name, round_id):
-    return request.permission_service.can_read_module(module_name, round_id)
+def can_read_module_access(request, module_name, event_id):
+    return request.permission_service.can_read_module(module_name, event_id)
 
 @register.simple_tag
 def can_update_module(request, module_name, round_id):

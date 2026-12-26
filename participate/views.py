@@ -9,8 +9,11 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from provision.models import Event, EventRound
-from participate.services.registration import register_individual as register_individual_service
-from participate.services.registration import cancel_registration as cancel_registration_service
+from participate.services.registration import (
+    cancel_registration as cancel_registration_service,
+    eligibility,
+    register_individual as register_individual_service,
+)
 from participate.services.team_registration import (
     cancel_team_request, change_invite, create_team_request, invite_token,
     resolve_invite, respond_to_invite,
@@ -59,7 +62,7 @@ def event_discovery(request):
     })
 
 
-def _registration_state(round_obj, now):
+def _registration_state(round_obj, now, user):
     config = getattr(round_obj, "registrationconfiguration", None)
     if config is None or config.registration_start >= config.registration_end:
         return False, "Registration is not set up for this round."
@@ -67,7 +70,12 @@ def _registration_state(round_obj, now):
         return False, f"Registration opens {timezone.localtime(config.registration_start).strftime('%b %d, %Y at %I:%M %p %Z')}."
     if now >= config.registration_end:
         return False, "Registration is closed for this round."
-    return True, "Registration is open."
+    if config.max_participants is not None and Registration.objects.filter(round=round_obj).count() >= config.max_participants:
+        return False, "Registration is full."
+    if not user.is_authenticated:
+        return False, "Sign in to check your registration eligibility."
+    result = eligibility(user, round_obj)
+    return result.allowed, result.reason
 
 
 def event_detail(request, uuid, event_name):
@@ -76,11 +84,11 @@ def event_detail(request, uuid, event_name):
         uuid=uuid, event_name=event_name, status="PUBLISHED",
     )
     now = timezone.now()
-    rounds = [
-        {"round": round_obj, "registration_available": _registration_state(round_obj, now)[0],
-         "registration_message": _registration_state(round_obj, now)[1]}
-        for track in event.tracks.all() for round_obj in track.rounds.all()
-    ]
+    rounds = []
+    for track in event.tracks.all():
+        for round_obj in track.rounds.all():
+            available, reason = _registration_state(round_obj, now, request.user)
+            rounds.append({"round": round_obj, "registration_available": available, "registration_message": reason})
     return render(request, "participate/event_detail.html", {"event": event, "rounds": rounds})
 
 
