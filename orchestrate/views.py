@@ -1,30 +1,202 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpResponse
 from django.contrib.auth.decorators import login_required, permission_required
+from django.views.decorators.http import require_POST
 from django.urls import reverse
 from provision.models import Event, EventTrack, EventRound, RegistrationConfiguration, TeamConfiguration, RegistrationScopeMap, Cohort, JuryPanelConfiguration, EvaluationTemplate, EvaluationCriteria, FileSubmissionManager, FileSubmissionConfiguration
+from provision.forms import EventForm, EventRoundForm, EventTrackForm, TeamConfigurationForm, RegistrationConfigurationForm, FileSubmissionConfigurationForm, JuryPanelConfigurationForm
+from provision.modules import sidebar_modules, round_modules
 from identity.models import Department, YearOfStudy
 import json
+import math
 from provision.fileHelper import create_files
 from django.core.signing import Signer
 from identity.accesscontrol import isEventCreator
 from identity.models import AccessControl, CustomUser, UserInvitation
 from identity.decorators import *
-from django.db.models import Subquery, OuterRef, Q, Count
+from django.apps import apps
+from django.db.models import Subquery, OuterRef, Q, Count, F, Sum
+from django.db import transaction
 from django.contrib import messages
 from django.contrib.auth.models import Group
+from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import ProtectedError
 
 from identity.invitedonboard import send_onboarding_invitations
 from .email_helper import send_jury_invitation_email
 
+
+def _parse_registration_scope_data(post_data, owner):
+    cohort_ids = [int(value) for value in post_data.getlist("only_cohort_registration[]")]
+    if Cohort.objects.filter(creator=owner, pk__in=cohort_ids).count() != len(set(cohort_ids)):
+        raise ValueError("Invalid cohort selection.")
+    parsed = {}
+    for field in ("scope_student[]", "scope_external[]", "scope_faculty[]"):
+        parsed[field] = [json.loads(value) for value in post_data.getlist(field)]
+        for entry in parsed[field]:
+            if not isinstance(entry, dict):
+                raise ValueError("Invalid scope entry.")
+            dept_id = int(entry["dept"])
+            yos_ids = [int(value) for value in entry.get("yos", [])]
+            if not Department.objects.filter(pk=dept_id).exists():
+                raise ValueError("Invalid department.")
+            if YearOfStudy.objects.filter(pk__in=yos_ids).count() != len(set(yos_ids)):
+                raise ValueError("Invalid year of study.")
+    return cohort_ids, parsed
+
+
+def _validated_criteria_data(raw):
+    data = json.loads(raw)
+    if not isinstance(data, list):
+        raise ValueError("Criteria must be a list.")
+    validated = []
+    for item in data:
+        if not isinstance(item, dict):
+            raise ValueError("Invalid criterion.")
+        title = item.get("title", "").strip()
+        raw_max_score = item.get("max_score", 10)
+        raw_weightage = item.get("weightage", 1.0)
+        if isinstance(raw_max_score, bool) or isinstance(raw_weightage, bool):
+            raise ValueError("Invalid criterion values.")
+        if isinstance(raw_max_score, float) and not raw_max_score.is_integer():
+            raise ValueError("Max score must be an integer.")
+        max_score = int(raw_max_score)
+        weightage = float(raw_weightage)
+        if not title or max_score < 1 or not math.isfinite(weightage) or weightage <= 0:
+            raise ValueError("Invalid criterion values.")
+        validated.append({"id": item.get("id"), "title": title, "max_score": max_score, "weightage": weightage})
+    return validated
+
+
+def _event_post_data(post_data):
+    data = post_data.copy()
+    if "macroevent_id" in data and not data.get("macro_event"):
+        macro_value = (data.get("macroevent_id") or "").strip()
+        data["macro_event"] = "" if macro_value in ("", "0") else macro_value
+    return data
+
+
+def _registration_form_scope_prefill(config):
+    scope_key = {
+        "MCET Student": "student",
+        "External Student": "external",
+        "Faculty": "faculty",
+    }
+    raw_scopes = (
+        RegistrationScopeMap.objects
+        .filter(registration_config=config)
+        .select_related("department", "year_of_study")
+    )
+    grouped = {}
+    for row in raw_scopes:
+        cat = scope_key[row.scope_type]
+        dept_id = row.department_id
+        grouped.setdefault(cat, {})
+        if dept_id not in grouped[cat]:
+            grouped[cat][dept_id] = {
+                "dept": dept_id,
+                "dept_label": row.department.name,
+                "yos": [],
+            }
+        if row.year_of_study_id:
+            grouped[cat][dept_id]["yos"].append({
+                "id": row.year_of_study_id,
+                "label": row.year_of_study.name,
+            })
+    return {cat: list(dept_map.values()) for cat, dept_map in grouped.items()}
+
+
+def _registration_edit_context(event, config, form=None):
+    context = {
+        "event": event,
+        "config": config,
+        "team_configs": TeamConfiguration.objects.filter(event=event),
+        "depts": Department.objects.all(),
+        "yos": YearOfStudy.objects.all(),
+        "scope_prefill": json.dumps(_registration_form_scope_prefill(config)),
+        "cohorts": Cohort.objects.filter(creator=event.creator),
+        "selected_cohort_ids": list(config.only_cohort_registration.values_list("id", flat=True)),
+    }
+    if form is not None:
+        context["form"] = form
+    return context
+
+
+def _jury_edit_context(event, config, form=None):
+    juries_data = [
+        {"id": user.id, "name": user.get_full_name() or f"{user.first_name} {user.last_name}".strip(), "email": user.email}
+        for user in config.juries.all()
+    ]
+    invited_qs = UserInvitation.objects.filter(
+        context_model=ContentType.objects.get_for_model(JuryPanelConfiguration),
+        context_object_id=config.id,
+        purpose="Jury Panel Member",
+        accepted=False,
+    )
+    context = {
+        "event": event,
+        "config": config,
+        "templates": EvaluationTemplate.objects.filter(event=event),
+        "juries_data_json": juries_data,
+        "invited_data_json": [{"email": inv.email} for inv in invited_qs],
+    }
+    if form is not None:
+        context["form"] = form
+    return context
+
+
 @login_required
 @is_organizer
 def dashboard(request):
-    events = Event.objects.filter(
-            Q(creator=request.user) |
-            Q(accesscontrol__user=request.user)).distinct()
-    return render(request, 'orchestrate/dashboard.html', {"my_events": events})
+    from participate.models import Registration
+    readable_event_ids = AccessControl.objects.filter(
+        user=request.user,
+        content_type__model="event",
+        code_name__in=("read_event", "read_event_config"),
+        event_id=F("object_id"),
+    ).values("event_id")
+    events = list(Event.objects.filter(Q(creator=request.user) | Q(pk__in=readable_event_ids)).distinct())
+    event_ids = [event.pk for event in events]
+    now = timezone.now()
+    reg_counts = dict(
+        Registration.objects.filter(round__track__event_id__in=event_ids)
+        .values("round__track__event_id")
+        .annotate(total=Count("id"))
+        .values_list("round__track__event_id", "total")
+    )
+    round_counts = dict(
+        EventRound.objects.filter(track__event_id__in=event_ids)
+        .values("track__event_id")
+        .annotate(total=Count("id"))
+        .values_list("track__event_id", "total")
+    )
+    capacities = dict(
+        RegistrationConfiguration.objects.filter(round__track__event_id__in=event_ids)
+        .values("round__track__event_id")
+        .annotate(total=Sum("max_participants"))
+        .values_list("round__track__event_id", "total")
+    )
+    for event in events:
+        event.registration_count = reg_counts.get(event.pk, 0)
+        event.registration_capacity = capacities.get(event.pk)
+        event.registration_percent = (
+            min(100, round(event.registration_count * 100 / event.registration_capacity))
+            if event.registration_capacity else 0
+        )
+        event.rounds_count = round_counts.get(event.pk, 0)
+    active_events = sum(1 for event in events if event.active_state() in ("Upcoming", "Ongoing"))
+    total_registrations = sum(reg_counts.values())
+    live_rounds = EventRound.objects.filter(
+        track__event_id__in=event_ids, round_start__lte=now, round_end__gte=now
+    ).count()
+    return render(request, 'orchestrate/dashboard.html', {
+        "my_events": events,
+        "total_events": len(events),
+        "active_events": active_events,
+        "total_registrations": total_registrations,
+        "live_rounds": live_rounds,
+    })
 
 @login_required
 @is_organizer
@@ -32,29 +204,23 @@ def dashboard(request):
 def create_event(request):
     created_events = Event.objects.filter(creator = request.user)
     if request.method == 'POST':
-        # Data pre-processing
-        fileUploadedDetails = json.loads(request.POST.get('file_details'))
-        file_references = create_files(fileUploadedDetails, request.user)
+        form = EventForm(_event_post_data(request.POST), creator=request.user)
+        if not form.is_valid():
+            return render(request, 'orchestrate/create_event.html', {"created_events": created_events, "form": form}, status=400)
+        try:
+            raw_files = (request.POST.get('file_details') or "{}").strip()
+            fileUploadedDetails = json.loads(raw_files)
+            file_references = create_files(fileUploadedDetails, request.user)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return HttpResponse("Invalid event file details.", status=400)
 
-        Event.objects.create(
-            event_name = request.POST.get('event_name'),
-            event_short_description = request.POST.get('event_short_description'),
-            event_long_description = request.POST.get('event_long_description'),
-            event_tags = request.POST.get('event_tags'),
-            
-            event_start = request.POST.get('event_start'),
-            event_end = request.POST.get('event_end'),
-            event_venue = request.POST.get('event_venue'),
-            event_generic = request.POST.get('event_generic'),
-
-            organizer_name = request.POST.get('organizer_name'),
-            creator = request.user,
-            macro_event = None if request.POST.get("macroevent_id") == None else created_events.get(id = int(request.POST.get("macroevent_id"))),
-            banner = file_references['banner'],
-            poster = file_references['poster'],
-            
-        )
-        request.user.groups.add(Group.objects.get(name="organizer"))
+        event = form.save(commit=False)
+        event.creator = request.user
+        event.banner = file_references.get('banner')
+        event.poster = file_references.get('poster')
+        event.save()
+        organizer_group, _ = Group.objects.get_or_create(name="organizer")
+        request.user.groups.add(organizer_group)
 
         messages.success(request, "Event created successfully. Start configuring its modules to get everything set up!")
         return redirect('orchestrate_dashboard')
@@ -64,32 +230,26 @@ def create_event(request):
 @login_required
 @can_update_event
 def edit_event(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
-    created_events = Event.objects.filter(creator=request.user)
+    event = get_object_or_404(Event, uuid=uuid)
+    created_events = Event.objects.filter(creator=event.creator).exclude(pk=event.pk)
     
     if request.method == 'POST':
-        # Data pre-processing for files
-        file_details_str = request.POST.get('file_details')
+        if event.active_state() == "Completed":
+            return HttpResponse("Completed events are read-only.", status=409)
+        form = EventForm(_event_post_data(request.POST), instance=event, creator=event.creator)
+        if not form.is_valid():
+            return render(request, 'orchestrate/edit_event.html', {"event": event, "created_events": created_events, "form": form}, status=400)
+        event = form.save(commit=False)
+        file_details_str = (request.POST.get('file_details') or "").strip()
         if file_details_str:
-            fileUploadedDetails = json.loads(file_details_str)
-            file_references = create_files(fileUploadedDetails, request.user)
+            try:
+                fileUploadedDetails = json.loads(file_details_str)
+                file_references = create_files(fileUploadedDetails, request.user)
+            except (json.JSONDecodeError, TypeError, ValueError):
+                return HttpResponse("Invalid file metadata.", status=400)
         else:
             file_references = {}
 
-        event.event_name = request.POST.get('event_name')
-        event.event_short_description = request.POST.get('event_short_description')
-        event.event_long_description = request.POST.get('event_long_description')
-        event.event_tags = request.POST.get('event_tags')
-        
-        event.event_start = request.POST.get('event_start')
-        event.event_end = request.POST.get('event_end')
-        event.event_venue = request.POST.get('event_venue')
-        event.event_generic = request.POST.get('event_generic')
-        event.organizer_name = request.POST.get('organizer_name')
-        
-        macro_event_id = request.POST.get("macroevent_id")
-        event.macro_event = None if not macro_event_id else created_events.filter(id=int(macro_event_id)).first()
-        
         if 'banner' in file_references:
             event.banner = file_references['banner']
         if 'poster' in file_references:
@@ -109,29 +269,25 @@ def edit_event(request, uuid, event_name):
 @has_event_access
 @can_create_round
 def create_round(request, uuid, track_id):
-    event = Event.objects.get(uuid = uuid)
-    eligible_track = event.tracks.get(id=track_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    eligible_track = get_object_or_404(EventTrack, id=track_id, event=event)
     if request.method == "POST":
-        print(request.POST)
-        formData = request.POST
-        fileUploadedDetails = json.loads(request.POST.get('file_details'))
-        file_references = create_files(fileUploadedDetails, request.user)
+        form = EventRoundForm(request.POST, event=event, track=eligible_track)
+        if not form.is_valid():
+            return render(request, 'orchestrate/create_round.html', {'event': event, 'track': eligible_track, 'form': form}, status=400)
+        try:
+            raw_files = (request.POST.get('file_details') or "{}").strip()
+            fileUploadedDetails = json.loads(raw_files)
+            file_references = create_files(fileUploadedDetails, request.user)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return HttpResponse("Invalid round file details.", status=400)
 
-        EventRound.objects.create(
-            round_name = formData.get('round_name'),
-            round_description = formData.get('round_description'),
-            round_generic = formData.get('round_generic'),
-            round_mode = formData.get('round_mode'),
-            round_start = formData.get('round_start'),
-            round_end = formData.get('round_end'),
-            round_venue = formData.get('round_venue'),
-            compulsory_participation = True if formData.get('compulsory_participation') == 'on' else False,
-            creator = request.user,
-
-            track = eligible_track,
-            previous_round = EventRound.objects.filter(id=formData.get('previous_round_id')).first(),
-            poster = file_references.get('round_poster') 
-        )
+        round_obj = form.save(commit=False)
+        round_obj.creator = request.user
+        round_obj.track = eligible_track
+        round_obj.previous_round = form.cleaned_data.get("previous_round_obj")
+        round_obj.poster = file_references.get('round_poster')
+        round_obj.save()
         return redirect(reverse("event_dashboard", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
     return render(request, 'orchestrate/create_round.html', {'event': event ,'track': eligible_track})
 
@@ -140,24 +296,26 @@ def create_round(request, uuid, track_id):
 @has_event_access
 @can_update_round
 def edit_round(request, uuid, round_id):
-    event = Event.objects.get(uuid = uuid)
-    round = EventRound.objects.get(id=round_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    round = get_object_or_404(EventRound, id=round_id, track__event=event)
+    from participate.models import Registration
+    if Registration.objects.filter(round=round).exists():
+        return HttpResponse("Rounds with participant registrations are read-only.", status=409)
     if request.method == "POST":
-        formData = request.POST
+        if event.active_state() == "Completed":
+            return HttpResponse("Completed events are read-only.", status=409)
+        form = EventRoundForm(request.POST, instance=round, event=event, track=round.track)
+        if not form.is_valid():
+            return render(request, 'orchestrate/edit_round.html', {'event': event, 'round': round, 'form': form}, status=400)
+        try:
+            raw_files = (request.POST.get('file_details') or "{}").strip()
+            fileUploadedDetails = json.loads(raw_files)
+            file_references = create_files(fileUploadedDetails, request.user)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return HttpResponse("Invalid round file details.", status=400)
 
-        fileUploadedDetails = json.loads(request.POST.get('file_details'))
-        file_references = create_files(fileUploadedDetails, request.user)
-
-        round.round_name = formData.get('round_name')
-        round.round_description = formData.get('round_description')
-        round.round_generic = formData.get('round_generic')
-        round.round_mode = formData.get('round_mode')
-        round.round_start = formData.get('round_start')
-        round.round_end = formData.get('round_end')
-        round.round_venue = formData.get('round_venue')
-        round.compulsory_participation = True if formData.get('compulsory_participation') == 'on' else False
-
-        round.previous_round = EventRound.objects.filter(id=formData.get('previous_round_id')).first()
+        round = form.save(commit=False)
+        round.previous_round = form.cleaned_data.get("previous_round_obj")
         if file_references.get('round_poster'):
             round.poster = file_references.get('round_poster')
 
@@ -166,72 +324,146 @@ def edit_round(request, uuid, round_id):
     return render(request, 'orchestrate/edit_round.html', {'event': event, 'round': round})
 @login_required
 @can_delete_round
+@require_POST
 def delete_round(request, uuid, round_id):
-    event = Event.objects.get(uuid=uuid)
-    round = EventRound.objects.get(id=round_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    round = get_object_or_404(EventRound, id=round_id, track__event=event)
+    from participate.models import Registration
+    if Registration.objects.filter(round=round).exists():
+        return HttpResponse("Rounds with participant registrations cannot be deleted.", status=409)
     round.delete()
     return redirect(reverse("event_dashboard", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
 @login_required
 @can_create_track
 def create_track(request, uuid):
-    event = Event.objects.get(uuid = uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     if request.method == "POST":
-        EventTrack.objects.create(
-            event = event,
-            track_name = request.POST.get('track_name'),
-            track_description = request.POST.get('track_description'),
-            creator = request.user
-        )
+        form = EventTrackForm(request.POST)
+        if not form.is_valid():
+            return render(request, 'orchestrate/create_track.html', {'event': event, 'form': form}, status=400)
+        track = form.save(commit=False)
+        track.event = event
+        track.creator = request.user
+        track.save()
         return redirect(reverse("event_dashboard", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
     return render(request, 'orchestrate/create_track.html', {'event': event})
 
 @login_required
 @can_update_track
 def edit_track(request, uuid, track_id):
-    event = Event.objects.get(uuid=uuid)
-    track = EventTrack.objects.get(id=track_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    track = get_object_or_404(EventTrack, id=track_id, event=event)
+    from participate.models import Registration
+    if Registration.objects.filter(round__track=track).exists():
+        return HttpResponse("Tracks with participant registrations are read-only.", status=409)
     if request.method == "POST":
-        track.track_name = request.POST.get('track_name')
-        track.track_description = request.POST.get('track_description')
-        track.save()
+        form = EventTrackForm(request.POST, instance=track)
+        if not form.is_valid():
+            return render(request, 'orchestrate/edit_track.html', {'event': event, 'track': track, 'form': form}, status=400)
+        form.save()
         return redirect(reverse("event_dashboard", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
     return render(request, 'orchestrate/edit_track.html', {'event': event, 'track': track})
 
 @login_required
 @can_delete_track
+@require_POST
 def delete_track(request, uuid, track_id):
-    event = Event.objects.get(uuid=uuid)
-    track = EventTrack.objects.get(id=track_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    track = get_object_or_404(EventTrack, id=track_id, event=event)
+    from participate.models import Registration
+    if Registration.objects.filter(round__track=track).exists():
+        return HttpResponse("Tracks with participant registrations cannot be deleted.", status=409)
     track.delete()
     return redirect(reverse("event_dashboard", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
 
 @login_required
 @is_event_creator
+@require_POST
 def delete_event(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
+    if event.active_state() == "Completed":
+        return HttpResponse("Completed events are read-only.", status=403)
+    from participate.models import Registration
+    if Registration.objects.filter(round__track__event=event).exists():
+        return HttpResponse("Events with participant registrations cannot be deleted.", status=409)
     event.delete()
     return redirect(reverse("orchestrate_dashboard"))
 
 @login_required
+@is_event_creator
+@require_POST
+def publish_event(request, uuid, event_name):
+    event = get_object_or_404(Event, uuid=uuid, creator=request.user)
+    if event.active_state() == "Completed":
+        return HttpResponse("Completed events cannot be published.", status=409)
+    event.status = "PUBLISHED"
+    event.save(update_fields=["status"])
+    return redirect("event_dashboard", uuid=event.uuid, event_name=event.event_name)
+
+@login_required
 @has_event_access
 def event_dashboard(request, uuid, event_name):
-    event = Event.objects.get(uuid = uuid)
-    return render(request, 'orchestrate/event_dashboard.html', {'event': event})
+    event = get_object_or_404(Event, uuid=uuid)
+    from participate.models import Registration
+    registration_count = Registration.objects.filter(round__track__event=event).count()
+    capacity_values = RegistrationConfiguration.objects.filter(round__track__event=event).values_list("max_participants", flat=True)
+    finite_capacities = [value for value in capacity_values if value is not None]
+    registration_capacity = sum(finite_capacities) if finite_capacities else None
+    tracks_count = event.tracks.count()
+    now = timezone.now()
+    current_round = EventRound.objects.filter(
+        track__event=event, round_start__lte=now, round_end__gte=now
+    ).order_by("round_start").first()
+    coverage = {}
+    dashboard_rounds = list(EventRound.objects.filter(track__event=event).select_related("track"))
+    for round_obj in dashboard_rounds:
+        items = []
+        for module in round_modules():
+            model = apps.get_model("provision", module["model"])
+            configured = model.objects.filter(round=round_obj).exists()
+            if module["key"] == "registration" and configured:
+                configured = model.objects.get(round=round_obj).active_state() != "Not set up"
+            items.append({**module, "configured": configured})
+        round_obj.module_coverage = items
+        coverage[round_obj.pk] = items
+    return render(request, 'orchestrate/event_dashboard.html', {
+        'event': event, 'registrations_count': registration_count,
+        'registration_capacity': registration_capacity,
+        'registration_percent': min(100, round(registration_count * 100 / registration_capacity)) if registration_capacity else 0,
+        'sidebar_modules': sidebar_modules(), 'round_module_coverage': coverage,
+        'dashboard_rounds': dashboard_rounds,
+        'tracks_count': tracks_count,
+        'current_round': current_round.round_name if current_round else None,
+        'round_status': "In progress" if current_round else "Not started",
+    })
 
 # Modules
 @login_required
 @is_organizer
 @is_event_creator
 def manage_access(request, uuid, event_name):
-    event = Event.objects.get(uuid = uuid, creator = request.user)
+    event = get_object_or_404(Event, uuid=uuid, creator=request.user)
     user_accesses = AccessControl.objects.filter(event=event, event__creator = request.user)
     tpu = user_accesses.values("user__id", "user__first_name", "user__last_name", "user__email").distinct()
     
-    acts = user_accesses.exclude(content_type__model__in=["eventtrack", "event"]).distinct().values("user__first_name","user__last_name", "user__id", "object_id").annotate(
+    round_scoped_models = [
+        "eventround", "registrationconfiguration", "jurypanelconfiguration",
+        "filesubmissionmanager", "attendanceconfiguration",
+        "supportfileeventconfiguration",
+    ]
+    acts = user_accesses.filter(
+        content_type__model__in=round_scoped_models
+    ).distinct().values(
+        "user__first_name", "user__last_name", "user__id", "object_id"
+    ).annotate(
         round_name=Subquery(
-            EventRound.objects.filter(id=OuterRef("object_id")).values("round_name")),
+            EventRound.objects.filter(
+                id=OuterRef("object_id"), track__event=event
+            ).values("round_name")),
         track_name=Subquery(
-            EventRound.objects.filter(id=OuterRef("object_id")).values("track__track_name")))
+            EventRound.objects.filter(
+                id=OuterRef("object_id"), track__event=event
+            ).values("track__track_name")))
 
     delegatory_scopes = user_accesses.values("user__id", "user__first_name", "user__last_name", "user__email").distinct()
 
@@ -241,7 +473,7 @@ def manage_access(request, uuid, event_name):
 @has_event_access
 # @can_read_module(module_name="registrationconfiguration")
 def registration_configuration(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds = request.permission_service.eligible_round_per_module(module_name="registrationconfiguration", event_uuid=uuid)
     reg_configs = (
         RegistrationConfiguration.objects
@@ -265,228 +497,148 @@ def registration_configuration(request, uuid, event_name):
 @has_event_access
 @can_update_module(module_name="registrationconfiguration")
 def edit_registration_config(request, uuid, event_name, round_id, config_id):
-    event  = Event.objects.get(uuid=uuid)
-    config = RegistrationConfiguration.objects.select_related(
-        "round", "round__track", "team_configuration"
-    ).get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(
+        RegistrationConfiguration.objects.select_related("round", "round__track", "team_configuration"),
+        id=config_id, round_id=round_id, round__track__event=event,
+    )
+
+    from participate.models import Registration
+    if Registration.objects.filter(round=config.round).exists():
+        return HttpResponse("Registration configuration is read-only after participants register.", status=409)
 
     # ── POST: wipe-and-replace ─────────────────────────────────────────
     if request.method == "POST":
         fd = request.POST
 
-        # Scalar fields
-        config.registration_start = fd.get("registration_start")
-        config.registration_end   = fd.get("registration_end")
-        config.max_participants   = fd.get("max_participants") or None
-        tc_id = fd.get("team_configuration")
-        config.team_configuration = (
-            TeamConfiguration.objects.filter(id=tc_id).first() if tc_id else None
-        )
-        # Checkboxes are only present in POST when checked
-        config.allow_internal_registration = "allow_internal_registration" in fd
-        config.allow_external_registration = "allow_external_registration" in fd
-        config.allow_faculty_registration  = "allow_faculty_registration"  in fd
-        # Cohort-only override
-        cohort_ids = fd.getlist("only_cohort_registration[]")
-        config.save()
-        if cohort_ids:
-            config.only_cohort_registration.set(Cohort.objects.filter(id__in=[int(i) for i in cohort_ids]))
-        else:
-            config.only_cohort_registration.clear()
-
-        # Wipe all existing scope maps, then rebuild from submitted data
-        RegistrationScopeMap.objects.filter(registration_config=config).delete()
-
-        scope_maps = []
-
-        # MCET Students — payload per card: {"dept": id, "yos": [id, ...]}
-        for entry_json in fd.getlist("scope_student[]"):
-            entry = json.loads(entry_json)
-            dept  = Department.objects.get(id=entry["dept"])
-            yos   = entry.get("yos", [])
-            if yos:
-                for yos_id in yos:
-                    scope_maps.append(RegistrationScopeMap(
-                        registration_config=config,
-                        scope_type="MCET Student",
-                        department=dept,
-                        year_of_study=YearOfStudy.objects.get(id=yos_id),
-                    ))
+        form = RegistrationConfigurationForm(fd, instance=config, round=config.round)
+        if not form.is_valid():
+            return render(request, "orchestrate/edit_registration_config.html", _registration_edit_context(event, config, form=form), status=400)
+        try:
+            cohort_ids, parsed_scopes = _parse_registration_scope_data(fd, event.creator)
+        except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+            return HttpResponse("Invalid registration scope data.", status=400)
+        with transaction.atomic():
+            config = form.save(commit=False)
+            config.allow_internal_registration = "allow_internal_registration" in fd
+            config.allow_external_registration = "allow_external_registration" in fd
+            config.allow_faculty_registration = "allow_faculty_registration" in fd
+            config.save()
+            if cohort_ids:
+                config.only_cohort_registration.set(Cohort.objects.filter(creator=event.creator, pk__in=cohort_ids))
             else:
+                config.only_cohort_registration.clear()
+
+            RegistrationScopeMap.objects.filter(registration_config=config).delete()
+            scope_maps = []
+            for field, scope_type in (
+                ("scope_student[]", "MCET Student"),
+                ("scope_external[]", "External Student"),
+            ):
+                for entry in parsed_scopes[field]:
+                    dept = Department.objects.get(id=entry["dept"])
+                    yos = entry.get("yos", [])
+                    if yos:
+                        for yos_id in yos:
+                            scope_maps.append(RegistrationScopeMap(
+                                registration_config=config,
+                                scope_type=scope_type,
+                                department=dept,
+                                year_of_study=YearOfStudy.objects.get(id=yos_id),
+                            ))
+                    else:
+                        scope_maps.append(RegistrationScopeMap(
+                            registration_config=config,
+                            scope_type=scope_type,
+                            department=dept,
+                            year_of_study=None,
+                        ))
+            for entry in parsed_scopes["scope_faculty[]"]:
+                dept = Department.objects.get(id=entry["dept"])
                 scope_maps.append(RegistrationScopeMap(
                     registration_config=config,
-                    scope_type="MCET Student",
+                    scope_type="Faculty",
                     department=dept,
                     year_of_study=None,
                 ))
-
-        # External Students — same payload structure
-        for entry_json in fd.getlist("scope_external[]"):
-            entry = json.loads(entry_json)
-            dept  = Department.objects.get(id=entry["dept"])
-            yos   = entry.get("yos", [])
-            if yos:
-                for yos_id in yos:
-                    scope_maps.append(RegistrationScopeMap(
-                        registration_config=config,
-                        scope_type="External Student",
-                        department=dept,
-                        year_of_study=YearOfStudy.objects.get(id=yos_id),
-                    ))
-            else:
-                scope_maps.append(RegistrationScopeMap(
-                    registration_config=config,
-                    scope_type="External Student",
-                    department=dept,
-                    year_of_study=None,
-                ))
-
-        # Faculty — payload: {"dept": id, "yos": []} (no yos by design)
-        for entry_json in fd.getlist("scope_faculty[]"):
-            entry = json.loads(entry_json)
-            dept  = Department.objects.get(id=entry["dept"])
-            scope_maps.append(RegistrationScopeMap(
-                registration_config=config,
-                scope_type="Faculty",
-                department=dept,
-                year_of_study=None,
-            ))
-
-        RegistrationScopeMap.objects.bulk_create(scope_maps)
+            RegistrationScopeMap.objects.bulk_create(scope_maps)
         return redirect(reverse(
             "registration_configuration",
             kwargs={"uuid": event.uuid, "event_name": event.event_name},
         ))
 
-
-    SCOPE_KEY = {
-        "MCET Student":     "student",
-        "External Student": "external",
-        "Faculty":          "faculty",
-    }
-
-    raw_scopes = (
-        RegistrationScopeMap.objects
-        .filter(registration_config=config)
-        .select_related("department", "year_of_study")
-    )
-
-    # Group: category → dept_id → card dict
-    grouped = {}
-    for row in raw_scopes:
-        cat     = SCOPE_KEY[row.scope_type]
-        dept_id = row.department_id
-        grouped.setdefault(cat, {})
-        if dept_id not in grouped[cat]:
-            grouped[cat][dept_id] = {
-                "dept":       dept_id,
-                "dept_label": row.department.name,
-                "yos":        [],
-            }
-        if row.year_of_study_id:
-            grouped[cat][dept_id]["yos"].append({
-                "id":    row.year_of_study_id,
-                "label": row.year_of_study.name,
-            })
-
-    scope_prefill = {
-        cat: list(dept_map.values())
-        for cat, dept_map in grouped.items()
-    }
-
-    selected_cohort_ids = list(config.only_cohort_registration.values_list("id", flat=True))
-
-    context = {
-        "event":               event,
-        "config":              config,
-        "team_configs":        TeamConfiguration.objects.filter(round__track__event=event),
-        "depts":               Department.objects.all(),
-        "yos":                 YearOfStudy.objects.all(),
-        "scope_prefill":       json.dumps(scope_prefill),
-        "cohorts":             Cohort.objects.all(),
-        "selected_cohort_ids": selected_cohort_ids,
-    }
-    return render(request, "orchestrate/edit_registration_config.html", context)
+    return render(request, "orchestrate/edit_registration_config.html", _registration_edit_context(event, config))
 
 @login_required
 @has_event_access
 @can_create_module(module_name="registrationconfiguration")
 def create_registration_config(request, uuid, event_name):
-    event  = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     existing_rounds = RegistrationConfiguration.objects.filter(round__track__event=event).values("round__id")
-    AccessControl.objects.filter(event=event, content_type__model="registrationconfiguration", code_name__icontains="create").values("object_id")
-    eligible_rounds = EventRound.objects.filter(id__in = request.permission_service.eligible_round_per_module("registrationconfiguration", uuid)).exclude(id__in=Subquery(existing_rounds)).select_related("track")
+    eligible_rounds = EventRound.objects.filter(
+        id__in=request.permission_service.create_eligible_rounds_per_module("registrationconfiguration", uuid),
+        track__event=event,
+    ).exclude(id__in=Subquery(existing_rounds)).select_related("track")
 
     if request.method == "POST":
-        fd = request.POST        
-        config = RegistrationConfiguration.objects.create(
-            round=eligible_rounds.get(id=fd.get("round_id")),
-            registration_start=fd.get("registration_start"),
-            registration_end=fd.get("registration_end"),
-            max_participants=fd.get("max_participants") or None,
-            team_configuration=TeamConfiguration.objects.filter(id=fd.get("team_configuration")).first() if fd.get("team_configuration") else None,
-            allow_internal_registration = "allow_internal_registration" in fd,
-            allow_external_registration = "allow_external_registration" in fd,
-            allow_faculty_registration  = "allow_faculty_registration"  in fd,
-        )
-        cohort_ids = fd.getlist("only_cohort_registration[]")
-        if cohort_ids:
-            config.only_cohort_registration.set(Cohort.objects.filter(id__in=[int(i) for i in cohort_ids]))
-        
-        scope_maps = []
-        for entry_json in fd.getlist("scope_student[]"):
-            entry = json.loads(entry_json)
-            dept  = Department.objects.get(id=entry["dept"])
-            yos   = entry.get("yos", [])
-            if yos:
-                for yos_id in yos:
-                    scope_maps.append(RegistrationScopeMap(
-                        registration_config=config,
-                        scope_type="MCET Student",
-                        department=dept,
-                        year_of_study=YearOfStudy.objects.get(id=yos_id),
-                    ))
-            else:
+        fd = request.POST
+        round_obj = get_object_or_404(eligible_rounds, id=fd.get("round_id"))
+        form = RegistrationConfigurationForm(fd, round=round_obj)
+        if not form.is_valid():
+            return render(request, "orchestrate/create_registration_config.html", {
+                "event": event,
+                "eligible_rounds": eligible_rounds,
+                "team_configs": TeamConfiguration.objects.filter(event=event),
+                "depts": Department.objects.all(),
+                "yos": YearOfStudy.objects.all(),
+                "cohorts": Cohort.objects.filter(creator=event.creator),
+                "form": form,
+            }, status=400)
+        try:
+            cohort_ids, parsed_scopes = _parse_registration_scope_data(fd, event.creator)
+        except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+            return HttpResponse("Invalid registration scope data.", status=400)
+
+        with transaction.atomic():
+            config = form.save(commit=False)
+            config.round = round_obj
+            config.creator = request.user
+            config.save()
+            if cohort_ids:
+                config.only_cohort_registration.set(Cohort.objects.filter(creator=event.creator, pk__in=cohort_ids))
+
+            scope_maps = []
+            for field, scope_type in (
+                ("scope_student[]", "MCET Student"),
+                ("scope_external[]", "External Student"),
+            ):
+                for entry in parsed_scopes[field]:
+                    dept = Department.objects.get(id=entry["dept"])
+                    yos = entry.get("yos", [])
+                    if yos:
+                        for yos_id in yos:
+                            scope_maps.append(RegistrationScopeMap(
+                                registration_config=config,
+                                scope_type=scope_type,
+                                department=dept,
+                                year_of_study=YearOfStudy.objects.get(id=yos_id),
+                            ))
+                    else:
+                        scope_maps.append(RegistrationScopeMap(
+                            registration_config=config,
+                            scope_type=scope_type,
+                            department=dept,
+                            year_of_study=None,
+                        ))
+            for entry in parsed_scopes["scope_faculty[]"]:
+                dept = Department.objects.get(id=entry["dept"])
                 scope_maps.append(RegistrationScopeMap(
                     registration_config=config,
-                    scope_type="MCET Student",
+                    scope_type="Faculty",
                     department=dept,
                     year_of_study=None,
                 ))
-
-        # External Students — same payload structure
-        for entry_json in fd.getlist("scope_external[]"):
-            entry = json.loads(entry_json)
-            dept  = Department.objects.get(id=entry["dept"])
-            yos   = entry.get("yos", [])
-            if yos:
-                for yos_id in yos:
-                    scope_maps.append(RegistrationScopeMap(
-                        registration_config=config,
-                        scope_type="External Student",
-                        department=dept,
-                        year_of_study=YearOfStudy.objects.get(id=yos_id),
-                    ))
-            else:
-                scope_maps.append(RegistrationScopeMap(
-                    registration_config=config,
-                    scope_type="External Student",
-                    department=dept,
-                    year_of_study=None,
-                ))
-
-        # Faculty — payload: {"dept": id, "yos": []} (no yos by design)
-        for entry_json in fd.getlist("scope_faculty[]"):
-            entry = json.loads(entry_json)
-            dept  = Department.objects.get(id=entry["dept"])
-            scope_maps.append(RegistrationScopeMap(
-                registration_config=config,
-                scope_type="Faculty",
-                department=dept,
-                year_of_study=None,
-            ))
-
-        RegistrationScopeMap.objects.bulk_create(scope_maps)
+            RegistrationScopeMap.objects.bulk_create(scope_maps)
         return redirect(reverse(
             "registration_configuration",
             kwargs={"uuid": event.uuid, "event_name": event.event_name},
@@ -496,18 +648,25 @@ def create_registration_config(request, uuid, event_name):
     context = {
         "event":           event,
         "eligible_rounds": eligible_rounds,
-        "team_configs":    TeamConfiguration.objects.filter(round__track__event=event),
+        "team_configs":    TeamConfiguration.objects.filter(event=event),
         "depts":           Department.objects.all(),
         "yos":             YearOfStudy.objects.all(),
-        "cohorts":         Cohort.objects.all(),
+        "cohorts":         Cohort.objects.filter(creator=event.creator),
     }
     return render(request, "orchestrate/create_registration_config.html", context)
 
 @login_required
 @can_delete_module(module_name="registrationconfiguration")
+@require_POST
 def delete_registration_config(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    config = RegistrationConfiguration.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(
+        RegistrationConfiguration, id=config_id, round_id=round_id,
+        round__track__event=event,
+    )
+    from participate.models import Registration
+    if Registration.objects.filter(round=config.round).exists():
+        return HttpResponse("Registration configuration cannot be deleted after participants register.", status=409)
     config.delete()
 
     return redirect(reverse(
@@ -518,7 +677,7 @@ def delete_registration_config(request, uuid, event_name, round_id, config_id):
 @login_required
 @has_event_access
 def jury_panel_list(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds = request.permission_service.eligible_round_per_module(module_name="jurypanelconfiguration", event_uuid=uuid)
     
     panels = JuryPanelConfiguration.objects.filter(
@@ -535,42 +694,38 @@ def jury_panel_list(request, uuid, event_name):
 @has_event_access
 @can_create_module(module_name="jurypanelconfiguration")
 def create_jury_config(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
-    existing_rounds = JuryPanelConfiguration.objects.filter(round__track__event=event).values("round__id")
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds_ids = request.permission_service.create_eligible_rounds_per_module("jurypanelconfiguration", uuid)
-    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids)
+    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids, track__event=event)
 
     if request.method == "POST":
         fd = request.POST
-        round_obj = eligible_rounds.get(id=fd.get("round_id"))
-    
-        template_id = fd.get("evaluation_template")
-        template = EvaluationTemplate.objects.filter(id=template_id).first() if template_id else None
-        panel = JuryPanelConfiguration.objects.create(
-            round=round_obj,
-            jury_panel_name=fd.get("jury_panel_name"),
-            judging_window_start=fd.get("judging_window_start"),
-            judging_window_end=fd.get("judging_window_end"),
-            evaluation_template=template,
-            creator=request.user
-        )
+        round_obj = get_object_or_404(eligible_rounds, id=fd.get("round_id"))
+        panel_form = JuryPanelConfigurationForm(fd, round=round_obj)
+        if not panel_form.is_valid():
+            return render(request, "orchestrate/create_jury_configuration.html", {"event": event, "eligible_rounds": eligible_rounds, "templates": EvaluationTemplate.objects.filter(event=event), "form": panel_form}, status=400)
+        try:
+            existing_user_ids = [int(u) for u in fd.getlist("existing_users[]")]
+        except (ValueError, TypeError):
+            return HttpResponse("Invalid jury member selection.", status=400)
+        with transaction.atomic():
+            panel = panel_form.save(commit=False)
+            panel.round = round_obj
+            panel.creator = request.user
+            panel.save()
 
-        existing_users = fd.getlist("existing_users[]")
-        invited_users = fd.getlist("invited_users[]")
-        to_user_group = []
-        if existing_users:
-            users_to_add = CustomUser.objects.filter(id__in=[int(u) for u in existing_users])
-            panel.juries.add(*users_to_add)
-            to_user_group = users_to_add
+            invited_users = fd.getlist("invited_users[]")
+            to_user_group = []
+            if existing_user_ids:
+                users_to_add = CustomUser.objects.filter(id__in=existing_user_ids)
+                panel.juries.add(*users_to_add)
+                to_user_group = list(users_to_add)
 
-        # Send Email for New Users
-        send_onboarding_invitations(invited_users, event, JuryPanelConfiguration, panel.id, "Jury Panel Member")
-        
-        # Send Invitation Email for Existing Users
-        success_msg = "Jury Configuration successfully created."
-        if request.POST.get("intimation_email") == "1":
-            send_jury_invitation_email(to_user_group, panel)
-            success_msg += " Jury Invitation Email has been sent to Jury Members."
+            send_onboarding_invitations(invited_users, event, JuryPanelConfiguration, panel.id, "Jury Panel Member")
+            success_msg = "Jury Configuration successfully created."
+            if request.POST.get("intimation_email") == "1":
+                send_jury_invitation_email(to_user_group, panel)
+                success_msg += " Jury Invitation Email has been sent to Jury Members."
         messages.success(request, success_msg)
         return redirect(reverse('jury_panel_list', kwargs={"uuid": event.uuid, "event_name": event.event_name}))
 
@@ -587,86 +742,60 @@ def create_jury_config(request, uuid, event_name):
 @has_event_access
 @can_update_module(module_name="jurypanelconfiguration")
 def edit_jury_config(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    existing_rounds = JuryPanelConfiguration.objects.filter(round__track__event=event).values("round__id")
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds_ids = request.permission_service.eligible_round_per_module("jurypanelconfiguration", uuid)
-    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids)
+    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids, track__event=event)
 
-    config = JuryPanelConfiguration.objects.get(id=config_id)
+    config = get_object_or_404(
+        JuryPanelConfiguration, id=config_id, round_id=round_id,
+        round__track__event=event,
+    )
 
     if request.method == "POST":
         fd = request.POST
-        
-        # Update config fields
-        config.jury_panel_name = fd.get("jury_panel_name")
-        config.judging_window_start = fd.get("judging_window_start")
-        config.judging_window_end = fd.get("judging_window_end")
-        
-        template_id = fd.get("evaluation_template")
-        config.evaluation_template = EvaluationTemplate.objects.filter(id=template_id).first() if template_id else None
-        
-        config.save()
+        panel_form = JuryPanelConfigurationForm(fd, instance=config, round=config.round)
+        if not panel_form.is_valid():
+            return render(request, "orchestrate/edit_jury_configuration.html", _jury_edit_context(event, config, form=panel_form), status=400)
+        try:
+            existing_user_ids = [int(u) for u in fd.getlist("existing_users[]")]
+        except (ValueError, TypeError):
+            return HttpResponse("Invalid jury member selection.", status=400)
+        with transaction.atomic():
+            config = panel_form.save(commit=False)
+            config.save()
 
-        # Update Users: Wipe and Replace
-        existing_users = fd.getlist("existing_users[]")
-        config.juries.clear()
-        if existing_users:
-            users_to_add = CustomUser.objects.filter(id__in=[int(u) for u in existing_users])
-            config.juries.add(*users_to_add)
+            config.juries.clear()
+            if existing_user_ids:
+                users_to_add = CustomUser.objects.filter(id__in=existing_user_ids)
+                config.juries.add(*users_to_add)
 
-        # Handle Invited Users
-        submitted_invited_emails = [email.lower() for email in fd.getlist("invited_users[]")]
-        existing_invitations = UserInvitation.objects.filter(
-            context_model=ContentType.objects.get_for_model(JuryPanelConfiguration), 
-            context_object_id=config.id, 
-            purpose="Jury Panel Member", 
-            accepted=False
-        )
-        
-        # 1. Revoke invites that are no longer in the submitted list
-        invites_to_revoke = existing_invitations.exclude(email__in=submitted_invited_emails)
-        invites_to_revoke.delete()
-
-        # 2. Send invites to newly added emails
-        existing_emails = list(existing_invitations.values_list('email', flat=True))
-        new_invites_to_send = [e for e in submitted_invited_emails if e not in existing_emails]
-
-        if new_invites_to_send:
-            send_onboarding_invitations(new_invites_to_send, event, JuryPanelConfiguration, config.id, "Jury Panel Member")
+            submitted_invited_emails = [email.lower() for email in fd.getlist("invited_users[]")]
+            existing_invitations = UserInvitation.objects.filter(
+                context_model=ContentType.objects.get_for_model(JuryPanelConfiguration),
+                context_object_id=config.id,
+                purpose="Jury Panel Member",
+                accepted=False,
+            )
+            existing_emails = list(existing_invitations.values_list('email', flat=True))
+            existing_invitations.exclude(email__in=submitted_invited_emails).delete()
+            new_invites_to_send = [e for e in submitted_invited_emails if e not in existing_emails]
+            if new_invites_to_send:
+                send_onboarding_invitations(new_invites_to_send, event, JuryPanelConfiguration, config.id, "Jury Panel Member")
 
         return redirect(reverse('jury_panel_list', kwargs={"uuid": event.uuid, "event_name": event.event_name}))
 
-    templates = EvaluationTemplate.objects.filter(event = event)
-    
-    # Passing existing data for pre-population
-    juries_data = [
-        {"id": user.id, "name": user.get_full_name() or f"{user.first_name} {user.last_name}".strip(), "email": user.email}
-        for user in config.juries.all()
-    ]
-    
-    invited_qs = UserInvitation.objects.filter(
-        context_model=ContentType.objects.get_for_model(JuryPanelConfiguration), 
-        context_object_id=config.id, 
-        purpose="Jury Panel Member", 
-        accepted=False
-    )
-    invited_data = [{"email": inv.email} for inv in invited_qs]
-
-    context = {
-        "event": event,
-        "config": config,
-        "templates": templates,
-        "juries_data_json": juries_data,
-        "invited_data_json": invited_data,
-    }
-    return render(request, "orchestrate/edit_jury_configuration.html", context)
+    return render(request, "orchestrate/edit_jury_configuration.html", _jury_edit_context(event, config))
 
 
 @login_required
 @can_delete_module(module_name="jurypanelconfiguration")
+@require_POST
 def delete_jury_config(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    config = JuryPanelConfiguration.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(
+        JuryPanelConfiguration, id=config_id, round_id=round_id,
+        round__track__event=event,
+    )
     
     if request.method == "POST":
         try:
@@ -685,8 +814,8 @@ def delete_jury_config(request, uuid, event_name, round_id, config_id):
 @has_event_access
 def evaluation_template_list(request, uuid, event_name):
     templates = []
-    event = Event.objects.get(uuid=uuid)
-    if request.permission_service._is_event_creator(event.id) or request.permission_service.can_read_es_module("teamconfiguration", uuid):
+    event = get_object_or_404(Event, uuid=uuid)
+    if request.permission_service._is_event_creator(event.id) or request.permission_service.can_read_es_module("jurypanelconfiguration", uuid):
         templates = EvaluationTemplate.objects.filter(event=event).annotate(criteria_count=Count('criteria')).order_by('-created_at')
     
     context = {
@@ -699,37 +828,35 @@ def evaluation_template_list(request, uuid, event_name):
 @has_event_access
 @can_create_es_module(module_name="jurypanelconfiguration")
 def create_evaluation_template(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
 
     if request.method == "POST":
-        template_name = request.POST.get("template_name")
-        criteria_data_str = request.POST.get("criteria_data", "[]")
+        template_name = (request.POST.get("template_name") or "").strip()
         try:
-            criteria_data = json.loads(criteria_data_str)
-        except json.JSONDecodeError:
-            criteria_data = []
+            criteria_data = _validated_criteria_data(request.POST.get("criteria_data", "[]"))
+        except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
+            return HttpResponse("Invalid evaluation criteria.", status=400)
+        if not template_name:
+            return HttpResponse("Template name is required.", status=400)
 
-
-        # Create the template
-        template = EvaluationTemplate.objects.create(
-            event=event,
-            template_name=template_name,
-            creator=request.user
-        )
-
-        # Bulk create evaluation criteria and assign them
-        if criteria_data:
-            new_criteria = [
-                EvaluationCriteria(
-                    criteria_title=c.get("title", ""),
-                    max_score=int(c.get("max_score", 10)),
-                    weightage=float(c.get("weightage", 1.0)),
-                    creator=request.user
-                )
-                for c in criteria_data
-            ]
-            created_criteria = EvaluationCriteria.objects.bulk_create(new_criteria)
-            template.criteria.set(created_criteria)
+        with transaction.atomic():
+            template = EvaluationTemplate.objects.create(
+                event=event,
+                template_name=template_name,
+                creator=request.user
+            )
+            if criteria_data:
+                new_criteria = [
+                    EvaluationCriteria(
+                        criteria_title=c["title"],
+                        max_score=c["max_score"],
+                        weightage=c["weightage"],
+                        creator=request.user
+                    )
+                    for c in criteria_data
+                ]
+                created_criteria = EvaluationCriteria.objects.bulk_create(new_criteria)
+                template.criteria.set(created_criteria)
 
         messages.success(request, "Evaluation template created successfully.")
         return redirect(reverse("evaluation_template_list", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
@@ -742,35 +869,54 @@ def create_evaluation_template(request, uuid, event_name):
 @has_event_access
 @can_update_es_module(module_name="jurypanelconfiguration")
 def edit_evaluation_template(request, uuid, event_name, template_id):
-    event = Event.objects.get(uuid=uuid)
-    template = EvaluationTemplate.objects.prefetch_related('criteria').get(id=template_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    template = get_object_or_404(
+        EvaluationTemplate.objects.prefetch_related('criteria'),
+        id=template_id, event=event,
+    )
 
     if request.method == "POST":
-        template.template_name = request.POST.get("template_name")
-        template.save()
-
-        criteria_data_str = request.POST.get("criteria_data", "[]")
         try:
-            criteria_data = json.loads(criteria_data_str)
-        except json.JSONDecodeError:
-            criteria_data = []
+            criteria_data = _validated_criteria_data(request.POST.get("criteria_data", "[]"))
+        except (json.JSONDecodeError, ValueError, TypeError, AttributeError):
+            return HttpResponse("Invalid evaluation criteria.", status=400)
+        template_name = request.POST.get("template_name", "").strip()
+        if not template_name:
+            return HttpResponse("Template name is required.", status=400)
+        resolved_criteria = []
+        seen_ids = set()
+        for row in criteria_data:
+            criteria_id = row.get("id")
+            values = {
+                "criteria_title": row["title"],
+                "max_score": row["max_score"],
+                "weightage": row["weightage"],
+            }
+            if criteria_id:
+                if not isinstance(criteria_id, int) or isinstance(criteria_id, bool) or criteria_id <= 0 or criteria_id in seen_ids:
+                    return HttpResponse("Invalid evaluation criteria.", status=400)
+                criterion = template.criteria.filter(pk=criteria_id).first()
+                if criterion is None:
+                    return HttpResponse("Invalid evaluation criteria.", status=400)
+                seen_ids.add(criteria_id)
+                resolved_criteria.append((criterion, values))
+            else:
+                resolved_criteria.append((None, values))
 
-        # Wipe and Replace strategy
-        old_criteria = template.criteria.all()
-        old_criteria.delete()
-
-        if criteria_data:
-            new_criteria = [
-                EvaluationCriteria(
-                    criteria_title=c.get("title", ""),
-                    max_score=int(c.get("max_score", 10)),
-                    weightage=float(c.get("weightage", 1.0)),
-                    creator=request.user
-                )
-                for c in criteria_data
-            ]
-            created_criteria = EvaluationCriteria.objects.bulk_create(new_criteria)
-            template.criteria.set(created_criteria)
+        with transaction.atomic():
+            template.template_name = template_name
+            template.save()
+            retained_ids = []
+            for criterion, values in resolved_criteria:
+                if criterion is None:
+                    criterion = EvaluationCriteria.objects.create(**values, creator=request.user)
+                    template.criteria.add(criterion)
+                else:
+                    for field, value in values.items():
+                        setattr(criterion, field, value)
+                    criterion.save()
+                retained_ids.append(criterion.pk)
+            template.criteria.remove(*template.criteria.exclude(pk__in=retained_ids))
 
         messages.success(request, "Evaluation template updated successfully.")
         return redirect(reverse("evaluation_template_list", kwargs={"uuid": event.uuid, "event_name": event.event_name}))
@@ -778,13 +924,13 @@ def edit_evaluation_template(request, uuid, event_name, template_id):
     # Prepare existing criteria formatted as JSON for the frontend
     existing_criteria = [
         {
+            "id": c.pk,
             "title": c.criteria_title,
             "max_score": c.max_score,
             "weightage": c.weightage
         }
         for c in template.criteria.all()
     ]
-    print(existing_criteria)
 
     return render(request, "orchestrate/edit_evaluation_template.html", {
         "event": event,
@@ -795,15 +941,19 @@ def edit_evaluation_template(request, uuid, event_name, template_id):
 @login_required
 @has_event_access
 @can_delete_es_module(module_name="jurypanelconfiguration")
+@require_POST
 def delete_evaluation_template(request, uuid, event_name, template_id):
-    event = Event.objects.get(uuid=uuid)
-    template = EvaluationTemplate.objects.get(id=template_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    template = get_object_or_404(EvaluationTemplate, id=template_id, event=event)
     
     if request.method == "POST":
-        # Delete criteria explicitly as chosen
+        criteria = list(template.criteria.all())
         try:
-            template.criteria.all().delete()
-            template.delete()
+            with transaction.atomic():
+                template.delete()
+                for criterion in criteria:
+                    if not criterion.evaluationtemplate_set.exists():
+                        criterion.delete()
             messages.success(request, "Evaluation template deleted successfully.")
 
         except ProtectedError:
@@ -821,7 +971,7 @@ def delete_evaluation_template(request, uuid, event_name, template_id):
 @login_required
 @has_event_access
 def team_configuration_list(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     configs = ()
     if request.permission_service._is_event_creator(event.id) or request.permission_service.can_read_es_module("teamconfiguration", uuid):
         configs = (		
@@ -840,17 +990,16 @@ def team_configuration_list(request, uuid, event_name):
 @has_event_access
 @can_create_es_module(module_name="teamconfiguration")
 def create_team_config(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
 
     if request.method == "POST":
-        fd = request.POST
-        TeamConfiguration.objects.create(
-			event = event,
-            team_configuration_name=fd.get("team_configuration_name"),
-            min_team_size=int(fd.get("min_team_size", 2)),
-            max_team_size=int(fd.get("max_team_size", 2)),
-            creator=request.user,
-        )
+        form = TeamConfigurationForm(request.POST)
+        if not form.is_valid():
+            return render(request, "orchestrate/create_team_config.html", {"event": event, "form": form}, status=400)
+        config = form.save(commit=False)
+        config.event = event
+        config.creator = request.user
+        config.save()
         messages.success(request, "Team configuration created successfully.")
         return redirect(reverse(
             "team_configuration_list",
@@ -866,15 +1015,18 @@ def create_team_config(request, uuid, event_name):
 @has_event_access
 @can_update_es_module(module_name="teamconfiguration")
 def edit_team_config(request, uuid, event_name, config_id):
-    event = Event.objects.get(uuid=uuid)
-    config = TeamConfiguration.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(TeamConfiguration, id=config_id, event=event)
 
     if request.method == "POST":
-        fd = request.POST
-        config.team_configuration_name = fd.get("team_configuration_name")
-        config.min_team_size = int(fd.get("min_team_size", 2))
-        config.max_team_size = int(fd.get("max_team_size", 2))
-        config.save()
+        if RegistrationConfiguration.objects.filter(
+            team_configuration=config, round__registrations__isnull=False,
+        ).exists():
+            return HttpResponse("Team configurations with participant registrations cannot be edited.", status=409)
+        form = TeamConfigurationForm(request.POST, instance=config)
+        if not form.is_valid():
+            return render(request, "orchestrate/edit_team_config.html", {"event": event, "config": config, "form": form}, status=400)
+        form.save()
         messages.success(request, "Team configuration updated successfully.")
         return redirect(reverse(
             "team_configuration_list",
@@ -889,9 +1041,10 @@ def edit_team_config(request, uuid, event_name, config_id):
 
 @login_required
 @can_delete_es_module(module_name="teamconfiguration")
+@require_POST
 def delete_team_config(request, uuid, event_name, config_id):
-    event = Event.objects.get(uuid=uuid)
-    config = TeamConfiguration.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    config = get_object_or_404(TeamConfiguration, id=config_id, event=event)
 
     if request.method == "POST":
         try:
@@ -907,6 +1060,8 @@ def delete_team_config(request, uuid, event_name, config_id):
     ))
 
 
+@login_required
+@is_organizer
 def testemail(request):
     return render(request, 'orchestrate/test-email.html')
 
@@ -918,7 +1073,7 @@ def testemail(request):
 @login_required
 @has_event_access
 def file_submission_list(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
+    event = get_object_or_404(Event, uuid=uuid)
     eligible_rounds = request.permission_service.eligible_round_per_module(module_name="filesubmissionmanager", event_uuid=uuid)
 
     managers = (
@@ -939,41 +1094,56 @@ def file_submission_list(request, uuid, event_name):
 @has_event_access
 @can_create_module(module_name="filesubmissionmanager")
 def create_file_submission(request, uuid, event_name):
-    event = Event.objects.get(uuid=uuid)
-    eligible_rounds_ids = request.permission_service.eligible_round_per_module("filesubmissionmanager", uuid)
-    eligible_rounds = EventRound.objects.filter(id__in=eligible_rounds_ids).select_related("track")
+    event = get_object_or_404(Event, uuid=uuid)
+    eligible_rounds_ids = request.permission_service.create_eligible_rounds_per_module("filesubmissionmanager", uuid)
+    eligible_rounds = EventRound.objects.filter(
+        id__in=eligible_rounds_ids, track__event=event
+    ).select_related("track")
 
     if request.method == "POST":
         fd = request.POST
-        round_obj = eligible_rounds.get(id=fd.get("round_id"))
-
-        manager = FileSubmissionManager.objects.create(
-            round=round_obj,
-            context=fd.get("context", ""),
-            description="",
-            creator=request.user,
-        )
-
-        # Process file configuration entries serialized as JSON array
-        file_configs_str = fd.get("file_configs_data", "[]")
+        round_obj = get_object_or_404(eligible_rounds, id=fd.get("round_id"))
         try:
-            file_configs = json.loads(file_configs_str)
-        except json.JSONDecodeError:
-            file_configs = []
+            file_configs = json.loads(fd.get("file_configs_data", "[]"))
+            if not isinstance(file_configs, list):
+                raise ValueError
+        except (json.JSONDecodeError, ValueError):
+            return HttpResponse("Invalid file configuration data.", status=400)
 
-        for fc in file_configs:
-            mime_list = fc.get("file_mime", [])
-            FileSubmissionConfiguration.objects.create(
-                file_submission_manager=manager,
-                file_name=fc.get("file_name", ""),
-                file_description=fc.get("file_description", ""),
-                file_mime=json.dumps(mime_list),
-                max_file_size=fc.get("max_file_size", 0),
-                upload_window_start=fc.get("upload_window_start"),
-                upload_window_end=fc.get("upload_window_end"),
-                creator=request.user,
+        validated_configs = []
+        for item in file_configs:
+            if not isinstance(item, dict):
+                return HttpResponse("Invalid file configuration data.", status=400)
+            mime_value = item.get("file_mime", [])
+            form = FileSubmissionConfigurationForm({
+                "file_name": item.get("file_name", ""),
+                "file_description": item.get("file_description", ""),
+                "file_mime": mime_value if isinstance(mime_value, str) else json.dumps(mime_value),
+                "max_file_size": item.get("max_file_size", 0),
+                "upload_window_start": item.get("upload_window_start"),
+                "upload_window_end": item.get("upload_window_end"),
+            }, round=round_obj)
+            if not form.is_valid():
+                return HttpResponse("Invalid file configuration values.", status=400)
+            validated_configs.append(form.cleaned_data)
+
+        with transaction.atomic():
+            manager = FileSubmissionManager.objects.create(
+                round=round_obj, context=fd.get("context", ""), description="", creator=request.user,
             )
-
+            FileSubmissionConfiguration.objects.bulk_create([
+                FileSubmissionConfiguration(
+                    file_submission_manager=manager,
+                    file_name=values["file_name"],
+                    file_description=values["file_description"],
+                    file_mime=values["file_mime"],
+                    max_file_size=values["max_file_size"],
+                    upload_window_start=values["upload_window_start"],
+                    upload_window_end=values["upload_window_end"],
+                    file_template=values.get("file_template"),
+                    creator=request.user,
+                ) for values in validated_configs
+            ])
         messages.success(request, "File Submission Configuration created successfully.")
         return redirect(reverse(
             "file_submission_list",
@@ -991,37 +1161,65 @@ def create_file_submission(request, uuid, event_name):
 @has_event_access
 @can_update_module(module_name="filesubmissionmanager")
 def edit_file_submission(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    manager = FileSubmissionManager.objects.select_related("round", "round__track").get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    manager = get_object_or_404(
+        FileSubmissionManager.objects.select_related("round", "round__track"),
+        id=config_id, round_id=round_id, round__track__event=event,
+    )
+
+    from participate.models import Registration, RoundFileSubmission
+    if Registration.objects.filter(round=manager.round).exists() or RoundFileSubmission.objects.filter(file_submission_requirement__file_submission_manager=manager).exists():
+        return HttpResponse("File submission settings are read-only after participants register.", status=409)
 
     if request.method == "POST":
         fd = request.POST
-
-        manager.context = fd.get("context", "")
-        manager.description = fd.get("description", "")
-        manager.save()
-
-        # Wipe and replace all file configurations
-        manager.file_requirements.all().delete()
-
-        file_configs_str = fd.get("file_configs_data", "[]")
         try:
-            file_configs = json.loads(file_configs_str)
-        except json.JSONDecodeError:
-            file_configs = []
+            file_configs = json.loads(fd.get("file_configs_data", "[]"))
+            if not isinstance(file_configs, list) or not all(isinstance(item, dict) for item in file_configs):
+                raise ValueError
+        except (json.JSONDecodeError, ValueError):
+            return HttpResponse("Invalid file configuration data.", status=400)
 
-        for fc in file_configs:
-            mime_list = fc.get("file_mime", [])
-            FileSubmissionConfiguration.objects.create(
-                file_submission_manager=manager,
-                file_name=fc.get("file_name", ""),
-                file_description=fc.get("file_description", ""),
-                file_mime=json.dumps(mime_list),
-                max_file_size=fc.get("max_file_size", 0),
-                upload_window_start=fc.get("upload_window_start"),
-                upload_window_end=fc.get("upload_window_end"),
-                creator=request.user,
-            )
+        validated_configs = []
+        seen_row_ids = set()
+        for item in file_configs:
+            mime_value = item.get("file_mime", [])
+            form_data = {
+                "file_name": item.get("file_name", ""),
+                "file_description": item.get("file_description", ""),
+                "file_mime": mime_value if isinstance(mime_value, str) else json.dumps(mime_value),
+                "max_file_size": item.get("max_file_size", 0),
+                "upload_window_start": item.get("upload_window_start"),
+                "upload_window_end": item.get("upload_window_end"),
+            }
+            row_id = item.get("id")
+            row = None
+            if row_id is not None and row_id != "":
+                if isinstance(row_id, bool) or not isinstance(row_id, int) or row_id <= 0 or row_id in seen_row_ids:
+                    return HttpResponse("Invalid file configuration row ID.", status=400)
+                row = manager.file_requirements.filter(pk=row_id).first()
+                if row is None:
+                    return HttpResponse("Invalid file configuration row ID.", status=400)
+                seen_row_ids.add(row_id)
+            form = FileSubmissionConfigurationForm(form_data, instance=row, round=manager.round)
+            if not form.is_valid():
+                return HttpResponse("Invalid file configuration values.", status=400)
+            validated_configs.append((row, form.cleaned_data))
+
+        with transaction.atomic():
+            manager.context = fd.get("context", "")
+            manager.description = fd.get("description", "")
+            manager.save()
+            retained_ids = []
+            for row, values in validated_configs:
+                row = row or FileSubmissionConfiguration()
+                for field in ("file_name", "file_description", "file_mime", "max_file_size", "upload_window_start", "upload_window_end", "file_template"):
+                    setattr(row, field, values.get(field))
+                row.file_submission_manager = manager
+                row.creator = row.creator or request.user
+                row.save()
+                retained_ids.append(row.pk)
+            manager.file_requirements.exclude(pk__in=retained_ids).delete()
 
         messages.success(request, "File Submission Configuration updated successfully.")
         return redirect(reverse(
@@ -1032,6 +1230,7 @@ def edit_file_submission(request, uuid, event_name, round_id, config_id):
     # Prepare existing file configs for frontend pre-population
     existing_configs = [
         {
+            "id": fc.pk,
             "file_name": fc.file_name,
             "file_description": fc.file_description or "",
             "file_mime": json.loads(fc.file_mime) if fc.file_mime else [],
@@ -1052,9 +1251,17 @@ def edit_file_submission(request, uuid, event_name, round_id, config_id):
 
 @login_required
 @can_delete_module(module_name="filesubmissionmanager")
+@require_POST
 def delete_file_submission(request, uuid, event_name, round_id, config_id):
-    event = Event.objects.get(uuid=uuid)
-    manager = FileSubmissionManager.objects.get(id=config_id)
+    event = get_object_or_404(Event, uuid=uuid)
+    manager = get_object_or_404(
+        FileSubmissionManager, id=config_id, round_id=round_id,
+        round__track__event=event,
+    )
+
+    from participate.models import Registration, RoundFileSubmission
+    if Registration.objects.filter(round=manager.round).exists() or RoundFileSubmission.objects.filter(file_submission_requirement__file_submission_manager=manager).exists():
+        return HttpResponse("File submission settings cannot be deleted after participants register.", status=409)
 
     if request.method == "POST":
         try:

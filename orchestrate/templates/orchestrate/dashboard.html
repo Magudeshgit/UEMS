@@ -52,7 +52,7 @@
                 </div>
                 <span class="text-xs font-medium uppercase tracking-wider">Total Events</span>
             </div>
-            <p class="text-3xl font-bold text-slate-900">12</p>
+            <p class="text-3xl font-bold text-slate-900">{{ total_events|default:0 }}</p>
         </div>
 
         <!-- Stat Card 2: Active / Upcoming -->
@@ -68,7 +68,7 @@
                 </div>
                 <span class="text-xs font-medium uppercase tracking-wider">Active</span>
             </div>
-            <p class="text-3xl font-bold text-slate-900">3</p>
+            <p class="text-3xl font-bold text-slate-900">{{ active_events|default:0 }}</p>
         </div>
 
         <!-- Stat Card 3: Registrations -->
@@ -84,7 +84,7 @@
                 </div>
                 <span class="text-xs font-medium uppercase tracking-wider">Registrations</span>
             </div>
-            <p class="text-3xl font-bold text-slate-900">1,240</p>
+            <p class="text-3xl font-bold text-slate-900">{{ total_registrations|default:0 }}</p>
         </div>
 
         <!-- Stat Card 4: Ongoing Rounds -->
@@ -99,7 +99,7 @@
                 </div>
                 <span class="text-xs font-medium uppercase tracking-wider">Live Rounds</span>
             </div>
-            <p class="text-3xl font-bold text-slate-900">2</p>
+            <p class="text-3xl font-bold text-slate-900">{{ live_rounds|default:0 }}</p>
         </div>
     </div>
 
@@ -156,25 +156,24 @@
                         {% endif %}
                     </div>
 
-                    <!-- Progress Bars -->
+                    <!-- Real event metrics -->
                     <div class="space-y-4 mb-4">
                         <div>
                             <div class="flex justify-between text-xs mb-1">
                                 <span class="text-slate-600 font-medium">Registration</span>
-                                <span class="text-slate-900 font-bold">85% (120/140)</span>
+                                {% if event.registration_capacity %}
+                                <span class="text-slate-900 font-bold">{{ event.registration_count|default:0 }} / {{ event.registration_capacity }}</span>
+                                {% else %}
+                                <span class="text-slate-900 font-bold">{{ event.registration_count|default:0 }} registered</span>
+                                {% endif %}
                             </div>
                             <div class="w-full bg-slate-100 rounded-full h-1.5">
-                                <div class="bg-blue-600 h-1.5 rounded-full" style="width: 85%"></div>
+                                <div class="bg-blue-600 h-1.5 rounded-full" style="width: {{ event.registration_percent|default:0 }}%"></div>
                             </div>
                         </div>
-                        <div>
-                            <div class="flex justify-between text-xs mb-1">
-                                <span class="text-slate-600 font-medium">Round 1</span>
-                                <span class="text-slate-900 font-bold">Completed</span>
-                            </div>
-                            <div class="w-full bg-slate-100 rounded-full h-1.5">
-                                <div class="bg-green-500 h-1.5 rounded-full" style="width: 100%"></div>
-                            </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-slate-600 font-medium">Rounds</span>
+                            <span class="text-slate-900 font-bold">{{ event.rounds_count|default:0 }}</span>
                         </div>
                     </div>
                 </div>

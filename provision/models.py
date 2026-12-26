@@ -36,6 +36,9 @@ class Event(models.Model):
     banner = models.ForeignKey("provision.File", null=True, blank=True, on_delete=models.SET_NULL, related_name="event_banner")
     poster = models.ForeignKey("provision.File", null=True, blank=True, on_delete=models.SET_NULL, related_name="event_poster")
     
+    STATUS_CHOICES = [("DRAFT", "Draft"), ("PUBLISHED", "Published"), ("CANCELLED", "Cancelled")]
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="DRAFT")
+
     creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_events")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -46,9 +49,9 @@ class Event(models.Model):
     
     def active_state(self):
         now = timezone.now()
-        if self.event_start < now < self.event_end: return "Ongoing"
+        if self.event_end < now: return "Completed"
         if self.event_start > now: return "Upcoming"
-        if self.event_end < now : return "Completed"
+        if self.event_start <= now <= self.event_end: return "Ongoing"
     
     def formatted_date(self):
         start_str = self.event_start.strftime("%b %d, %Y")
@@ -133,6 +136,8 @@ class RegistrationConfiguration(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def active_state(self):
+        if self.registration_start >= self.registration_end:
+            return "Not set up"
         now = timezone.now()
         if self.registration_start < now < self.registration_end: return "Ongoing"
         if self.registration_start > now: return "Upcoming"
@@ -286,7 +291,7 @@ class SupportFile(models.Model):
     purpose = models.CharField(max_length=255, blank=True, null=True)
 
     def __str__(self):
-        return f"{self.file.original_name} uploaded by {self.user.email} for {self.round.round_name}"
+        return f"{self.file.original_name} uploaded by {self.user.email}"
 class Cohort(models.Model):
     cohort_name = models.CharField(max_length=255)
     cohort_description = models.TextField(blank=True, null=True)
@@ -311,4 +316,4 @@ class AttendanceConfiguration(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Attendance Requirement: {self.attendance_requirement_name}"
+        return f"Attendance Requirement: {self.configuration_name}"

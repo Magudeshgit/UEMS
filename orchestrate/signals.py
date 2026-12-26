@@ -23,9 +23,10 @@ def create_default_consumables(sender, instance, created, **kwargs):
                                               default_round = True
                                               )
     
+    unset_window = timezone.now()
     default_registration_config = RegistrationConfiguration.objects.create(round = default_round,
-                                                                           registration_start = timezone.now(),
-                                                                           registration_end = timezone.now(),
+                                                                           registration_start = unset_window,
+                                                                           registration_end = unset_window,
                                                                            max_participants = 100,
                                                                            
                                                                            creator = instance.creator,

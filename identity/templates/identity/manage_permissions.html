@@ -133,12 +133,12 @@
                                 <div class="my-1 border-t border-slate-100"></div>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_read_event_report" value="read_access"
+                                        type="checkbox" name="perm_read_event_report" value="eventround"
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
                                     Access</label>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_download_event_report" value="download_access"
+                                        type="checkbox" name="perm_download_event_report" value="eventround"
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
                                     Access</label>
                             </div>
@@ -173,12 +173,12 @@
                                 <div class="my-1 border-t border-slate-100"></div>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_read_attendance_report" value="read_access"
+                                        type="checkbox" name="perm_read_attendance_report" value="eventround"
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
                                     Access</label>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_download_attendance_report" value="download_access"
+                                        type="checkbox" name="perm_download_attendance_report" value="eventround"
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
                                     Access</label>
                             </div>
@@ -213,12 +213,12 @@
                                 <div class="my-1 border-t border-slate-100"></div>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_read_evaluation_report" value="read_access"
+                                        type="checkbox" name="perm_read_evaluation_report" value="eventround"
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
                                     Access</label>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_download_evaluation_report" value="download_access"
+                                        type="checkbox" name="perm_download_evaluation_report" value="eventround"
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
                                     Access</label>
                             </div>
@@ -253,12 +253,12 @@
                                 <div class="my-1 border-t border-slate-100"></div>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_read_file_submission_report" value="read_access"
+                                        type="checkbox" name="perm_read_file_submission_report" value="eventround"
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read
                                     Access</label>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_download_file_submission_report" value="download_access"
+                                        type="checkbox" name="perm_download_file_submission_report" value="eventround"
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Download
                                     Access</label>
                             </div>
@@ -546,30 +546,30 @@
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm">
                                     <input type="checkbox"
-                                        {% if not accessProvisoned.supportfileconfiguration %} checked {% endif %}
+                                        {% if not accessProvisoned.supportfileeventconfiguration %} checked {% endif %}
                                         class="h-4 w-4 rounded border-slate-300 text-slate-500 no-access-cb" />
                                     <span class="font-medium text-slate-500">No Access</span>
                                 </label>
                                 <div class="my-1 border-t border-slate-100"></div>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_create_support_file_config" value="supportfileconfiguration"
-                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"create" %} checked {% endif %}
+                                        type="checkbox" name="perm_create_support_file_config" value="supportfileeventconfiguration"
+                                        {% if accessProvisoned.supportfileeventconfiguration|array_contains:"create" %} checked {% endif %}
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Create</label>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_read_support_file_config" value="supportfileconfiguration"
-                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"read" %} checked {% endif %}
+                                        type="checkbox" name="perm_read_support_file_config" value="supportfileeventconfiguration"
+                                        {% if accessProvisoned.supportfileeventconfiguration|array_contains:"read" %} checked {% endif %}
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Read</label>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_update_support_file_config" value="supportfileconfiguration"
-                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"update" %} checked {% endif %}
+                                        type="checkbox" name="perm_update_support_file_config" value="supportfileeventconfiguration"
+                                        {% if accessProvisoned.supportfileeventconfiguration|array_contains:"update" %} checked {% endif %}
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Update</label>
                                 <label
                                     class="flex items-center gap-2.5 px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm text-slate-700"><input
-                                        type="checkbox" name="perm_delete_support_file_config" value="supportfileconfiguration"
-                                        {% if accessProvisoned.supportfileconfiguration|array_contains:"delete" %} checked {% endif %}
+                                        type="checkbox" name="perm_delete_support_file_config" value="supportfileeventconfiguration"
+                                        {% if accessProvisoned.supportfileeventconfiguration|array_contains:"delete" %} checked {% endif %}
                                         class="h-4 w-4 rounded border-slate-300 text-blue-600 perm-cb" /> Delete</label>
                             </div>
                         </div>
@@ -641,12 +641,14 @@
                             d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
                 </button>
-                <a
-                    href="{% url 'revoke_permission' uuid=event.uuid round_id=round.id user_id=user.id %}"
+                <button type="submit"
+                    formaction="{% url 'revoke_permission' uuid=event.uuid round_id=round.id user_id=user.id %}"
+                    formmethod="post"
+                    onclick="return confirm('Are you sure you want to revoke access for this round?')"
                     class="form-submit inline-flex items-center gap-2 justify-center rounded-lg bg-red-600 px-8 py-2.5 text-sm font-medium text-white transition hover:bg-red-800 focus:outline-none focus:ring-4 focus:ring-blue-100">
                     Revoke Access
                     <img src="{% static 'images/alert-circle.svg' %}" class="h-4 w-4 flex-shrink-0 invert" alt="Revoke Icon" />
-                </a>
+                </button>
             </div>
 
         </form>

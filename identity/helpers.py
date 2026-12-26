@@ -1,24 +1,26 @@
 from django.core import signing
 from django.shortcuts import redirect
-from django.core.mail import send_mail
 from django.conf import settings
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.core.exceptions import ObjectDoesNotExist
 from .models import StudentProfile, FacultyProfile, ExternalStudentProfile, YearOfStudy, Department, BaseConfiguration, UserInvitation, AccessControlMap
 from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
+from identity.notifications import notify
 
 def generate_token(data: object, purpose="verification"):
     return signing.dumps({"data": data, "purpose": purpose}, 
                          salt="verification",
                          )
 
-def validate_token(token, expiration=60*15): # Default expiration time of 15 minutes for verification tokens
+def validate_token(token, expiration=60*60*24, expected_purpose=None): # Verification links expire after 24 hours
     try:
-        return signing.loads(token, salt = "verification", max_age = expiration)
-    except (signing.BadSignature, signing.SignatureExpired) as e:
+        payload = signing.loads(token, salt="verification", max_age=expiration)
+    except (signing.BadSignature, signing.SignatureExpired):
         return None
+    if expected_purpose is not None and payload.get("purpose") != expected_purpose:
+        return None
+    return payload
 
 def create_user_profile(user, user_type, data):
     profile = None
@@ -51,14 +53,22 @@ def create_user_profile(user, user_type, data):
     return profile
 
 def handle_invited_user_signup(user):
-    user_invitations = UserInvitation.objects.filter(email=user.email)
-    user_invitations.update(accepted=True)
-
+    user_invitations = list(UserInvitation.objects.filter(email=user.email, accepted=False))
+    organizer_invitation = False
     for invitation in user_invitations:
         context_object = invitation.context_model.get_object_for_this_type(id=invitation.context_object_id)
         context_object.process_user_attachment(user)
+        if (
+            invitation.purpose == "Event Organizing Member"
+            and invitation.context_model.model_class() is AccessControlMap
+        ):
+            organizer_invitation = True
+        invitation.accepted = True
+        invitation.save(update_fields=["accepted"])
 
-    user.groups.add(Group.objects.get(name="organizer"))
+    if organizer_invitation:
+        organizer_group, _ = Group.objects.get_or_create(name="organizer")
+        user.groups.add(organizer_group)
 
 # A minimal function to enforce email verification before allowing access to the system. Can be extended in the future to include other verification mandates.
 def verification_mandate(user):
@@ -81,22 +91,17 @@ def send_verification_email(user):
         "UserEmail": user.email,
     }
 
-    html_content = render_to_string('identity/email/verification_email.html', {
+    context = {
         "VERIFICATION_LINK": f"{settings.BASE_URL}{reverse('verify_email', kwargs={'token': verification_token})}",
         "BASE_URL": settings.BASE_URL,
-        "name": f"{user_details['name']}",
-        "user_type": user_details['user_type'],
-        "RegistrationDate": user_details['RegistrationDate'],
-        "UserEmail": user_details['UserEmail'],
-    })
-    send_mail(
-        subject="MCET UEMS - Verify Your UEMS Account",
-        message="Please verify your email address to complete your registration.",
-        from_email=settings.EMAIL_HOST_USER,
-        recipient_list=[user_details['UserEmail']],
-        html_message=html_content,
-        fail_silently=False,
-    )
+        "name": user_details["name"],
+        "user_type": user_details["user_type"],
+        "RegistrationDate": user_details["RegistrationDate"],
+        "UserEmail": user_details["UserEmail"],
+        "subject": "MCET UEMS - Verify Your UEMS Account",
+        "text": "Please verify your email address to complete your registration.",
+    }
+    notify(user, "identity/email/verification_email.html", context, f"verification:{user.pk}:{verification_token}")
     return verification_token
 
 # def send_jury_invite_mail(user_invitation: UserInvitation):

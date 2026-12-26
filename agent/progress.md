@@ -1,0 +1,121 @@
+# Progress
+
+## Current (overwrite)
+Task: Phase 1 gate
+Done so far: P1.1–P1.5 implemented; targeted tests pass, including the test-client journey that creates the event, configures modules, delegates and edits a team config.
+Next step: Commit the final review fixes after independent review.
+Uncommitted or broken: Full Phase 1 verifier passes; independent review is pending.
+
+## Tasks
+
+### Phase 0
+- [x] P0.1 Settings and secrets
+- [x] P0.2 Test harness
+- [x] P0.3 Lock down identity views
+- [x] P0.4 Lock down APIs (`provision/apiView.py`)
+- [x] P0.5 Scope every object lookup
+- [x] Phase 0 gate
+
+### Phase 1
+- [x] P1.1 Central policy
+- [x] P1.2 Known bugs
+- [x] P1.3 Lifecycle and validation
+- [x] P1.4 Module registry
+- [x] P1.5 SQLite, Celery, notifications
+- [ ] Phase 1 gate
+
+### Phase 2
+- [ ] P2.1 Models
+- [ ] P2.2 Discovery and event page
+- [ ] P2.3 Eligibility service
+- [ ] P2.4 Individual registration
+- [ ] P2.5 Team request and invites
+- [ ] P2.6 Accept, decline, convert
+- [ ] P2.7 Mail and expiry
+- [ ] P2.8 Participant screens
+- [ ] P2.9 Organizer view
+- [ ] Phase 2 gate
+
+### Phase 3
+- [ ] P3.1 Upload service
+- [ ] P3.2 Participant submissions
+- [ ] P3.3 Organizer and juror access
+- [ ] P3.4 Support files (parallel)
+- [ ] Phase 3 gate
+
+### Phase 4
+- [ ] P4.1 Models
+- [ ] P4.2 Juror workspace
+- [ ] P4.3 Ranking
+- [ ] P4.4 Advancement and publishing
+- [ ] P4.5 Participant results
+- [ ] Phase 4 gate
+
+### Phase 5
+- [ ] P5.1 Cohorts
+- [ ] P5.2 Attendance configuration (parallel)
+- [ ] P5.3 Marking
+- [ ] P5.4 Participant view
+- [ ] Phase 5 gate
+
+### Phase 6
+- [ ] P6.1 Reports
+- [ ] P6.2 Notifications
+- [ ] P6.3 Audit
+- [ ] P6.4 Dashboards
+- [ ] P6.5 Achievements — BLOCKED
+- [ ] Phase 6 gate
+
+### Phase 7
+- [ ] P7.1 Production setup
+- [ ] P7.2 Data safety
+- [ ] P7.3 Observability
+- [ ] P7.4 Mail capacity
+- [ ] P7.5 Load test
+- [ ] P7.6 Release check
+- [ ] Phase 7 gate
+
+## Log (newest first)
+- Phase 1 gate rerun: `scripts/verify.py --phase 1` in a temporary project-root mirror — `PHASE 1 AUTOMATED CHECKS PASS`; clean system check and migration check; 73 tests passed. The test-client organizer journey created an event, configured the registry modules, delegated access, and verified a delegate edit.
+- Independent Phase 1 review rerun is pending.
+- P1.5: Added durable Notification/EmailLog, dedupe, on-commit task dispatch, retry/rate limits and beat; migrated verification, onboarding and jury mail; set token TTL and SQLite WAL/IMMEDIATE options.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_p1_5_notifications` — 4 passed; system check and migration check clean.
+- Open items: independent review pending.
+- P1.4: Added static module registry and used it for organizer navigation and round coverage; empty optional configs show Off.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test orchestrate.tests.test_p1_4_module_registry orchestrate.tests.test_owner_workflow` — 4 passed.
+- Open items: none.
+- P1.3: Added validated event/round/team/registration/jury/file forms, publish status/action, read-only completed edits, destructive registration guards and stable criteria/file config updates.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test provision.tests.test_p1_3_forms orchestrate.tests.test_owner_workflow orchestrate.tests.test_p1_2_known_bugs` — 8 passed; check and migration check clean.
+- Open items: attendee/other config screens still depend on shared form layer; no known test failures.
+- P1.2: Fixed Registration, AccessControlMap, SupportFile and AttendanceConfiguration strings; corrected jury-panel template access; rendered event-scoped team configs and real dashboard registration counts.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test orchestrate.tests.test_p1_2_known_bugs orchestrate.tests.test_owner_workflow` — 4 passed; check and migration check clean.
+- Open items: none.
+- P1.1: Added central exact-code `can`, migrated PermissionService decisions, aligned report model values, normalized legacy report codes.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_p1_1_central_policy identity.tests.test_permission_scope orchestrate.tests.test_object_scope provision.tests.test_api_permissions` — 13 passed; check and makemigrations check clean.
+- Open items: none.
+- Phase 0 gate: `scripts/verify.py --phase 0` in a temporary project-root mirror — `PHASE 0 AUTOMATED CHECKS PASS`; system check clean; migration check no changes; 35 tests passed. Independent review: no findings.
+- Manual journey coverage: fresh copy migrated, seeded, and completed signup via Django test client; creator screens, delegation/edit/revoke, and own edit/delete checks passed through test client. Browser UI was unavailable.
+- P0.4 permission follow-up: Evaluation-template API requires `create_jury_panel` on a jury-panel ACL for the requested event.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P04Apis provision.tests.test_api_permissions` — 9 tests passed.
+- Phase 0 gate and independent review completed; see the gate entry above.
+- P0.3 ACL follow-up: Scope forms reject IDs outside their URL event before replacing grants; event access/update/create-track checks match both ACL event and object ID.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_permission_scope` — 4 tests passed, including tampered Event B IDs under Event A.
+- Phase 0 gate rerun and independent review completed; see the gate entry above.
+- P0.3 follow-up: Public signup and jury invitations no longer grant organizer access; event-organizer invitations still grant it.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_invited_onboarding_roles` — 3 tests passed. Fresh temporary copy: migrate + seed + signup GET/POST passed; new user has no organizer role.
+- Browser signup remains unavailable; the fresh-copy signup journey was exercised through Django's test client.
+- P0.5: Scoped orchestrator track/round/module/template lookups to the URL event; module permissions use the config's own round; all delete views require POST; fixed track creator checks and access-screen round annotations.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P05ObjectScope` — 4 tests passed; organizer screen and scope regression tests — 4 tests passed. Independent review: no remaining findings.
+- P0.5 creator screen journey ran via Django test client; browser UI checks remain unavailable.
+- P0.4: Secured presign, autofill, and evaluation-template endpoints; added signed upload grants, server-side key/size checks, and updated the upload client.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P04Apis provision.tests.test_upload_grants` — 10 tests passed.
+- Browser banner upload could not run because no browser tool is available.
+- P0.3: Permission delegation and management now require login and event ownership; revokes are POST-only and event-scoped; removed debug prints and corrected the nonexistent `round` ACL field.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P03IdentityViews` — 4 tests passed.
+- Browser creator journey could not run because no browser tool is available.
+- P0.2: Replaced empty app `tests.py` stubs with per-app test packages; added user profile, event, round, and delegate factories.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test` — 2 tests passed, 2 found.
+- Fresh-copy migration, seed, and signup are now verified through Django's test client; browser UI remains unavailable.
+- P0.1: Added env-driven Django security settings, `.env.example`, `seed_initial_data`, Redis requirement, and untracked SQLite DB.
+- Verify: `PYTHONPATH=agent DJANGO_DEBUG=true ../bin/python manage.py test verification.test_phase0.P01Settings` — 2 tests passed; `DJANGO_DEBUG=true ../bin/python manage.py seed_initial_data` — success; `DJANGO_DEBUG=true ../bin/python manage.py check` — no issues.
+- Fresh-copy migration, seed, and signup GET/POST passed through Django's test client; no browser tool was available.

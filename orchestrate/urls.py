@@ -7,6 +7,7 @@ urlpatterns = [
     path('edit-event/<uuid:uuid>/<str:event_name>/', views.edit_event, name='edit_event'),
     path('event-dashboard/<uuid:uuid>/<str:event_name>/', views.event_dashboard, name='event_dashboard'),
     path('delete-event/<uuid:uuid>/<str:event_name>/', views.delete_event, name='delete_event'),
+    path('publish-event/<uuid:uuid>/<str:event_name>/', views.publish_event, name='publish_event'),
     
     path('create-round/<uuid:uuid>/<int:track_id>/', views.create_round, name='create_round'),
     path('edit-round/<uuid:uuid>/<int:round_id>/', views.edit_round, name='edit_round'),

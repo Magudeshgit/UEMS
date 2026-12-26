@@ -192,13 +192,13 @@
             {% for track in event.tracks.all %}
             {% for round in track.rounds.all %}
             <div class="flex items-center gap-4 px-6 py-3">
-                <div class="flex-shrink-0 w-2 h-2 rounded-full {% if round.filesubmissionmanager %}bg-teal-500{% else %}bg-amber-400{% endif %}"></div>
+                <div class="flex-shrink-0 w-2 h-2 rounded-full {% if round.filesubmissionmanager_set.exists %}bg-teal-500{% else %}bg-amber-400{% endif %}"></div>
                 <div class="flex-1 min-w-0 flex items-center gap-2">
                     <span class="text-sm font-medium text-slate-800 truncate">{{ round.round_name }}</span>
                     <span class="text-sm text-slate-400 truncate">/ {{ track.track_name }}</span>
                 </div>
 
-                {% if round.filesubmissionmanager %}
+                {% if round.filesubmissionmanager_set.exists %}
                 <span class="flex-shrink-0 inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-sm font-semibold text-teal-700">
                     <svg class="h-2.5 w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
@@ -216,7 +216,7 @@
 
                 {% can_create_module request "filesubmissionmanager" event.id as create_module %}
                 {% if request|is_event_creator:event.id or create_module %}
-                {% if not round.filesubmissionmanager %}
+                {% if not round.filesubmissionmanager_set.exists %}
                 <a href="{% url 'create_file_submission' uuid=event.uuid event_name=event.event_name %}" class="flex-shrink-0 text-xs font-medium text-teal-600 hover:text-teal-800 transition-colors">+ Add Config</a>
                 {% endif %}
                 {% endif %}
