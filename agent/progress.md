@@ -2,9 +2,9 @@
 
 ## Current (overwrite)
 Task: none
-Done so far: Phase 0 implementation, automated gate, fresh-copy signup, and creator workflow checks are complete.
-Next step: Begin P1.1 only after the owner requests Phase 1.
-Uncommitted or broken: Browser UI checks were unavailable; equivalent signup and organizer journeys passed through Django's test client.
+Done so far: P1.1 complete; exact policy, compatibility facade, permission form values, data migration and matrix tests are in place.
+Next step: P1.2 known bugs.
+Uncommitted or broken: None.
 
 ## Tasks
 
@@ -17,7 +17,7 @@ Uncommitted or broken: Browser UI checks were unavailable; equivalent signup and
 - [x] Phase 0 gate
 
 ### Phase 1
-- [ ] P1.1 Central policy
+- [x] P1.1 Central policy
 - [ ] P1.2 Known bugs
 - [ ] P1.3 Lifecycle and validation
 - [ ] P1.4 Module registry
@@ -76,6 +76,9 @@ Uncommitted or broken: Browser UI checks were unavailable; equivalent signup and
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P1.1: Added central exact-code `can`, migrated PermissionService decisions, aligned report model values, normalized legacy report codes.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_p1_1_central_policy identity.tests.test_permission_scope orchestrate.tests.test_object_scope provision.tests.test_api_permissions` — 13 passed; check and makemigrations check clean.
+- Open items: none.
 - Phase 0 gate: `scripts/verify.py --phase 0` in a temporary project-root mirror — `PHASE 0 AUTOMATED CHECKS PASS`; system check clean; migration check no changes; 35 tests passed. Independent review: no findings.
 - Manual journey coverage: fresh copy migrated, seeded, and completed signup via Django test client; creator screens, delegation/edit/revoke, and own edit/delete checks passed through test client. Browser UI was unavailable.
 - P0.4 permission follow-up: Evaluation-template API requires `create_jury_panel` on a jury-panel ACL for the requested event.
