@@ -190,3 +190,26 @@ class UserInvitation(models.Model):
     
     def __str__(self):
         return f"{self.email} invited by {self.invited_by.first_name} {self.invited_by.last_name} for {self.event.event_name}"
+class Notification(models.Model):
+    user = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name="notifications")
+    recipient_email = models.EmailField()
+    template = models.CharField(max_length=255)
+    context = models.JSONField(default=dict)
+    dedupe_key = models.CharField(max_length=255, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Notification {self.pk} to {self.recipient_email}"
+
+
+class EmailLog(models.Model):
+    STATUS_CHOICES = [("queued", "Queued"), ("sending", "Sending"), ("retrying", "Retrying"), ("sent", "Sent")]
+    notification = models.OneToOneField(Notification, on_delete=models.CASCADE, related_name="email_log")
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default="queued")
+    attempt_count = models.PositiveIntegerField(default=0)
+    last_error = models.TextField(blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Email {self.notification_id}: {self.status}"

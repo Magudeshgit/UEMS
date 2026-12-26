@@ -38,7 +38,7 @@ def signup(request):
 
 def invited_signup(request, invite_token):
     # Invite token is a signed token containing the user_invitation_id, which can be used to fetch the invitation details and pre-fill the signup form. This ensures that only the intended recipient can use the invite link, and also allows us to track whether an invitation has been accepted or not.
-    validated_token = validate_token(invite_token, expiration=60*60*24*3) # 3 day expiration for invite tokens
+    validated_token = validate_token(invite_token, expiration=60*60*24*7) # 7 day expiration for invite tokens
     token_data = validated_token['data'] if validated_token else None
 
     if token_data is None:
@@ -114,7 +114,8 @@ def logout_user(request):
 # verification flows
 
 def verify_email_info(request, token):
-    user_id = validate_token(token)['data'].get("user_id")
+    token_data = validate_token(token)
+    user_id = token_data.get("data", {}).get("user_id") if token_data else None
 
     if user_id is None: 
         messages.error(request, "Invalid or expired verification link.")

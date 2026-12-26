@@ -1,20 +1,19 @@
 from django.core import signing
 from django.shortcuts import redirect
-from django.core.mail import send_mail
 from django.conf import settings
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.core.exceptions import ObjectDoesNotExist
 from .models import StudentProfile, FacultyProfile, ExternalStudentProfile, YearOfStudy, Department, BaseConfiguration, UserInvitation, AccessControlMap
 from django.contrib.auth.models import Group
 from django.contrib.contenttypes.models import ContentType
+from identity.notifications import notify
 
 def generate_token(data: object, purpose="verification"):
     return signing.dumps({"data": data, "purpose": purpose}, 
                          salt="verification",
                          )
 
-def validate_token(token, expiration=60*15): # Default expiration time of 15 minutes for verification tokens
+def validate_token(token, expiration=60*60*24): # Verification links expire after 24 hours
     try:
         return signing.loads(token, salt = "verification", max_age = expiration)
     except (signing.BadSignature, signing.SignatureExpired) as e:
@@ -89,22 +88,17 @@ def send_verification_email(user):
         "UserEmail": user.email,
     }
 
-    html_content = render_to_string('identity/email/verification_email.html', {
+    context = {
         "VERIFICATION_LINK": f"{settings.BASE_URL}{reverse('verify_email', kwargs={'token': verification_token})}",
         "BASE_URL": settings.BASE_URL,
-        "name": f"{user_details['name']}",
-        "user_type": user_details['user_type'],
-        "RegistrationDate": user_details['RegistrationDate'],
-        "UserEmail": user_details['UserEmail'],
-    })
-    send_mail(
-        subject="MCET UEMS - Verify Your UEMS Account",
-        message="Please verify your email address to complete your registration.",
-        from_email=settings.EMAIL_HOST_USER,
-        recipient_list=[user_details['UserEmail']],
-        html_message=html_content,
-        fail_silently=False,
-    )
+        "name": user_details["name"],
+        "user_type": user_details["user_type"],
+        "RegistrationDate": user_details["RegistrationDate"],
+        "UserEmail": user_details["UserEmail"],
+        "subject": "MCET UEMS - Verify Your UEMS Account",
+        "text": "Please verify your email address to complete your registration.",
+    }
+    notify(user, "identity/email/verification_email.html", context, f"verification:{user.pk}:{verification_token}")
     return verification_token
 
 # def send_jury_invite_mail(user_invitation: UserInvitation):

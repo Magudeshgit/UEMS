@@ -2,8 +2,8 @@
 
 ## Current (overwrite)
 Task: none
-Done so far: P1.1–P1.4 complete; registry now drives configured sidebar items and round coverage.
-Next step: P1.5 SQLite, Celery and notifications.
+Done so far: P1.1–P1.5 implementation complete; durable notification queue, retries, SQLite writer options and Celery beat are configured.
+Next step: Run the full Phase 1 verify block and review the phase diff.
 Uncommitted or broken: None.
 
 ## Tasks
@@ -21,7 +21,7 @@ Uncommitted or broken: None.
 - [x] P1.2 Known bugs
 - [x] P1.3 Lifecycle and validation
 - [x] P1.4 Module registry
-- [ ] P1.5 SQLite, Celery, notifications
+- [x] P1.5 SQLite, Celery, notifications
 - [ ] Phase 1 gate
 
 ### Phase 2
@@ -76,6 +76,9 @@ Uncommitted or broken: None.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P1.5: Added durable Notification/EmailLog, dedupe, on-commit task dispatch, retry/rate limits and beat; migrated verification, onboarding and jury mail; set token TTL and SQLite WAL/IMMEDIATE options.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_p1_5_notifications` — 4 passed; system check and migration check clean.
+- Open items: full phase gate pending.
 - P1.4: Added static module registry and used it for organizer navigation and round coverage; empty optional configs show Off.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test orchestrate.tests.test_p1_4_module_registry orchestrate.tests.test_owner_workflow` — 4 passed.
 - Open items: none.

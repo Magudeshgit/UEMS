@@ -113,6 +113,11 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {
+            'transaction_mode': 'IMMEDIATE',
+            'timeout': 20,
+            'init_command': 'PRAGMA journal_mode=WAL;',
+        },
     }
 }
 
@@ -163,12 +168,22 @@ MEDIA_ROOT = BASE_DIR / 'media'
 AUTH_USER_MODEL = "identity.CustomUser"
 
 # Celery Configuration Options
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
+CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://127.0.0.1:6379/1")
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "retry-pending-notifications": {
+        "task": "identity.tasks.retry_pending_notifications",
+        "schedule": 60.0,
+    },
+}
+CELERY_TASK_RATE_LIMIT = os.getenv("CELERY_TASK_RATE_LIMIT", "30/m")
 
 # SMTP Configuration
 EMAIL_USE_TLS = True
 EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'webmaster@localhost')
 EMAIL_HOST_PASSWORD = os.getenv('SMTP_PASS')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 

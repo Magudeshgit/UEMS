@@ -1,38 +1,22 @@
-from django.core.mail import send_mail, EmailMultiAlternatives, get_connection
 from django.conf import settings
-import uuid
-from django.urls import reverse
-from django.template.loader import render_to_string
-from django.contrib.contenttypes.models import ContentType
-from django.db.models.functions import Concat
+from django.contrib.auth import get_user_model
 from django.db.models import Value
+from django.db.models.functions import Concat
+from django.urls import reverse
+
+from identity.notifications import notify
+
 
 def send_jury_invitation_email(to_user_group, panel):
-    connection = get_connection()
-    total_invitations = []
-    total_emails = []
+    event = panel.round.track.event
+    co_juries = list(panel.juries.annotate(full_name=Concat("first_name", Value(" "), "last_name")).values_list("full_name", flat=True))
     for user in to_user_group:
-        # May include EMAIL Log add in DB in future
-
-        # Accumulate invitations for bulk creation and emails for sending
-        email = EmailMultiAlternatives(
-            subject="MCET UEMS - Invitation to Join as Jury Member",
-            body=f"Please click the link below({settings.BASE_URL}/identity/signin) to signin to your account.",
-            from_email=settings.EMAIL_HOST_USER,
-            to=[user.email],
-        )
-        html_content = render_to_string('orchestrate/email/jury_invite.html', {
-                "signin_link": f"{settings.BASE_URL}/identity/signin",
-                "member": user,
-                "event": panel.round.track.event,
-                "config": panel,
-                "cojuries": panel.juries.annotate(
-                                full_name=Concat('first_name', Value(' '), 'last_name')
-                            ).values_list('full_name', flat=True)
-        })
-
-        email.attach_alternative(html_content, "text/html")
-        total_emails.append(email)
-
-    connection.send_messages(total_emails)
-    print(f"Sent {len(total_emails)} jury invitations")
+        notify(user, "orchestrate/email/jury_invite.html", {
+            "signin_link": f"{settings.BASE_URL}{reverse('signin')}",
+            "member": {"first_name": user.first_name, "last_name": user.last_name, "email": user.email},
+            "event": {"event_name": event.event_name},
+            "config": {"jury_panel_name": panel.jury_panel_name},
+            "cojuries": co_juries,
+            "subject": "MCET UEMS - Invitation to Join as Jury Member",
+            "text": f"Please sign in to UEMS: {settings.BASE_URL}{reverse('signin')}",
+        }, f"jury-panel:{panel.pk}:user:{user.pk}")
