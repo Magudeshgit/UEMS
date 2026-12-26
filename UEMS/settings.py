@@ -178,6 +178,14 @@ CELERY_BEAT_SCHEDULE = {
         "task": "identity.tasks.retry_pending_notifications",
         "schedule": 60.0,
     },
+    "expire-pending-team-registration-requests": {
+        "task": "participate.tasks.expire_registration_requests",
+        "schedule": 60.0,
+    },
+    "remind-team-registration-closing": {
+        "task": "participate.tasks.remind_registration_closing",
+        "schedule": 60.0,
+    },
 }
 CELERY_TASK_RATE_LIMIT = os.getenv("CELERY_TASK_RATE_LIMIT", "30/m")
 

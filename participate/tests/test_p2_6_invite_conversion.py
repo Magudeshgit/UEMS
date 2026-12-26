@@ -6,6 +6,7 @@ from django.db import close_old_connections
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
+from unittest.mock import patch
 
 from identity.tests.factories import make_user
 from participate.models import Registration, RegistrationInvite, RegistrationMember, RegistrationRequest, Team
@@ -130,7 +131,8 @@ class TeamInviteConversionTests(TestCase):
 class ConcurrentTeamConversionTests(TransactionTestCase):
     reset_sequences = True
 
-    def test_two_teams_finishing_for_one_seat_confirm_only_one(self):
+    @patch("identity.tasks.deliver_notification.delay")
+    def test_two_teams_finishing_for_one_seat_confirm_only_one(self, _dispatch):
         owner = make_user("p26-race-owner@example.test")
         event = make_event(owner, name="P26 Race Event")
         event.status = "PUBLISHED"

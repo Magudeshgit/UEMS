@@ -5,14 +5,24 @@ from django.core import signing
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.conf import settings
+from django.urls import reverse
 from django.utils import timezone
 
+from identity.notifications import notify
 from participate.models import MemberMap, Registration, RegistrationInvite, RegistrationMember, RegistrationRequest, Team
 from participate.services.registration import eligibility
 from provision.models import RegistrationConfiguration
 
 INVITE_SALT = "participate.registration-invite.v1"
 INVITE_MAX_AGE = timedelta(days=7)
+NOTICE_TEMPLATE = "identity/email/registration_notice.html"
+
+
+def _send_notice(recipient, *, kind, dedupe_key, subject, heading, body, link=""):
+    return notify(recipient, NOTICE_TEMPLATE, {
+        "kind": kind, "subject": subject, "heading": heading, "body": body, "link": link,
+    }, dedupe_key)
 
 
 @dataclass(frozen=True)
@@ -70,6 +80,19 @@ def create_team_request(leader, round_obj, team_name, member_emails):
     RegistrationInvite.objects.bulk_create([
         RegistrationInvite(request=request_obj, email=email) for email in emails
     ])
+    _send_notice(
+        leader, kind="team_request_submitted", dedupe_key=f"team-request:{request_obj.pk}:submitted",
+        subject=f"Team request submitted: {name}", heading="Team request submitted",
+        body=f"Your team request for {round_obj.round_name} is pending. It does not reserve a registration seat.",
+    )
+    for invite in request_obj.invites.all():
+        link = f"{settings.BASE_URL}{reverse('respond_registration_invite', kwargs={'token': invite_token(invite)})}"
+        _send_notice(
+            invite.email, kind="team_invite", dedupe_key=f"team-invite:{invite.pk}:{invite.updated_at.isoformat()}",
+            subject=f"Invitation to join {name}", heading=f"Join {name}",
+            body=f"{leader.get_full_name()} invited you to join {round_obj.round_name}. Sign in with this verified email to accept.",
+            link=link,
+        )
     return TeamRequestResult(True, "Team request submitted. It does not reserve a seat.", request_obj)
 
 
@@ -128,6 +151,13 @@ def change_invite(leader, request_id, invite_id, *, revoke):
     else:
         return TeamRequestResult(False, "This invitation cannot be replaced now.")
     invite.save(update_fields=["status", "user", "updated_at"])
+    if not revoke:
+        link = f"{settings.BASE_URL}{reverse('respond_registration_invite', kwargs={'token': invite_token(invite)})}"
+        _send_notice(
+            invite.email, kind="team_invite", dedupe_key=f"team-invite:{invite.pk}:{invite.updated_at.isoformat()}",
+            subject=f"Invitation to join {invite.request.team_name}", heading=f"Join {invite.request.team_name}",
+            body=f"You have a new invitation to join {invite.request.round.round_name}.", link=link,
+        )
     return TeamRequestResult(True, "Invitation updated.", invite.request)
 
 
@@ -149,6 +179,12 @@ def respond_to_invite(token, user, *, accept):
         invite.status = RegistrationInvite.Status.DECLINED
         invite.user = user
         invite.save(update_fields=["status", "user", "updated_at"])
+        _send_notice(
+            request_obj.leader, kind="team_invite_declined",
+            dedupe_key=f"team-request:{request_obj.pk}:invite:{invite.pk}:declined",
+            subject=f"An invite was declined: {request_obj.team_name}", heading="An invite was declined",
+            body=f"{user.email} declined the invitation. Replace or revoke that invite before the team can be confirmed.",
+        )
         return InviteResponseResult(True, "Invitation declined. The leader must replace or revoke it before confirmation.", request_obj)
 
     config = RegistrationConfiguration.objects.get(round=request_obj.round)
@@ -168,6 +204,12 @@ def respond_to_invite(token, user, *, accept):
     invite.status = RegistrationInvite.Status.ACCEPTED
     invite.user = user
     invite.save(update_fields=["status", "user", "updated_at"])
+    _send_notice(
+        request_obj.leader, kind="team_invite_accepted",
+        dedupe_key=f"team-request:{request_obj.pk}:invite:{invite.pk}:accepted",
+        subject=f"An invite was accepted: {request_obj.team_name}", heading="An invite was accepted",
+        body=f"{user.email} accepted the invitation. The team request is not confirmed until every active invite accepts.",
+    )
 
     active_invites = request_obj.invites.exclude(status=RegistrationInvite.Status.REVOKED)
     if active_invites.exclude(status=RegistrationInvite.Status.ACCEPTED).exists():
@@ -176,6 +218,12 @@ def respond_to_invite(token, user, *, accept):
     if now < config.registration_start or now >= config.registration_end:
         request_obj.status = RegistrationRequest.Status.EXPIRED
         request_obj.save(update_fields=["status", "updated_at"])
+        _send_notice(
+            request_obj.leader, kind="team_request_expired",
+            dedupe_key=f"team-request:{request_obj.pk}:expired",
+            subject=f"Team request expired: {request_obj.team_name}", heading="Team request expired",
+            body=f"Registration closed at {_local_time(config.registration_end)}. Your pending team request expired without reserving a seat.",
+        )
         return InviteResponseResult(
             False, f"Registration closed at {_local_time(config.registration_end)}. The pending team request expired.", request_obj,
         )
@@ -191,6 +239,12 @@ def respond_to_invite(token, user, *, accept):
     if config.max_participants is not None and Registration.objects.filter(round=request_obj.round).count() >= config.max_participants:
         request_obj.status = RegistrationRequest.Status.CANCELLED
         request_obj.save(update_fields=["status", "updated_at"])
+        _send_notice(
+            request_obj.leader, kind="team_request_full",
+            dedupe_key=f"team-request:{request_obj.pk}:full",
+            subject=f"Team request cancelled: {request_obj.team_name}", heading="Registration capacity was reached",
+            body=f"Registration capacity was reached before {_local_time(config.registration_end)}. Your team request was cancelled and no seat was reserved.",
+        )
         active_invites.filter(status=RegistrationInvite.Status.INVITED).update(status=RegistrationInvite.Status.REVOKED)
         return InviteResponseResult(
             False, f"Registration capacity was reached before {_local_time(config.registration_end)}. The team request was cancelled; no seat was reserved.",
@@ -217,6 +271,17 @@ def respond_to_invite(token, user, *, accept):
     request_obj.status = RegistrationRequest.Status.CONVERTED
     request_obj.registration = registration
     request_obj.save(update_fields=["status", "registration", "updated_at"])
+    _send_notice(
+        request_obj.leader, kind="team_registration", dedupe_key=f"team-request:{request_obj.pk}:confirmed:leader",
+        subject=f"Team registered: {request_obj.team_name}", heading="Your team is registered",
+        body=f"Your team registration for {request_obj.round.round_name} is confirmed.",
+    )
+    for member in member_users[1:]:
+        _send_notice(
+            member, kind="team_registration", dedupe_key=f"team-request:{request_obj.pk}:confirmed:{member.pk}",
+            subject=f"Team registered: {request_obj.team_name}", heading="Your team is registered",
+            body=f"Your registration with {request_obj.team_name} for {request_obj.round.round_name} is confirmed.",
+        )
     RegistrationInvite.objects.filter(
         request__round=request_obj.round, email__iexact=user.email,
         status=RegistrationInvite.Status.INVITED,

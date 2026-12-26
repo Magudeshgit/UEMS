@@ -3,7 +3,7 @@
 ## Current (overwrite)
 Task: None
 Done so far: P1.1–P1.5 implemented; targeted tests pass, including the test-client journey that creates the event, configures modules, delegates and edits a team config.
-Next step: Add notification hooks and pending-request expiry processing.
+Next step: Replace participant mock screens with own registrations, team states, and invite inbox.
 Uncommitted or broken: None.
 
 ## Tasks
@@ -31,7 +31,7 @@ Uncommitted or broken: None.
 - [x] P2.4 Individual registration
 - [x] P2.5 Team request and invites
 - [x] P2.6 Accept, decline, convert
-- [ ] P2.7 Mail and expiry
+- [x] P2.7 Mail and expiry
 - [ ] P2.8 Participant screens
 - [ ] P2.9 Organizer view
 - [ ] Phase 2 gate
@@ -76,6 +76,7 @@ Uncommitted or broken: None.
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P2.7: Routed team request, invite, accept/decline, confirmation, capacity cancellation, expiry, and 24-hour reminder messages through the existing durable notification service. Added Celery expiry/reminder tasks on a 60-second beat and clear close/capacity timelines. Verify: P2.7/P2.6 tests — 13 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open items: none.
 - P2.6: Added recipient-bound accept/decline, atomic team conversion, one-seat capacity cancellation with a reason and registration close time, expiry on closed window, duplicate-membership protection, and auto-decline of competing invites. Verify: `..\\Scripts\\python.exe manage.py test participate.tests.test_p2_6_invite_conversion` — 8 passed, including concurrent teams competing for one seat; `check` clean; `makemigrations --check --dry-run` reports no changes. Open item: notification delivery and scheduled expiry are P2.7.
 - P2.5: Added pending team requests without seat/team/registration creation, team-size/email validation, signed seven-day invites bound to verified recipient email, and leader cancel/revoke/reissue controls. Verify: `..\\Scripts\\python.exe manage.py test participate.tests.test_p2_5_team_requests` — 6 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open item: invite acceptance/conversion is P2.6.
 - P2.4: Added transactional individual registration, one-member registration rows, full-capacity checks, and POST-only event registration. Configured a file-backed SQLite test DB for threaded race coverage. Verify: `..\\Scripts\\python.exe manage.py test participate.tests.test_p2_4_registration` — 3 passed, including six concurrent attempts for one seat; full `participate.tests` — 13 passed; `check` clean; `makemigrations --check --dry-run` reports no changes. Open items: none.
