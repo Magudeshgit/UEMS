@@ -15,20 +15,28 @@ class PermissionService:
         return self.user.groups.filter(name="event_creator").exists()
     
     def has_event_access(self, event_id):
-        return self._is_event_creator(event_id) or self.user_permissions.filter(content_type__model="event", object_id=event_id).exists()
+        return self._is_event_creator(event_id) or self.user_permissions.filter(
+            content_type__model="event", object_id=event_id, event_id=event_id
+        ).exists()
 
     # Event, Track, Round Permissions
 
     # Event Permissions
     def can_update_event(self, event_id):
-        return self.user_permissions.filter(content_type__model="event", object_id=event_id, code_name__icontains="update").exists()
+        return self.user_permissions.filter(
+            content_type__model="event", object_id=event_id,
+            event_id=event_id, code_name__icontains="update",
+        ).exists()
     
     def can_delete_event(self, event_id):
         return self._is_event_creator(event_id)
     
     # Track Permissions
     def can_create_track(self, event_id):
-        return self._is_event_creator(event_id) or self.user_permissions.filter(content_type__model="event", object_id=event_id, code_name__icontains="create_tracks").exists()
+        return self._is_event_creator(event_id) or self.user_permissions.filter(
+            content_type__model="event", object_id=event_id,
+            event_id=event_id, code_name__icontains="create_tracks",
+        ).exists()
     
     def can_update_track(self, track_id):
         track = EventTrack.objects.filter(pk=track_id).select_related("event").first()

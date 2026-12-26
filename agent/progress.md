@@ -2,8 +2,8 @@
 
 ## Current (overwrite)
 Task: Phase 0 gate
-Done so far: P0.3 follow-up limits the organizer role to event-organizer invitations; regression tests and clean-copy signup pass.
-Next step: Rerun the complete Phase 0 automated gate, then commit the gate result.
+Done so far: P0.3 now validates submitted event/track/round IDs and event access, event update, and track creation checks require matching AccessControl.event.
+Next step: Rerun Phase 0 verification and request final independent review.
 Uncommitted or broken: Browser UI checks are unavailable; creator organizer screens were exercised through Django's test client.
 
 ## Tasks
@@ -76,6 +76,9 @@ Uncommitted or broken: Browser UI checks are unavailable; creator organizer scre
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- P0.3 ACL follow-up: Scope forms reject IDs outside their URL event before replacing grants; event access/update/create-track checks match both ACL event and object ID.
+- Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_permission_scope` — 3 tests passed, including tampered Event B IDs under Event A.
+- Full Phase 0 gate rerun and independent review are pending.
 - P0.3 follow-up: Public signup and jury invitations no longer grant organizer access; event-organizer invitations still grant it.
 - Verify: `DJANGO_DEBUG=true ../bin/python manage.py test identity.tests.test_invited_onboarding_roles` — 3 tests passed. Fresh temporary copy: migrate + seed + signup GET/POST passed; new user has no organizer role.
 - Browser signup remains unavailable; the fresh-copy signup journey was exercised through Django's test client.

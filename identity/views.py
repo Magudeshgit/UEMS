@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist
 from django.contrib.auth.views import PasswordResetView
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseBadRequest
 from django.contrib.messages.views import SuccessMessageMixin
 from django.views.decorators.http import require_POST
 from django.utils import timezone
@@ -14,7 +15,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from itertools import groupby
 
-from provision.models import Event, EventRound, FileSubmissionManager, RegistrationConfiguration, TeamConfiguration, JuryPanelConfiguration, FileSubmissionConfiguration, Cohort, AttendanceConfiguration
+from provision.models import Event, EventTrack, EventRound, FileSubmissionManager, RegistrationConfiguration, TeamConfiguration, JuryPanelConfiguration, FileSubmissionConfiguration, Cohort, AttendanceConfiguration
 from identity.models import AccessControl, AccessControlMap, UserInvitation
 from identity.decorators import is_event_creator
 
@@ -170,6 +171,38 @@ def passwordResetMailSent(request):
 
 # Authorization and Permission Management Views
 
+def _permission_scope_rows(request, event):
+    allowed_models = {
+        "event": (Event, lambda object_id: object_id == event.pk),
+        "eventtrack": (
+            EventTrack,
+            lambda object_id: EventTrack.objects.filter(pk=object_id, event=event).exists(),
+        ),
+        "eventround": (
+            EventRound,
+            lambda object_id: EventRound.objects.filter(
+                pk=object_id, track__event=event
+            ).exists(),
+        ),
+    }
+    rows = []
+    for key in request.POST.keys():
+        if not key.startswith("perm_"):
+            continue
+        try:
+            permission_code, object_id_text = key[5:].rsplit("_", 1)
+            object_id = int(object_id_text)
+        except (ValueError, TypeError):
+            return None
+        model_info = allowed_models.get(request.POST.get(key))
+        if model_info is None:
+            return None
+        model, belongs_to_event = model_info
+        if not belongs_to_event(object_id):
+            return None
+        rows.append((ContentType.objects.get_for_model(model), permission_code, object_id))
+    return rows
+
 @login_required
 @is_event_creator
 def delegate_permission_scope(request, uuid, event_name):
@@ -181,6 +214,10 @@ def delegate_permission_scope(request, uuid, event_name):
         if AccessControl.objects.filter(event=event, user__email=request.POST.get("user_email")).exists() or UserInvitation.objects.filter(event=event, email=request.POST.get("user_email")).exists():
             messages.error(request, f"This user ({request.POST.get('user_email')}) already has access to this event or has a pending invitation. Please visit the <a href='{reverse('manage_access', kwargs={'uuid': uuid, 'event_name': event_name})}' class='text-blue-500 hover:underline'>Manage Access</a> page to modify permissions or resend the invitation.")
             return redirect(reverse('delegate_permission_scope', kwargs={"uuid":uuid, "event_name": event_name}))
+
+        permission_rows = _permission_scope_rows(request, event)
+        if permission_rows is None:
+            return HttpResponseBadRequest("Permission scope includes an object outside this event.")
         
         try:
             permitted_user = CustomUser.objects.get(email=request.POST.get("user_email"))
@@ -189,29 +226,23 @@ def delegate_permission_scope(request, uuid, event_name):
 
         permitted_user.groups.add(Group.objects.get(name="organizer")) if permitted_user else None
         
-        for key in request.POST.keys():
-            if key.startswith("perm"):
-                content_type = ContentType.objects.get(model = request.POST.get(key))
-                object_id = int(key.split("_")[-1])
-                permission_code = key[5:-len(str(object_id))-1]
-                # Delete all previous permission for same round, if any, to avoid duplicates and conflicts
-                if permitted_user:
-                    AccessControl.objects.filter(
-                        user=permitted_user,
-                        event=event,
-                        content_type=content_type,
-                        object_id=object_id,
-                    ).delete()
-
-                acl = AccessControl(
-                    content_type = content_type,
-                    user = permitted_user,
-                    code_name = permission_code,
-                    name = f"CAN {permission_code.upper()}",
-                    object_id = object_id,
-                    event = event
-                )
-                permission_collection.append(acl)
+        for content_type, permission_code, object_id in permission_rows:
+            if permitted_user:
+                AccessControl.objects.filter(
+                    user=permitted_user,
+                    event=event,
+                    content_type=content_type,
+                    object_id=object_id,
+                ).delete()
+            permission_collection.append(AccessControl(
+                content_type=content_type,
+                user=permitted_user,
+                code_name=permission_code,
+                name=f"CAN {permission_code.upper()}",
+                object_id=object_id,
+                event=event,
+                granted_by=request.user,
+            ))
         
         acl_list = AccessControl.objects.bulk_create(permission_collection)
         
@@ -272,30 +303,20 @@ def manage_user_scope(request, uuid, event_name, user_id):
     existing_access = AccessControl.objects.filter(user=delegate_user, event=event)
 
     if request.method == "POST":
+        permission_rows = _permission_scope_rows(request, event)
+        if permission_rows is None:
+            return HttpResponseBadRequest("Permission scope includes an object outside this event.")
         # Wipe existing scope records for this user+event and rebuild from POST
+        permission_collection = [AccessControl(
+            content_type=content_type,
+            user=delegate_user,
+            code_name=permission_code,
+            name=f"CAN {permission_code.upper()}",
+            object_id=object_id,
+            event=event,
+            granted_by=request.user,
+        ) for content_type, permission_code, object_id in permission_rows]
         existing_access.delete()
-        permission_collection = []
-        for key in request.POST.keys():
-            if not key.startswith("perm"):
-                continue
-            # key format: perm_<action>_<model>_<object_id>  e.g. perm_read_event_config_5
-            raw_value = request.POST.get(key)   # model name string e.g. "event"
-            try:
-                content_type = ContentType.objects.get(model=raw_value)
-            except ContentType.DoesNotExist:
-                continue
-            object_id = int(key.split("_")[-1])
-            permission_code = key[5:-(len(str(object_id)) + 1)]  # strip "perm_" prefix and "_<id>" suffix
-            acl = AccessControl(
-                content_type=content_type,
-                user=delegate_user,
-                code_name=permission_code,
-                name=f"CAN {permission_code.upper()}",
-                object_id=object_id,
-                event=event,
-                granted_by=request.user,
-            )
-            permission_collection.append(acl)
         AccessControl.objects.bulk_create(permission_collection)
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
