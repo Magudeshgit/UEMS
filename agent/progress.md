@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: Signup auth configuration fallback
-Done so far: Confirmed the local DB had no active BaseConfiguration, added a graceful auth-closed fallback, and seeded the local DB.
-Next step: Commit the regression test, fallback, and progress update.
-Uncommitted or broken: None.
+Task: None
+Done so far: Signup configuration root cause fixed, local database seeded, and regression tests pass.
+Next step: Begin P3.1.
+Uncommitted or broken: A separate uncommitted UEMS/settings.py DEBUG default change was preserved.
 
 ## Tasks
 
