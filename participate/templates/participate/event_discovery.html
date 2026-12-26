@@ -1,0 +1,26 @@
+{% extends 'participate/dashboard_base.html' %}
+{% block title %}Upcoming Events | UEMS{% endblock %}
+{% block dashboard_title %}Upcoming Events{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-6xl space-y-6 px-5 py-8">
+    <header><h1 class="text-3xl font-bold">Upcoming events</h1><p class="mt-2 text-slate-600">Find published events and their registration windows.</p></header>
+    <form method="get" class="grid gap-3 rounded-xl bg-white p-5 shadow-sm md:grid-cols-4">
+        <input class="input input-bordered" name="q" value="{{ query }}" placeholder="Search events">
+        <input class="input input-bordered" name="tag" value="{{ tag }}" placeholder="Tag">
+        <input class="input input-bordered" type="date" name="date_from" value="{{ date_from }}" aria-label="From date">
+        <input class="input input-bordered" type="date" name="date_to" value="{{ date_to }}" aria-label="To date">
+        <button class="btn btn-primary md:col-span-4" type="submit">Search events</button>
+    </form>
+    <section class="grid gap-4 md:grid-cols-2">
+        {% for event in events %}
+        <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm text-slate-600">{{ event.formatted_date }} · {{ event.event_venue }}</p>
+            <h2 class="mt-2 text-xl font-semibold">{{ event.event_name }}</h2>
+            <p class="mt-2 text-slate-700">{{ event.event_short_description }}</p>
+            <div class="mt-3 flex flex-wrap gap-2">{% for item in event.get_event_tags %}<span class="rounded-full bg-slate-100 px-2 py-1 text-xs">{{ item }}</span>{% endfor %}</div>
+            <a class="mt-4 inline-block text-blue-700 underline" href="{% url 'event_detail' event.uuid event.event_name %}">View event</a>
+        </article>
+        {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">No upcoming events match your search.</p>{% endfor %}
+    </section>
+</main>
+{% endblock %}
