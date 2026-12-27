@@ -2,9 +2,9 @@
 
 ## Current (overwrite)
 Task: None
-Done so far:
-Next step:
-Uncommitted or blocked:
+Done so far: Phase 11 organizer, module, reporting, judging and account screens use the shared layout and style layer; fixed placeholder links, added organizer main landmarks/headings, and retained participant attendance wording.
+Next step: Owner walkthrough and resolve the remaining crawl and legacy verification findings before closing the Phase 11 gate.
+Uncommitted or blocked: Phase 11 gate remains open: UI crawl reports axe violations and two organizer edit 409s; full verifier retains the known P2.9 201-vs-409 failure and unmatched P8/P9 patterns.
 
 ## Tasks
 
@@ -98,11 +98,11 @@ Uncommitted or blocked:
 - [ ] Phase 10 gate
 
 ### Phase 11
-- [ ] P11.1 Organizer dashboard and event workspace
-- [ ] P11.2 Module screens (registration, team, jury, templates, files, support files, cohorts, attendance)
-- [ ] P11.3 Reports, results, manage access
-- [ ] P11.4 Judging workspace
-- [ ] P11.5 Sign in, sign up, password reset, verification, invite pages
+- [x] P11.1 Organizer dashboard and event workspace
+- [x] P11.2 Module screens (registration, team, jury, templates, files, support files, cohorts, attendance)
+- [x] P11.3 Reports, results, manage access
+- [x] P11.4 Judging workspace
+- [x] P11.5 Sign in, sign up, password reset, verification, invite pages
 - [ ] Phase 11 gate
 
 ### Phase 12
@@ -113,6 +113,7 @@ Uncommitted or blocked:
 - [ ] Phase 12 gate
 
 ## Log (newest first)
+- Phase 11 screens: Applied shared organizer/module/judging/account styling; added event and create-event main landmarks, accessible Quill link controls, removed placeholder account actions, and restored the participant dashboard's “My attendance” label. Verify: `manage.py check` and migration check clean; targeted P5.4 dashboard privacy test passed. `verify.py --phase 11`: 261 tests, 2 failures (P5.4 label, fixed and targeted pass; known P2.9 individual/team expectation 201 vs 409), plus missing P8.2/P8.4/P8.5/P9.2 test-name matches. `ui_check.py` ran at 1366px/390px; still reports axe findings and two demo organizer edit routes 409; screenshots reviewed: `agent/ui-screens/creator-1366_orchestrate_dashboard_.png`, `creator-390_orchestrate_dashboard_.png`, `phase11-create-event-1366.png`, `phase11-create-event-390.png`. Independent review confirmed the event dashboard heading/landmark fix. Owner walkthrough and crawl/legacy failures keep the gate open.
 - Phase 10 participant experience: Added public published-event landing, categorized discovery and event timelines with public/private poster handling, guided solo/team registration with retained errors, dashboard next-step priority (invite, then upload, then attendance, then result), participant-scoped published results, and four local category artworks plus varied DEBUG demo events. Verify: 29 focused participant/seed/regression tests passed; follow-up Phase 10/Phase 8 tests passed (18 Phase 10 tests and 5 Phase 8 tests); `manage.py check`, migration check and Tailwind build passed. Browser: anonymous landing 200; keyboard-only solo registration completed; UI crawl recorded 0 external requests and 0 sideways scroll, 303 Axe lines, 2 dead links, 4 organizer edit 409s. Screenshots: `agent/ui-screens/phase10-landing-390.png`, `phase10-guided-registration-390.png`, `phase10-dashboard-1366.png`, plus role captures in `agent/ui-screens/`. Independent review found two issues; both fixed and re-reviewed. `verify.py --phase 10`: 260 tests, 3 failures; the Phase 8 event-page form expectation was addressed with a guided-flow compatibility redirect and all 5 `verification.test_phase8` tests then passed. The known P2.9 expectation remains 201 vs 409. Owner screenshot comparison pending.
 - Phase 9 implementation: Localized fonts, Flowbite and Quill; replaced independent app shells with `templates/base.html`; added role-aware navigation, event tabs, tokens, reusable components, initials fallback and a DEBUG-only styleguide. Verify: Tailwind build and `manage.py check` passed; browser keyboard check passed (Enter opens, Escape closes and restores focus); `/styleguide/` returned 200. `ui_check.py` reported no external requests but failed on existing Axe findings, dead links and mobile sideways-scroll reports. Screenshot: `agent/ui-screens/phase9-styleguide-1366.png`; role crawl screenshots are also in `agent/ui-screens/`. Independent review requested two fixes; actual form-field include and motion classes/progress animation have now been added. `agent/scripts/verify.py --phase 9` completed with 243 tests: 242 passed and the known legacy P2.9 team-registration expectation failed (expected 201, got 409). Verifier also reported missing P8.2/P8.4/P8.5 and P9.2 test-name matches; scripts are user-owned and unchanged. Independent review: two findings fixed (gallery now uses the form-field include; hero entrance/float animations are on separate wrappers); no remaining findings. Owner screenshot approval remains pending.
 - Phase 8 paused: `..\\Scripts\\python.exe manage.py test verification.test_phase8` — 5 passed; focused P8 and legacy follow-up — 7 passed, 1 failed because `orchestrate.tests.test_p2_9_registration_list` still expects solo registration on a team-configured round. Full `agent/scripts/verify.py --phase 8` ran 242 tests and failed 3, then reported missing P8.2/P8.4/P8.5 test-name matches. `manage.py check` and `makemigrations --check --dry-run` passed. UI crawl ran and reported Axe violations. Do not change the conflicting test without owner direction.

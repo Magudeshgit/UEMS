@@ -38,7 +38,7 @@
                 </div>
 
                 <div class="space-y-3">
-                    <form method="post" action="#" class="w-full">
+                    <form method="post" class="w-full">
                         {% csrf_token %}
                         <input type="hidden" value="{{user_id}}" name="user_id" />
                         <button id="resend-button" type="submit" disabled

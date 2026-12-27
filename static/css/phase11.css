@@ -1,0 +1,139 @@
+/* Shared finishing layer for the organizer, judging and account screens. */
+body[data-path^="/orchestrate/"],
+body[data-path^="/provision/"] {
+  background: #f8fafc;
+}
+
+body[data-path^="/orchestrate/"] .max-w-7xl,
+body[data-path^="/provision/"] .max-w-7xl {
+  max-width: 70rem;
+}
+
+body[data-path^="/orchestrate/"] main,
+body[data-path^="/provision/"] main {
+  width: min(calc(100% - 3rem), 70rem);
+  margin-inline: auto;
+}
+
+body[data-path^="/orchestrate/"] main > header,
+body[data-path^="/provision/"] main > header {
+  padding-bottom: .25rem;
+}
+
+body[data-path^="/orchestrate/"] main h1,
+body[data-path^="/provision/"] main h1 {
+  color: #0f172a;
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+
+body[data-path^="/orchestrate/"] main > section,
+body[data-path^="/orchestrate/"] main > article,
+body[data-path^="/provision/"] main > section,
+body[data-path^="/provision/"] main > article {
+  border-color: #e2e8f0;
+  border-radius: 1.25rem;
+  background: white;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04);
+}
+
+body[data-path^="/orchestrate/"] .max-w-7xl > .grid > div,
+body[data-path^="/orchestrate/"] #events-grid > div {
+  border-color: #e2e8f0;
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04);
+}
+
+body[data-path^="/orchestrate/"] main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+body[data-path^="/orchestrate/"] main select,
+body[data-path^="/orchestrate/"] main textarea,
+body[data-path^="/provision/"] main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+body[data-path^="/provision/"] main select,
+body[data-path^="/provision/"] main textarea {
+  min-height: 2.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: .625rem;
+  background-color: white;
+  color: #0f172a;
+}
+
+body[data-path^="/orchestrate/"] main input:focus,
+body[data-path^="/orchestrate/"] main select:focus,
+body[data-path^="/orchestrate/"] main textarea:focus,
+body[data-path^="/provision/"] main input:focus,
+body[data-path^="/provision/"] main select:focus,
+body[data-path^="/provision/"] main textarea:focus {
+  border-color: #2563eb;
+  outline: 2px solid rgb(37 99 235 / .25);
+  outline-offset: 1px;
+}
+
+body[data-path^="/orchestrate/"] main button,
+body[data-path^="/orchestrate/"] main a.btn,
+body[data-path^="/provision/"] main button,
+body[data-path^="/provision/"] main a.btn {
+  min-height: 2.75rem;
+  border-radius: .75rem;
+}
+
+body[data-path^="/orchestrate/"] main table,
+body[data-path^="/provision/"] main table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+body[data-path^="/orchestrate/"] main th,
+body[data-path^="/provision/"] main th {
+  color: #475569;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+body[data-path^="/orchestrate/"] main td,
+body[data-path^="/orchestrate/"] main th,
+body[data-path^="/provision/"] main td,
+body[data-path^="/provision/"] main th {
+  border-bottom: 1px solid #e2e8f0;
+  padding: .8rem .75rem;
+  vertical-align: top;
+}
+
+body[data-path^="/identity/"] main {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+
+body[data-path^="/identity/"] main .rounded-2xl.shadow-xl {
+  border: 1px solid #e2e8f0;
+  border-radius: 1.25rem;
+  box-shadow: 0 20px 48px rgb(15 23 42 / .1);
+}
+
+body[data-path^="/identity/"] main input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+body[data-path^="/identity/"] main select,
+body[data-path^="/identity/"] main textarea {
+  min-height: 2.75rem;
+  border-radius: .625rem;
+}
+
+body[data-path^="/identity/"] main button,
+body[data-path^="/identity/"] main a.btn {
+  min-height: 2.75rem;
+  border-radius: .75rem;
+}
+
+@media (max-width: 640px) {
+  body[data-path^="/orchestrate/"] main,
+  body[data-path^="/provision/"] main {
+    width: min(calc(100% - 2rem), 70rem);
+  }
+  body[data-path^="/orchestrate/"] main table,
+  body[data-path^="/provision/"] main table {
+    display: block;
+    overflow-x: auto;
+  }
+}
