@@ -2,7 +2,8 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 import json
 from django.http import HttpResponseRedirect, JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
 from participate.models import Registration, RegistrationMember
@@ -82,14 +83,54 @@ def round_submissions(request, round_id):
 
 
 @login_required
+@require_GET
+def round_submissions_page(request, round_id):
+    from participate.models import RoundFileSubmission
+    round_obj = get_object_or_404(EventRound.objects.select_related("track__event"), pk=round_id)
+    if not (policy_can(request.user, "read_file_submission", round_obj.track.event, round_obj)
+            or JuryPanelConfiguration.objects.filter(round=round_obj, juries=request.user).exists()):
+        raise PermissionDenied
+    requirements = list(FileSubmissionConfiguration.objects.filter(
+        file_submission_manager__round=round_obj,
+    ).order_by("pk"))
+    rows = RoundFileSubmission.objects.filter(
+        file_submission_requirement__in=requirements,
+    ).select_related("file", "registration__team", "registration__registrar")
+    submitted = {(row.registration_id, row.file_submission_requirement_id): row for row in rows}
+    participants = []
+    for registration in Registration.objects.filter(round=round_obj).select_related("team", "registrar"):
+        participant = registration.team.team_name if registration.team_id else registration.registrar.get_full_name()
+        participants.append({
+            "name": participant,
+            "items": [{"requirement": requirement, "submission": submitted.get((registration.pk, requirement.pk))}
+                      for requirement in requirements],
+        })
+    return render(request, "provision/round_submissions.html", {
+        "event": round_obj.track.event, "round": round_obj, "participants": participants,
+    })
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 def support_library(request):
     if request.method == "GET":
-        rows = SupportFile.objects.filter(user=request.user).select_related("file")
-        return JsonResponse({"files": [{"id": row.pk, "name": row.file.original_name,
-                                         "purpose": row.purpose, "file_id": row.file_id} for row in rows]})
+        rows = SupportFile.objects.filter(user=request.user).select_related("file").order_by("-pk")
+        return render(request, "provision/support_library.html", {"support_files": rows})
     try:
         data = json.loads(request.body or "{}")
+        if isinstance(data, dict) and isinstance(data.get("file_details"), dict):
+            from provision.fileHelper import create_files
+            created = create_files(data["file_details"], request.user)
+            support_files = []
+            for purpose, file_obj in created.items():
+                support_file, _ = SupportFile.objects.get_or_create(
+                    file=file_obj, user=request.user,
+                    defaults={"purpose": purpose},
+                )
+                support_files.append(support_file.pk)
+            return JsonResponse({"ids": support_files}, status=201)
+        if not isinstance(data, dict):
+            raise ValueError
         file_obj = File.objects.get(pk=data.get("file_id"), creator=request.user, presence_verified=True)
     except (ValueError, TypeError, File.DoesNotExist, json.JSONDecodeError):
         return JsonResponse({"error": "A verified file uploaded by you is required."}, status=400)
@@ -130,20 +171,37 @@ def support_library_item(request, support_file_id):
 
 
 @login_required
-@require_POST
+@require_http_methods(["GET", "POST"])
 def attach_support_file(request, round_id):
     round_obj = get_object_or_404(EventRound.objects.select_related("track__event"), pk=round_id)
     if not policy_can(request.user, "create_support_file_config", round_obj.track.event, round_obj):
         raise PermissionDenied
+    if request.method == "GET":
+        support_files = SupportFile.objects.filter(user=request.user, file__presence_verified=True).select_related("file")
+        requirements = SupportFileEventConfiguration.objects.filter(round=round_obj).select_related("file__file")
+        return render(request, "provision/attach_support_files.html", {
+            "event": round_obj.track.event, "round": round_obj,
+            "support_files": support_files, "requirements": requirements,
+        })
     try:
-        data = json.loads(request.body)
-        support_file = SupportFile.objects.get(pk=data.get("support_file_id"), user=request.user)
+        if request.content_type == "application/json":
+            data = json.loads(request.body)
+            if not isinstance(data, dict):
+                raise ValueError
+            support_file_id = data.get("support_file_id")
+            restricted = bool(data.get("restrict_registration_until_download"))
+        else:
+            support_file_id = request.POST.get("support_file_id")
+            restricted = request.POST.get("restrict_registration_until_download") == "on"
+        support_file = SupportFile.objects.get(pk=support_file_id, user=request.user)
     except (ValueError, TypeError, SupportFile.DoesNotExist, json.JSONDecodeError):
         return JsonResponse({"error": "Your support file was not found."}, status=400)
     config, _ = SupportFileEventConfiguration.objects.update_or_create(
         round=round_obj, file=support_file,
-        defaults={"restrict_registration_until_download": bool(data.get("restrict_registration_until_download"))},
+        defaults={"restrict_registration_until_download": restricted},
     )
+    if request.content_type != "application/json":
+        return redirect("attach_support_file", round_id=round_obj.pk)
     return JsonResponse({"id": config.pk}, status=201)
 
 
@@ -161,4 +219,7 @@ def acknowledge_support_file(request, requirement_id):
         support_file_requirement=requirement, user=request.user,
         defaults={"registration": membership.registration if membership else None, "acknowledged": True},
     )
+    if "text/html" in request.headers.get("Accept", ""):
+        return redirect("event_detail", uuid=requirement.round.track.event.uuid,
+                        event_name=requirement.round.track.event.event_name)
     return JsonResponse({"status": "acknowledged"})

@@ -16,6 +16,7 @@ urlpatterns = [
     path('signin-submit/', views.signin_submit, name='signin_submit'),
     path('signup-submit/', views.signup_submit, name='signup_submit'),
     path('signout/', views.logout_user, name='logout'),
+    path('profile/', views.profile, name='identity_profile'),
 
     path('verify-email-sent/<str:token>/', views.verify_email_info, name='verify_email_info'),
     path('verify-email/<str:token>/', views.verify_email, name='verify_email'),

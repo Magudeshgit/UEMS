@@ -1,0 +1,17 @@
+{% extends 'participate/dashboard_base.html' %}
+{% block title %}Profile | UEMS{% endblock %}
+{% block dashboard_title %}Profile{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-3xl px-5 py-8"><section class="rounded-xl border border-slate-200 bg-white p-6">
+  <h1 class="text-2xl font-semibold">Profile details</h1><p class="mt-2 text-slate-600">Your email address is used to sign in and cannot be changed here.</p>
+  {% if error %}<p role="alert" class="mt-4 rounded-lg bg-red-50 p-3 text-red-800">{{ error }}</p>{% endif %}
+  <form method="post" class="mt-5 space-y-4">{% csrf_token %}
+    <label class="block">First name<input class="input input-bordered mt-1 w-full" name="first_name" maxlength="150" value="{{ request.user.first_name }}" required></label>
+    <label class="block">Last name<input class="input input-bordered mt-1 w-full" name="last_name" maxlength="150" value="{{ request.user.last_name }}"></label>
+    <label class="block">Email<input class="input input-bordered mt-1 w-full" value="{{ request.user.email }}" readonly></label>
+    <label class="block">Contact number<input class="input input-bordered mt-1 w-full" name="contact" maxlength="10" value="{{ request.user.contact }}"></label>
+    <label class="block">Gender<select class="select select-bordered mt-1 w-full" name="gender" required><option value="">Choose an option</option>{% for value, label in request.user.gender_choice %}<option value="{{ value }}" {% if request.user.gender == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <button class="btn btn-primary" type="submit">Save profile</button>
+  </form>
+</section></main>
+{% endblock %}

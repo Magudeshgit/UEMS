@@ -249,8 +249,7 @@
                         </div>
                         <ul tabindex="0"
                             class="mt-3 z-[1] p-2 shadow-lg menu menu-sm dropdown-content bg-white border border-slate-100 rounded-lg w-52">
-                            <li><a href="#" class="text-slate-700 hover:bg-slate-50">Profile</a></li>
-                            <li><a href="#" class="text-slate-700 hover:bg-slate-50">Settings</a></li>
+                            <li><a href="{% url 'identity_profile' %}" class="text-slate-700 hover:bg-slate-50">Profile</a></li>
                             <div class="divider my-1"></div>
                             <li><a href="{% url 'logout' %}" class="text-red-600 hover:bg-red-50">Logout</a></li>
                         </ul>

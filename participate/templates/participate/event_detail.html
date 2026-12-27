@@ -19,11 +19,39 @@
             <h3 class="text-lg font-semibold">{{ item.round.round_name }}</h3>
             <p class="mt-1 text-sm text-slate-600">{{ item.round.round_start }} – {{ item.round.round_end }} · {{ item.round.round_venue }}</p>
             <p class="mt-3 {% if item.registration_available %}text-green-700{% else %}text-amber-800{% endif %}">{{ item.registration_message }}</p>
-            {% if item.registration_available %}
+            {% if item.registration_available and not item.team_configuration %}
             <form method="post" action="{% url 'register_individual' item.round.pk %}" class="mt-3">
                 {% csrf_token %}<button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-white">Register</button>
             </form>
             {% endif %}
+            {% if item.team_configuration %}
+            <section class="mt-4 rounded-lg border border-blue-100 bg-blue-50 p-4">
+                <h4 class="font-semibold">Team registration</h4>
+                <p class="mt-1 text-sm text-slate-700">{{ item.team_configuration.min_team_size }}–{{ item.team_configuration.max_team_size }} members. Invite teammates by email; they can accept from their invitation page.</p>
+                {% if item.registration_available %}
+                <form method="post" action="{% url 'create_team_registration_request' item.round.pk %}" class="mt-3 space-y-3">
+                    {% csrf_token %}
+                    <label class="block text-sm font-medium" for="team-name-{{ item.round.pk }}">Team name</label>
+                    <input class="input input-bordered w-full" id="team-name-{{ item.round.pk }}" name="team_name" maxlength="255" required>
+                    <label class="block text-sm font-medium" for="member-emails-{{ item.round.pk }}">Teammate emails</label>
+                    <textarea class="textarea textarea-bordered w-full" id="member-emails-{{ item.round.pk }}" name="member_emails" rows="3" placeholder="One email per line" required></textarea>
+                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-white">Send team invitations</button>
+                </form>
+                {% endif %}
+            </section>
+            {% endif %}
+            {% if item.support_requirements %}
+            <section class="mt-4 rounded-lg border border-slate-200 p-4">
+                <h4 class="font-semibold">Required support files</h4>
+                <ul class="mt-2 space-y-3">{% for requirement in item.support_requirements %}<li>
+                    <a class="text-blue-700 underline" href="{% url 'download_file' requirement.file.file_id %}">{{ requirement.file.file.original_name }}</a>
+                    {% if requirement.restrict_registration_until_download %}<p class="text-sm text-slate-600">Download and acknowledge before registering.</p>{% endif %}
+                    {% if requirement.restrict_registration_until_download and not requirement.acknowledged %}<form class="mt-2" method="post" action="{% url 'acknowledge_support_file' requirement.pk %}">{% csrf_token %}<button class="rounded border border-blue-300 px-3 py-2 text-sm text-blue-700" type="submit">Acknowledge downloaded file</button></form>{% elif requirement.acknowledged %}<p class="mt-1 text-sm text-emerald-700">Acknowledged</p>{% endif %}
+                </li>{% endfor %}</ul>
+            </section>
+            {% endif %}
+            {% if item.is_registered and item.round.filesubmissionmanager_set.exists %}<a class="mt-4 inline-block text-blue-700 underline" href="{% url 'participant_submissions' item.round.pk %}">View or update submissions</a>{% endif %}
+            {% if item.can_manage_support %}<a class="mt-4 ml-4 inline-block text-blue-700 underline" href="{% url 'attach_support_file' item.round.pk %}">Manage round support files</a>{% endif %}
         </article>
         {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">No rounds have been configured.</p>{% endfor %}
     </section>

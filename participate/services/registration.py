@@ -6,6 +6,7 @@ from django.utils import timezone
 from audit.services import record as audit_record
 
 from identity.models import CustomUser
+from identity.notifications import notify
 from participate.models import Registration, RegistrationMember
 from provision.models import RegistrationConfiguration, RegistrationScopeMap
 
@@ -129,6 +130,8 @@ class RegistrationResult:
 
 @transaction.atomic
 def register_individual(user, round_id):
+    from django.conf import settings
+    from django.urls import reverse
     from provision.models import EventRound
 
     round_obj = EventRound.objects.select_related("track__event").get(pk=round_id)
@@ -136,6 +139,8 @@ def register_individual(user, round_id):
     if not result.allowed:
         return RegistrationResult(False, result.reason)
     config = RegistrationConfiguration.objects.get(round=round_obj)
+    if config.team_configuration_id:
+        return RegistrationResult(False, "This round requires a team registration.")
     if config.max_participants is not None and Registration.objects.filter(round=round_obj).count() >= config.max_participants:
         return RegistrationResult(False, "This round has reached its registration capacity.")
     try:
@@ -145,6 +150,18 @@ def register_individual(user, round_id):
             audit_record(user, "registration.create", registration)
     except IntegrityError:
         return RegistrationResult(False, "You are already registered for this round.")
+    event = round_obj.track.event
+    notify(
+        user,
+        "identity/email/registration_notice.html",
+        {
+            "subject": f"Registration confirmed: {event.event_name}",
+            "heading": "Your registration is confirmed",
+            "body": f"You are registered for {round_obj.round_name} at {event.event_name}.",
+            "link": f"{settings.BASE_URL}{reverse('participant_dashboard')}",
+        },
+        f"registration:{registration.pk}:confirmed",
+    )
     return RegistrationResult(True, "Registration confirmed.", registration)
 
 

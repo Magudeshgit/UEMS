@@ -12,7 +12,7 @@ from identity.access_services import record_access_change
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseBadRequest
 from django.contrib.messages.views import SuccessMessageMixin
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -28,6 +28,22 @@ from .models import BaseConfiguration, YearOfStudy, Department, StudentProfile, 
 from .formvalidator import RegisterForm
 from .helpers import generate_token, validate_token, create_user_profile, verification_mandate, send_verification_email, handle_invited_user_signup
 from .invitedonboard import send_onboarding_invitations
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def profile(request):
+    if request.method == "POST":
+        request.user.first_name = request.POST.get("first_name", "").strip()[:150]
+        request.user.last_name = request.POST.get("last_name", "").strip()[:150]
+        request.user.contact = request.POST.get("contact", "").strip()[:10]
+        gender = request.POST.get("gender", "")
+        if gender not in {choice[0] for choice in CustomUser.gender_choice}:
+            return render(request, "identity/profile.html", {"error": "Choose a valid gender option."}, status=400)
+        request.user.gender = gender
+        request.user.save(update_fields=["first_name", "last_name", "contact", "gender"])
+        return redirect("identity_profile")
+    return render(request, "identity/profile.html")
 
 def signin(request):
     base_configuration = BaseConfiguration.objects.filter(active=True).first()

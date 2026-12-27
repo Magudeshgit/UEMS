@@ -122,6 +122,15 @@ def log_dependency_status():
     if _checked:
         return
     _checked = True
+    if settings.DEBUG and not logger.handlers:
+        # Development settings do not configure an application logger; make the
+        # connection results visible on the console even when the root level is
+        # WARNING. Production uses its configured console handler instead.
+        handler = logging.StreamHandler()
+        handler.setLevel(logging.INFO)
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
     _check_r2()
     _check_smtp()
     _check_celery()

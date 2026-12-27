@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: Web startup dependency diagnostics complete; Phase 7 gate pending external checks
-Done so far: WSGI and ASGI startup log bounded R2 bucket, SMTP authentication, and Celery broker connection states without exposing credentials. SMTP is not sent a message; optional unconfigured development services are reported.
-Next step: Review logs with actual development and production dependencies, then complete the outstanding Phase 7 host reboot, offsite restore, real SMTP, staging load, and owner journey checks.
-Uncommitted or broken: Phase 7 gate remains open pending those environment-dependent checks. Phase 3 R2 gate remains open. Existing user-owned UEMS/settings.py edit is preserved.
+Task: Phase 8 paused on conflicting registration expectation
+Done so far: Blank credential placeholders, untracked 135 cached bytecode files, added team registration screens and individual/team separation, participant and organizer submission pages, support-file screens, participant navigation/profile, and individual registration notifications. Focused Phase 8 acceptance tests pass.
+Next step: Owner resolves the P2.9 test conflict: it expects individual registration to succeed on a round with team configuration, while P8.2 explicitly requires refusal. Then finish the remaining browser and real-bucket checks.
+Uncommitted or blocked: Full Phase 8 verifier still reports the conflicting P2.9 assertion and no-test naming for P8.2/P8.4/P8.5. UI crawl reports Axe violations. Real R2 upload was not attempted pending credential rotation. Owner-provided verifier/scripts and existing `.env`/settings edits were preserved.
 
 ## Tasks
 
@@ -75,7 +75,47 @@ Uncommitted or broken: Phase 7 gate remains open pending those environment-depen
 - [ ] P7.6 Release check
 - [ ] Phase 7 gate
 
+### Phase 8
+- [x] P8.1 Secrets hygiene (example blanked; bytecode untracked; owner rotation reported)
+- [ ] P8.2 Team registration
+- [ ] P8.3 Submissions
+- [ ] P8.4 Support files
+- [ ] P8.5 Navigation and feedback
+- [ ] Phase 8 gate
+
+### Phase 9
+- [ ] P9.1 Local assets
+- [ ] P9.2 Base layout
+- [ ] P9.3 Components
+- [ ] Phase 9 gate
+
+### Phase 10
+- [ ] P10.1 Landing
+- [ ] P10.2 Discovery and event page
+- [ ] P10.3 Guided registration
+- [ ] P10.4 Dashboard
+- [ ] P10.5 Demo content
+- [ ] Phase 10 gate
+
+### Phase 11
+- [ ] P11.1 Organizer dashboard and event workspace
+- [ ] P11.2 Module screens (registration, team, jury, templates, files, support files, cohorts, attendance)
+- [ ] P11.3 Reports, results, manage access
+- [ ] P11.4 Judging workspace
+- [ ] P11.5 Sign in, sign up, password reset, verification, invite pages
+- [ ] Phase 11 gate
+
+### Phase 12
+- [ ] P12.1 WCAG 2.1 AA
+- [ ] P12.2 Performance
+- [ ] P12.3 Browser journeys
+- [ ] P12.4 Outstanding release checks
+- [ ] Phase 12 gate
+
 ## Log (newest first)
+- Phase 8 paused: `..\\Scripts\\python.exe manage.py test verification.test_phase8` — 5 passed; focused P8 and legacy follow-up — 7 passed, 1 failed because `orchestrate.tests.test_p2_9_registration_list` still expects solo registration on a team-configured round. Full `agent/scripts/verify.py --phase 8` ran 242 tests and failed 3, then reported missing P8.2/P8.4/P8.5 test-name matches. `manage.py check` and `makemigrations --check --dry-run` passed. UI crawl ran and reported Axe violations. Do not change the conflicting test without owner direction.
+- P8.1: Cleared secret-like values from `.env.example`, confirmed `.env` is ignored and no live values from `.env` appear in Git history; the only history match for `DJANGO_SECRET_KEY` was a placeholder. Untracked 135 `__pycache__` files from the Git index without removing local copies. Owner should rotate SMTP/R2 credentials that appeared in the uncommitted example.
+- Celery connection diagnosis: TCP port 6379 was reachable; the project virtualenv lacked the `redis` Python client required by Kombu's Redis transport, despite `redis` being in `requirements.txt`. Installed it into the project virtualenv; broker connection and WSGI startup diagnostics now report R2, SMTP, and Celery connected. Development logger now prints INFO statuses to the console. Automated tests not run.
 - Web startup diagnostics: Added bounded R2, SMTP, and Celery connectivity status logs to WSGI/ASGI startup. `git diff --check -- UEMS/wsgi.py UEMS/asgi.py` clean; automated tests not run.
 - Phase 7 implementation: Added production settings plus generic Ubuntu/Nginx/systemd/Redis/Gunicorn/WhiteNoise setup, custom error pages and favicon; `check --deploy` clean and `collectstatic` copied 152 files (450 post-processed). Added SQLite online backup with integrity check, 30-day local retention and rclone copy; tested restore contains auth rows. Added readiness/worker/disk/mail-queue alerts with PII-redacted logs, plus a rolling 24-hour 500-recipient guard and one recipient per message. Verify: `scripts/verify.py --phase 7` temporary mirror — `PHASE 7 AUTOMATED CHECKS PASS`, 233 tests; `check` and migration check clean; 26 focused P7 tests passed; Locust 2.48.0 load file parsed. Independent review: no findings. Gate remains open: provider minute cap, Ubuntu reboot, real offsite restore/SMTP batch, staging load report and owner release journey are pending.
 - Phase 6 gate: Added paginated permission-gated CSV reports with formula escaping and confirmed-registration-only rows, private notification read state, explicit creator-only audit history, and real dashboards with stable query counts; achievements stay hidden per owner decision. Verify: scripts/verify.py --phase 6 in a temporary project-root mirror — PHASE 6 AUTOMATED CHECKS PASS, 219 tests; check and migration check clean; local migrations applied; test-client report/export and audit journeys covered; independent review: no remaining findings. Phase 3 gate remains open.

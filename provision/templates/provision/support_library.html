@@ -1,0 +1,52 @@
+{% extends 'participate/dashboard_base.html' %}
+{% block title %}Support file library | UEMS{% endblock %}
+{% block dashboard_title %}Support files{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-5xl space-y-6 px-5 py-8">
+  <header><h1 class="text-3xl font-bold">Support file library</h1><p class="mt-2 text-slate-600">Upload files for participants and manage files you have shared.</p></header>
+  <section class="rounded-xl border border-slate-200 bg-white p-5">
+    <h2 class="text-xl font-semibold">Add a file</h2>
+    <form id="support-upload-form" class="mt-4 space-y-3">
+      {% csrf_token %}<label class="block">Purpose<input class="input input-bordered mt-1 w-full" id="support-purpose" maxlength="255" required></label>
+      <label class="block">File<input class="file-input file-input-bordered mt-1 w-full" id="support-file" type="file" required></label>
+      <p id="support-upload-status" role="status" aria-live="polite" class="text-sm text-slate-600"></p>
+      <button class="btn btn-primary" type="submit">Upload support file</button>
+    </form>
+  </section>
+  <section class="space-y-3"><h2 class="text-2xl font-semibold">My files</h2>
+    {% for item in support_files %}<article class="rounded-xl border border-slate-200 bg-white p-4"><h3 class="font-semibold">{{ item.file.original_name }}</h3><p class="mt-1 text-sm text-slate-600">{{ item.purpose }}</p><a class="mt-2 inline-block text-blue-700 underline" href="{% url 'download_file' item.file_id %}">Download</a></article>
+    {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">No support files have been added.</p>{% endfor %}
+  </section>
+</main>
+{% endblock %}
+{% block script %}
+<script>
+document.getElementById('support-upload-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const file = document.getElementById('support-file').files[0];
+  const status = document.getElementById('support-upload-status');
+  const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  if (!file) return;
+  status.textContent = 'Preparing upload…';
+  try {
+    const grantResponse = await fetch('/api/provision/presigned-url/', {
+      method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf},
+      body: new URLSearchParams({filenameArray: JSON.stringify([{name: file.name, size: file.size, content_type: file.type || 'application/octet-stream'}])})
+    });
+    if (!grantResponse.ok) throw new Error('Could not prepare the upload.');
+    const grants = await grantResponse.json();
+    const grant = grants[file.name];
+    if (!grant) throw new Error('The upload grant was missing.');
+    status.textContent = 'Uploading file…';
+    const uploadResponse = await fetch(grant.url, {method: 'PUT', headers: {'Content-Type': file.type || 'application/octet-stream'}, body: file});
+    if (!uploadResponse.ok) throw new Error('The file upload failed.');
+    const details = {[grant.key]: {original_name: file.name, filesize: file.size, purpose: document.getElementById('support-purpose').value, content_type: file.type || 'application/octet-stream'}};
+    const saveResponse = await fetch(window.location.pathname, {method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf, 'Content-Type': 'application/json'}, body: JSON.stringify({file_details: details})});
+    if (!saveResponse.ok) throw new Error('The uploaded file could not be verified.');
+    window.location.reload();
+  } catch (error) {
+    status.textContent = error.message || 'Upload failed. Please try again.';
+  }
+});
+</script>
+{% endblock %}

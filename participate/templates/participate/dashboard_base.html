@@ -37,7 +37,7 @@
                 <!-- Navigation Links -->
                 <ul class="flex-1 px-3 py-4 space-y-1">
                     <li>
-                        <a href=""
+                        <a href="{% url 'participant_dashboard' %}"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
@@ -48,7 +48,7 @@
                         </a>
                     </li>
                     <li>
-                        <a href="#"
+                        <a href="{% url 'event_discovery' %}"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
@@ -59,7 +59,7 @@
                         </a>
                     </li>
                     <li>
-                        <a href="#"
+                        <a href="{% url 'participant_registrations' %}"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
@@ -70,7 +70,7 @@
                         </a>
                     </li>
                     <li>
-                        <a href="#"
+                        <a href="{% url 'participant_teams' %}"
                             class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
                                 viewBox="0 0 24 24" stroke="currentColor">
@@ -153,8 +153,8 @@
                         </div>
                         <ul tabindex="0"
                             class="mt-3 z-[1] p-2 shadow-lg menu menu-sm dropdown-content bg-white border border-slate-100 rounded-lg w-52">
-                            <li><a href="#" class="text-slate-700 hover:bg-slate-50">Profile</a></li>
-                            <li><a href="#" class="text-slate-700 hover:bg-slate-50">Settings</a></li>
+                            <li><a href="{% url 'identity_profile' %}" class="text-slate-700 hover:bg-slate-50">Profile</a></li>
+                            <li><a href="{% url 'support_library' %}" class="text-slate-700 hover:bg-slate-50">Support files</a></li>
                             <div class="divider my-1"></div>
                             <li><a href="{% url 'logout' %}" class="text-red-600 hover:bg-red-50">Logout</a></li>
                         </ul>
