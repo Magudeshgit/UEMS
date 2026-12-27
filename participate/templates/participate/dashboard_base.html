@@ -90,6 +90,11 @@
                             <span class="sidebar-text truncate">Achievements</span>
                         </a>
                     </li>
+                    <li class="mt-4 border-t border-slate-100 pt-4">
+                        <a href="{% url 'judging_dashboard' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100">
+                            <span class="sidebar-text truncate">Judging</span>
+                        </a>
+                    </li>
                     {% if request.user.is_organizer %}
                     <li id="organizer-cta" class="mt-4 pt-4 border-t border-slate-100">
                         <a href="{% url 'orchestrate_dashboard' %}"

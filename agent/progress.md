@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: Phase 3 gate follow-up
-Done so far: P3.1–P3.4 implementations and focused tests are complete. Full suite passed (151 tests before the final journey test was added); all 18 focused P3 tests, system check and migration check pass.
-Next step: Complete the required independent review and a real-bucket upload/download check when an authorized reviewer and R2 credentials are available.
-Uncommitted or broken: `agent/scripts/verify.py --phase 3` assumes the project root is `agent/` and cannot find `manage.py`; direct equivalent checks pass. R2 credentials are absent. The user-owned UEMS/settings.py DEBUG default change is preserved.
+Task: none
+Done so far: Phase 4 implementation and gate are complete.
+Next step: Await the next requested phase.
+Uncommitted or broken: Phase 3 gate remains open for real R2 verification and its earlier independent review. The pre-existing user-owned UEMS/settings.py DEBUG default change is preserved.
 
 ## Tasks
 
@@ -44,12 +44,12 @@ Uncommitted or broken: `agent/scripts/verify.py --phase 3` assumes the project r
 - [ ] Phase 3 gate
 
 ### Phase 4
-- [ ] P4.1 Models
-- [ ] P4.2 Juror workspace
-- [ ] P4.3 Ranking
-- [ ] P4.4 Advancement and publishing
-- [ ] P4.5 Participant results
-- [ ] Phase 4 gate
+- [x] P4.1 Models
+- [x] P4.2 Juror workspace
+- [x] P4.3 Ranking
+- [x] P4.4 Advancement and publishing
+- [x] P4.5 Participant results
+- [x] Phase 4 gate
 
 ### Phase 5
 - [ ] P5.1 Cohorts
@@ -76,6 +76,7 @@ Uncommitted or broken: `agent/scripts/verify.py --phase 3` assumes the project r
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Phase 4 gate: Added evaluation models and a positive maximum-score constraint, assigned-juror workspace, weighted ranking, creator-only outcomes and publication, audited unpublish, result notifications, and participant-only published status. Verify: temporary project-root mirror invoked scripts/verify.py --phase 4 — PHASE 4 AUTOMATED CHECKS PASS, 185 tests; local migrations applied; independent review: no remaining Phase 4 findings. Mocked test-client journey covers two jurors scoring, top-N, publish, and progressive-round eligibility. Phase 3 gate remains open as recorded above.
 - Phase 3 implementation: Added MIME-bound signed uploads, `head_object` verification, private short-lived downloads, explicit public event posters/banners, and hourly cleanup after 24 hours. Added scoped participant submit/replace/list, organizer/juror round submission and missing-file listing, support-file library/attachment/acknowledgement, and registration blocking. Verify: focused P3 suite — 18 passed; full suite — 151 passed before the final P3 journey test; `check` clean; `makemigrations --check --dry-run` clean. End-to-end mocked test-client path covers acknowledge → register → submit → organizer download. Open: real R2 check unavailable (credentials absent); verifier script path mismatch; independent review pending.
 - Demo auth seed: Added `seed_demo_users` guarded by DEBUG, with accounts for all platform roles and participant types, scoped delegate ACLs, a published demo event, registration/team configuration, and juror assignment. Verify: `..\\Scripts\\python.exe manage.py test identity.tests.test_seed_demo_users` — 2 passed; local `seed_demo_users` succeeded and printed credentials. Existing `UEMS/settings.py` edit preserved.
 - Signup root cause: local DB had 0 BaseConfiguration rows; seed command populated one active row. Signup/sign-in now redirect to auth-closed rather than raising DoesNotExist when configuration is missing. Verify: `..\\Scripts\\python.exe manage.py test identity.tests.test_base_configuration_fallback` — 2 passed; `check` clean; seed succeeded; local test-client signup/sign-in both returned 200.

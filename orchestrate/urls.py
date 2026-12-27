@@ -1,7 +1,12 @@
 from django.urls import path
 from . import views
+from . import judging_views
+from . import results_views
 
 urlpatterns = [
+    path('results/<uuid:uuid>/<str:event_name>/round/<int:round_id>/', results_views.round_results, name='round_results'),
+    path('judging/', judging_views.judging_dashboard, name='judging_dashboard'),
+    path('judging/panel/<int:panel_id>/registration/<int:registration_id>/', judging_views.judge_registration, name='judge_registration'),
     path('dashboard/', views.dashboard, name='orchestrate_dashboard'),
     path('create-event/', views.create_event, name='create_event'),
     path('edit-event/<uuid:uuid>/<str:event_name>/', views.edit_event, name='edit_event'),

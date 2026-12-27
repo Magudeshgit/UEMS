@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from identity.models import CustomUser
@@ -58,6 +59,22 @@ def eligibility(user_or_email, round_obj, *, check_support=True):
         config = round_obj.registrationconfiguration
     except RegistrationConfiguration.DoesNotExist:
         return EligibilityResult(False, "Registration is not set up for this round.")
+
+    if round_obj.round_generic == "PROGRESSIVE" and round_obj.previous_round_id:
+        from orchestrate.models import ProgressionState
+        from provision.models import EventRound
+        previous = EventRound.objects.get(pk=round_obj.previous_round_id)
+        if previous.results_published_at is None:
+            return EligibilityResult(False, "The previous round's results have not been published yet.")
+        qualified = ProgressionState.objects.filter(
+            round=previous,
+            status=ProgressionState.status_choices[0][0],
+            registration__round=previous,
+        ).filter(
+            Q(registration__registrar=user) | Q(registration__members__user=user),
+        ).exists()
+        if not qualified:
+            return EligibilityResult(False, "Only participants qualified in the previous round can register here.")
 
     now = timezone.now()
     if config.registration_start >= config.registration_end:

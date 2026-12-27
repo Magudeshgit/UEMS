@@ -14,6 +14,7 @@
                     <p class="text-sm text-slate-600">{{ registration.round.track.event.event_name }}</p>
                     <h3 class="text-lg font-semibold">{{ registration.round.round_name }}{% if registration.team %} · {{ registration.team.team_name }}{% endif %}</h3>
                     <p class="mt-1 text-sm text-green-700">Confirmed</p>
+                    {% if registration.published_result %}<p class="mt-1 text-sm font-medium text-indigo-700">Result: {{ registration.published_result.get_status_display }}</p>{% endif %}
                 </div>
                 {% if not registration.team or registration.team.team_lead_id == request.user.id %}
                 <form method="post" action="{% url 'cancel_participant_registration' registration.pk %}">

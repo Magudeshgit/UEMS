@@ -97,6 +97,7 @@ class EventRound(models.Model):
     round_generic = models.CharField(max_length=255, choices=round_generic_types)
     round_mode = models.CharField(max_length=255, choices=round_mode_types)
     previous_round = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True)
+    results_published_at = models.DateTimeField(null=True, blank=True)
 
     round_start = models.DateTimeField()  
     round_end = models.DateTimeField()
@@ -227,6 +228,11 @@ class EvaluationCriteria(models.Model):
 
     creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_evaluation_criteria")
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=models.Q(max_score__gte=1), name="evaluation_criteria_max_score_positive",
+        )]
 
     def __str__(self):
         return f"Evaluation Criteria: {self.criteria_title}"

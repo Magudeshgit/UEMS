@@ -175,8 +175,8 @@
 
             <!-- Card Footer: Secondary CTA -->
             <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
-                <a href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">
-                    Jury Panel Allocation
+                <a href="{% url 'round_results' event.uuid event.event_name panel.round_id %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">
+                    Results and advancement
                     <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                     </svg>

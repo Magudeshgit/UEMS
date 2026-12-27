@@ -22,6 +22,7 @@ from participate.services.team_registration import (
     resolve_invite, respond_to_invite,
 )
 from participate.models import Registration, RegistrationInvite, RegistrationRequest, RegistrationMember, RoundFileSubmission
+from orchestrate.models import ProgressionState
 from participate.services.submissions import save_submission
 
 
@@ -58,6 +59,10 @@ def dashboard(request):
     registrations = Registration.objects.filter(
         Q(registrar=request.user) | Q(members__user=request.user),
     ).select_related("round__track__event", "team").distinct().order_by("-timestamp")
+    for registration in registrations:
+        registration.published_result = ProgressionState.objects.filter(
+            registration=registration, round__results_published_at__isnull=False,
+        ).select_related("round").first()
     team_requests = RegistrationRequest.objects.filter(
         leader=request.user,
     ).select_related("round__track__event").prefetch_related("invites").order_by("-created_at")

@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 from provision.models import Event, EventTrack, EventRound, RegistrationConfiguration, TeamConfiguration, RegistrationScopeMap, Cohort, JuryPanelConfiguration, EvaluationTemplate, EvaluationCriteria, FileSubmissionManager, FileSubmissionConfiguration
+from orchestrate.services.evaluations import template_has_scores
 from provision.forms import EventForm, EventRoundForm, EventTrackForm, TeamConfigurationForm, RegistrationConfigurationForm, FileSubmissionConfigurationForm, JuryPanelConfigurationForm
 from provision.modules import sidebar_modules, round_modules
 from identity.models import Department, YearOfStudy
@@ -775,6 +776,8 @@ def edit_jury_config(request, uuid, event_name, round_id, config_id):
 
     if request.method == "POST":
         fd = request.POST
+        if config.evaluations.exists() and str(fd.get("evaluation_template", "")) != str(config.evaluation_template_id or ""):
+            return HttpResponse("The panel rubric cannot change after scoring begins.", status=409)
         panel_form = JuryPanelConfigurationForm(fd, instance=config, round=config.round)
         if not panel_form.is_valid():
             return render(request, "orchestrate/edit_jury_configuration.html", _jury_edit_context(event, config, form=panel_form), status=400)
@@ -896,6 +899,9 @@ def edit_evaluation_template(request, uuid, event_name, template_id):
         EvaluationTemplate.objects.prefetch_related('criteria'),
         id=template_id, event=event,
     )
+    criteria_locked = template_has_scores(template)
+    if request.method == "POST" and criteria_locked:
+        return HttpResponse("Evaluation criteria cannot change after scoring begins.", status=409)
 
     if request.method == "POST":
         try:
@@ -957,7 +963,8 @@ def edit_evaluation_template(request, uuid, event_name, template_id):
     return render(request, "orchestrate/edit_evaluation_template.html", {
         "event": event,
         "template": template,
-        "existing_criteria": existing_criteria
+        "existing_criteria": existing_criteria,
+        "criteria_locked": criteria_locked,
     })
 
 @login_required

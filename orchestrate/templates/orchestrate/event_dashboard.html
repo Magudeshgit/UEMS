@@ -265,6 +265,12 @@ Event Dashboard
 
                 <!-- CTA -->
                 <div class="flex gap-2 flex-wrap items-center">
+                {% if request|is_event_creator:event.id %}
+                <a href="{% url 'round_results' event.uuid event.event_name round.id %}"
+                    class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 border border-indigo-200 bg-indigo-50 rounded-lg px-3 py-1.5 transition-colors">
+                    Results
+                </a>
+                {% endif %}
                 {% if request|can_update_round:round.id or request|is_event_creator:event.id %}
                 <div class="">
                     <a href="{% url 'edit_round' uuid=event.uuid round_id=round.id  %}"
