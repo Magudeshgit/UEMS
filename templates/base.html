@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#f8fafc">
   <link rel="icon" href="{% static 'images/mcetlogo.png' %}" type="image/png">
   <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
-  <link rel="stylesheet" href="{% static 'vendor/flowbite/flowbite.min.css' %}">
   {% tailwind_css %}
   <link rel="stylesheet" href="{% static 'css/phase11.css' %}">
+  <link rel="stylesheet" href="{% static 'css/phase12.css' %}">
   {% block extra_head %}{% endblock %}
   <title>{% block title %}UEMS · Events{% endblock %}</title>
 </head>
@@ -19,7 +19,6 @@
   {% block event_tabs %}{% endblock %}
   {% if messages %}<div class="mx-auto max-w-7xl space-y-2 px-6 pt-4" aria-live="polite">{% for message in messages %}<div class="rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
   <div id="main-content" tabindex="-1">{% block body %}{% endblock %}</div>
-  <script src="{% static 'vendor/flowbite/flowbite.min.js' %}" defer></script>
   <script src="{% static 'js/site.js' %}" defer></script>
   {% block script %}{% endblock %}
 </body>

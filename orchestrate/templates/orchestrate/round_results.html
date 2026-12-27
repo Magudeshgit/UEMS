@@ -10,7 +10,7 @@
         {% if round.results_published_at %}<p class="mt-2 font-medium text-green-700">Published {{ round.results_published_at }}</p>{% else %}<p class="mt-2 font-medium text-amber-700">Not published · Participants cannot see results.</p>{% endif %}
     </header>
     {% if error %}<p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">{{ error }}</p>{% endif %}
-    <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+    <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white" tabindex="0" aria-label="Scrollable results table">
         <table class="w-full min-w-[760px] text-left text-sm">
             <thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Rank</th><th class="p-3">Registration</th><th class="p-3">Mean score</th><th class="p-3">Submitted / assigned jurors</th><th class="p-3">Outcome</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
@@ -49,8 +49,8 @@
                 {% csrf_token %}<input type="hidden" name="action" value="set-status"><input type="hidden" name="registration_id" value="{{ row.registration.pk }}">
                 <p class="mb-2 font-medium">{% if row.registration.team %}{{ row.registration.team.team_name }}{% else %}{{ row.registration.registrar.get_full_name }}{% endif %}</p>
                 <div class="flex flex-wrap gap-2">
-                    <select name="status" class="rounded border border-slate-300 px-3 py-2"><option value="QUALIFIED">Qualified</option><option value="ELIMINATED">Eliminated</option></select>
-                    <select name="attested_member" required class="rounded border border-slate-300 px-3 py-2">{% for member in row.members %}<option value="{{ member.pk }}">Attest: {{ member.get_full_name }}</option>{% endfor %}</select>
+                    <label class="sr-only" for="outcome-{{ row.registration.pk }}">Outcome</label><select id="outcome-{{ row.registration.pk }}" name="status" class="rounded border border-slate-300 px-3 py-2"><option value="QUALIFIED">Qualified</option><option value="ELIMINATED">Eliminated</option></select>
+                    <label class="sr-only" for="attested-member-{{ row.registration.pk }}">Member to attest</label><select id="attested-member-{{ row.registration.pk }}" name="attested_member" required class="rounded border border-slate-300 px-3 py-2">{% for member in row.members %}<option value="{{ member.pk }}">Attest: {{ member.get_full_name }}</option>{% endfor %}</select>
                     <button class="rounded bg-slate-800 px-3 py-2 text-white">Save outcome</button>
                 </div>
             </form>

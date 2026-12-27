@@ -18,7 +18,7 @@ from identity.models import AccessControl, CustomUser, UserInvitation
 from identity.policy import can as policy_can
 from identity.decorators import *
 from django.apps import apps
-from django.db.models import Subquery, OuterRef, Q, Count, F, Sum
+from django.db.models import Subquery, OuterRef, Q, Count, F, Sum, Exists
 from django.db import transaction
 from django.contrib import messages
 from django.contrib.auth.models import Group
@@ -417,7 +417,9 @@ def event_dashboard(request, uuid, event_name):
     current_round = EventRound.objects.filter(
         track__event=event, round_start__lte=now, round_end__gte=now
     ).order_by("round_start").first()
-    dashboard_rounds = list(EventRound.objects.filter(track__event=event).select_related("track"))
+    dashboard_rounds = list(EventRound.objects.filter(track__event=event).select_related("track").annotate(
+        has_registrations=Exists(Registration.objects.filter(round_id=OuterRef("pk"))),
+    ))
     round_ids = [round_obj.pk for round_obj in dashboard_rounds]
     configured_rounds = {}
     registration_configs = {
@@ -437,7 +439,9 @@ def event_dashboard(request, uuid, event_name):
             items.append({**module, "configured": configured})
         round_obj.module_coverage = items
     coverage = {round_obj.pk: round_obj.module_coverage for round_obj in dashboard_rounds}
-    dashboard_tracks = list(EventTrack.objects.filter(event=event).prefetch_related("rounds"))
+    dashboard_tracks = list(EventTrack.objects.filter(event=event).prefetch_related("rounds").annotate(
+        has_registrations=Exists(Registration.objects.filter(round__track_id=OuterRef("pk"))),
+    ))
     event_is_creator = event.creator_id == request.user.pk
     track_ids = [track.pk for track in dashboard_tracks]
     access_grants = set()

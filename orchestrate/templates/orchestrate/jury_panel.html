@@ -80,7 +80,7 @@
                         data-config-id="{{ panel.id }}"
                         data-round-id="{{ panel.round.id }}"
                         title="Delete">
-                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70">
+                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70" alt="" aria-hidden="true">
                     </button>
                     {% endif %}
                 </div>
@@ -94,7 +94,7 @@
                     <div class="flex justify-between items-start mb-3">
                         <div class="min-w-0">
                             <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Panel Overview</p>
-                            <h3 class="text-lg font-bold text-slate-800 truncate">{{ panel.jury_panel_name }}</h3>
+                            <h2 class="text-lg font-bold text-slate-800 truncate">{{ panel.jury_panel_name }}</h2>
                             {% if panel.evaluation_template %}
 
                             <p class=" text-slate-600 mt-1 truncate">Evaluation Template:

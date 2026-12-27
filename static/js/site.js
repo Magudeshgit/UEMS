@@ -1,4 +1,9 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const content = document.getElementById("main-content");
+  if (content && !document.querySelector("main, [role='main']")) {
+    content.setAttribute("role", "main");
+  }
+
   const toggle = document.querySelector("[data-menu-toggle]");
   const menu = document.getElementById("primary-navigation");
   if (!toggle || !menu) return;

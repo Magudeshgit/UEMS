@@ -61,6 +61,7 @@ def _event_presentation(event):
     event.category = category
     event.poster_url = poster_url
     event.poster_alt = f"{category} event artwork for {event.event_name}"
+    event.detail_url = reverse("event_detail", kwargs={"uuid": event.uuid, "event_name": event.event_name})
     return event
 
 

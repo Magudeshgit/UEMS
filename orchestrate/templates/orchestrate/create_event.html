@@ -212,6 +212,24 @@
             }
         });
         const linkTooltip = quill.container.querySelector('.ql-tooltip');
+        const toolbarLabels = {
+            'ql-bold': 'Bold', 'ql-italic': 'Italic', 'ql-underline': 'Underline',
+            'ql-strike': 'Strikethrough', 'ql-link': 'Insert link',
+            'ql-blockquote': 'Block quote', 'ql-code-block': 'Code block', 'ql-clean': 'Clear formatting'
+        };
+        const toolbar = quill.container.parentElement.querySelector('.ql-toolbar');
+        toolbar.querySelectorAll('button').forEach((button) => {
+            const label = Object.entries(toolbarLabels).find(([className]) => button.classList.contains(className));
+            if (label) button.setAttribute('aria-label', label[1]);
+            if (button.value === 'ordered') button.setAttribute('aria-label', 'Numbered list');
+            if (button.value === 'bullet') button.setAttribute('aria-label', 'Bulleted list');
+        });
+        toolbar.querySelectorAll('.ql-picker-label').forEach((picker, index) => {
+            picker.setAttribute('aria-label', index === 0 ? 'Heading level' : 'Text alignment');
+        });
+        toolbar.querySelectorAll('[aria-controls^="ql-picker-options-"]').forEach((picker, index) => {
+            picker.setAttribute('aria-label', index === 0 ? 'Heading level options' : 'Text alignment options');
+        });
         linkTooltip.querySelector('.ql-action').setAttribute('href', '#event_long_description_editor');
         linkTooltip.querySelector('.ql-action').setAttribute('role', 'button');
         linkTooltip.querySelector('.ql-action').setAttribute('aria-label', 'Apply link');
