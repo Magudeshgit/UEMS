@@ -1,9 +1,9 @@
 # Progress
 
 ## Current (overwrite)
-Task: Phase 7 gate pending external checks
-Done so far: Deployment artifacts, backup/monitoring services, and mail safety controls are implemented. Full verifier passed 233 tests; independent review found no implementation issues.
-Next step: Set the provider-confirmed CELERY_TASK_RATE_LIMIT, then perform host reboot, offsite restore, real SMTP, staging load, and owner journey checks.
+Task: Web startup dependency diagnostics complete; Phase 7 gate pending external checks
+Done so far: WSGI and ASGI startup log bounded R2 bucket, SMTP authentication, and Celery broker connection states without exposing credentials. SMTP is not sent a message; optional unconfigured development services are reported.
+Next step: Review logs with actual development and production dependencies, then complete the outstanding Phase 7 host reboot, offsite restore, real SMTP, staging load, and owner journey checks.
 Uncommitted or broken: Phase 7 gate remains open pending those environment-dependent checks. Phase 3 R2 gate remains open. Existing user-owned UEMS/settings.py edit is preserved.
 
 ## Tasks
@@ -76,6 +76,7 @@ Uncommitted or broken: Phase 7 gate remains open pending those environment-depen
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Web startup diagnostics: Added bounded R2, SMTP, and Celery connectivity status logs to WSGI/ASGI startup. `git diff --check -- UEMS/wsgi.py UEMS/asgi.py` clean; automated tests not run.
 - Phase 7 implementation: Added production settings plus generic Ubuntu/Nginx/systemd/Redis/Gunicorn/WhiteNoise setup, custom error pages and favicon; `check --deploy` clean and `collectstatic` copied 152 files (450 post-processed). Added SQLite online backup with integrity check, 30-day local retention and rclone copy; tested restore contains auth rows. Added readiness/worker/disk/mail-queue alerts with PII-redacted logs, plus a rolling 24-hour 500-recipient guard and one recipient per message. Verify: `scripts/verify.py --phase 7` temporary mirror — `PHASE 7 AUTOMATED CHECKS PASS`, 233 tests; `check` and migration check clean; 26 focused P7 tests passed; Locust 2.48.0 load file parsed. Independent review: no findings. Gate remains open: provider minute cap, Ubuntu reboot, real offsite restore/SMTP batch, staging load report and owner release journey are pending.
 - Phase 6 gate: Added paginated permission-gated CSV reports with formula escaping and confirmed-registration-only rows, private notification read state, explicit creator-only audit history, and real dashboards with stable query counts; achievements stay hidden per owner decision. Verify: scripts/verify.py --phase 6 in a temporary project-root mirror — PHASE 6 AUTOMATED CHECKS PASS, 219 tests; check and migration check clean; local migrations applied; test-client report/export and audit journeys covered; independent review: no remaining findings. Phase 3 gate remains open.
 - Phase 5 gate: Added owner-only cohort CRUD, member search and CSV import reporting unknown/duplicate emails, in-use deletion protection, timestamped round attendance configuration, confirmed-member check-in/out and bulk marking, delegate permission filtering, and participant-owned attendance display. Verify: `scripts/verify.py --phase 5` in a temporary project-root mirror — `PHASE 5 AUTOMATED CHECKS PASS`; system and migration checks clean; 199 tests passed. Local migrations applied; focused P5 tests passed; cohort-restricted registration → attendance check-in/out and participant privacy test-client journeys passed. Independent review: no remaining findings. Phase 3 gate remains open as recorded above.

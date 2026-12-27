@@ -13,4 +13,7 @@ from django.core.wsgi import get_wsgi_application
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'UEMS.settings')
 
+from UEMS.startup_diagnostics import log_dependency_status
+
 application = get_wsgi_application()
+log_dependency_status()
