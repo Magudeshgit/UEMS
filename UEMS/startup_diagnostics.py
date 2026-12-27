@@ -2,6 +2,7 @@
 import logging
 import smtplib
 import ssl
+import threading
 import time
 
 from django.conf import settings
@@ -131,6 +132,13 @@ def log_dependency_status():
         logger.addHandler(handler)
         logger.setLevel(logging.INFO)
         logger.propagate = False
-    _check_r2()
-    _check_smtp()
-    _check_celery()
+    for name, check in (
+        ("r2", _check_r2),
+        ("smtp", _check_smtp),
+        ("celery", _check_celery),
+    ):
+        threading.Thread(
+            target=check,
+            name=f"uems-startup-{name}",
+            daemon=True,
+        ).start()
