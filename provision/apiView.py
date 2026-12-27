@@ -56,7 +56,7 @@ def presigned_url(request):
         if name in response:
             return JsonResponse({"error": "File names in a request must be unique."}, status=400)
 
-        key = issue_upload_key(request.user.pk, size)
+        key = issue_upload_key(request.user.pk, size, content_type)
         url = get_presignedurl(
             key,
             "put_object",

@@ -97,6 +97,7 @@ class EventRound(models.Model):
     round_generic = models.CharField(max_length=255, choices=round_generic_types)
     round_mode = models.CharField(max_length=255, choices=round_mode_types)
     previous_round = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True)
+    results_published_at = models.DateTimeField(null=True, blank=True)
 
     round_start = models.DateTimeField()  
     round_end = models.DateTimeField()
@@ -228,6 +229,11 @@ class EvaluationCriteria(models.Model):
     creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_evaluation_criteria")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=models.Q(max_score__gte=1), name="evaluation_criteria_max_score_positive",
+        )]
+
     def __str__(self):
         return f"Evaluation Criteria: {self.criteria_title}"
 
@@ -262,6 +268,7 @@ class File(models.Model):
     original_name = models.CharField(max_length=255)
     generated_name = models.CharField(max_length=255, unique=True)
     purpose = models.CharField(max_length=255, blank=True, null=True)
+    content_type = models.CharField(max_length=255, default="application/octet-stream")
 
     file_size = models.PositiveIntegerField(help_text="File size in bytes")
     presence_verified = models.BooleanField(default=False)
@@ -271,6 +278,8 @@ class File(models.Model):
     creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_files")
 
     def get_public_url(self):
+        if not self.public_viewable or not self.presence_verified:
+            raise PermissionError("This file is not available through a public URL.")
         return f"{os.getenv('ENDPOINT_URL')}/{self.generated_name}"
 
     def __str__(self):
@@ -308,7 +317,7 @@ class AttendanceConfiguration(models.Model):
     round = models.OneToOneField(EventRound, on_delete=models.CASCADE)
     configuration_name = models.CharField(max_length=255)
     attendance_window_start = models.DateTimeField()
-    attendance_window_close = models.DateField()
+    attendance_window_close = models.DateTimeField()
 
     manual_override = models.BooleanField(default=False)
 

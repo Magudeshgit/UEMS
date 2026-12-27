@@ -1,0 +1,10 @@
+{% extends 'participate/dashboard_base.html' %}
+{% block title %}Published results · {{ event.event_name }}{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-4xl space-y-6 px-6 py-8 pb-12">
+  {% include 'components/page_header.html' with eyebrow=event.event_name title='Published results' description=round.round_name %}
+  <p class="rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">The organizer published these participation outcomes. Detailed judging scores are not shown here.</p>
+  <section class="grid gap-4 sm:grid-cols-2" aria-label="Your published outcomes">{% for result in results %}<article class="rounded-uems-card border border-slate-200 bg-white p-5 shadow-sm"><p class="text-sm font-semibold text-indigo-700">{{ result.round.round_name }}</p><h2 class="mt-2 text-2xl font-bold">{{ result.get_status_display }}</h2><p class="mt-2 text-sm text-slate-600">Published {{ result.round.results_published_at|date:'M j, Y · g:i A' }}</p></article>{% endfor %}</section>
+  <a class="inline-flex min-h-11 items-center font-semibold text-blue-700 underline" href="{% url 'participant_dashboard' %}">Return to your dashboard</a>
+</main>
+{% endblock %}

@@ -82,7 +82,8 @@ async function handleForm(event) {
         Object.entries(fileObj).map(([key, details]) => [key, {
             original_name: details.original_name,
             filesize: details.filesize,
-            purpose: details.purpose
+            purpose: details.purpose,
+            content_type: details.file.type || "application/octet-stream"
         }])
     ));
 

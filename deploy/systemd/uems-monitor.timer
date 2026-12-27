@@ -1,0 +1,11 @@
+[Unit]
+Description=Check UEMS runtime health once per minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

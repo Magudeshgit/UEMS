@@ -1,0 +1,3 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% block dashboard_title %}Configure attendance{% endblock %}
+{% block body %}<main class="mx-auto max-w-3xl space-y-5 p-6"><h1 class="text-2xl font-bold">Attendance · {{ round.round_name }}</h1><form method="post" class="space-y-4 rounded border bg-white p-5">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary">Save attendance configuration</button><a class="btn" href="{% url 'attendance_configuration' uuid=event.uuid event_name=event.event_name %}">Cancel</a></form></main>{% endblock %}

@@ -1,0 +1,69 @@
+{% extends 'orchestrate/dashboard_base.html' %}
+{% block title %}Round results | UEMS{% endblock %}
+{% block dashboard_title %}Round results · {{ round.round_name }}{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-7xl space-y-6 px-5 py-8">
+    <header>
+        <p class="text-sm text-slate-500">{{ event.event_name }}</p>
+        <h1 class="text-3xl font-bold">Results · {{ round.round_name }}</h1>
+        <p class="mt-2 text-slate-600">Submitted evaluations are averaged. Drafts do not count. Tied registrations share a rank.</p>
+        {% if round.results_published_at %}<p class="mt-2 font-medium text-green-700">Published {{ round.results_published_at }}</p>{% else %}<p class="mt-2 font-medium text-amber-700">Not published · Participants cannot see results.</p>{% endif %}
+    </header>
+    {% if error %}<p role="alert" class="rounded-lg bg-red-50 p-3 text-red-800">{{ error }}</p>{% endif %}
+    <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white" tabindex="0" aria-label="Scrollable results table">
+        <table class="w-full min-w-[760px] text-left text-sm">
+            <thead class="bg-slate-50 text-slate-600"><tr><th class="p-3">Rank</th><th class="p-3">Registration</th><th class="p-3">Mean score</th><th class="p-3">Submitted / assigned jurors</th><th class="p-3">Outcome</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for row in rows %}
+                <tr>
+                    <td class="p-3">{{ row.rank|default:'—' }}</td>
+                    <td class="p-3">{% if row.registration.team %}{{ row.registration.team.team_name }}{% else %}{{ row.registration.registrar.get_full_name }}{% endif %}</td>
+                    <td class="p-3">{% if row.score is not None %}{{ row.score }}{% else %}No submitted score{% endif %}</td>
+                    <td class="p-3">{{ row.submitted_jurors }} / {{ row.expected_jurors }}{% if row.incomplete %}<span class="ml-2 text-amber-700">Incomplete</span>{% endif %}</td>
+                    <td class="p-3">{{ row.state.get_status_display|default:'Not decided' }}{% if row.state.attested_member %}<span class="block text-xs text-slate-500">Attested by {{ row.state.attested_member.get_full_name }}</span>{% endif %}</td>
+                </tr>
+                {% empty %}<tr><td class="p-5 text-slate-500" colspan="5">No confirmed registrations.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% if can_publish and rows %}
+    <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+        <h2 class="text-xl font-semibold">Set outcomes</h2>
+        <form method="post" class="flex flex-wrap items-end gap-3">
+            {% csrf_token %}<input type="hidden" name="action" value="top-n">
+            <label>Qualify top <input type="number" name="count" min="1" required class="ml-2 w-24 rounded border border-slate-300 px-3 py-2"></label>
+            <button class="rounded border border-indigo-300 px-4 py-2 text-indigo-700">Apply top-N (ties included)</button>
+            <div class="w-full grid gap-2 md:grid-cols-2">
+                {% for row in rows %}
+                <label class="text-sm">{% if row.registration.team %}{{ row.registration.team.team_name }}{% else %}{{ row.registration.registrar.get_full_name }}{% endif %} attested member
+                    <select name="attested_{{ row.registration.pk }}" required class="mt-1 w-full rounded border border-slate-300 px-3 py-2">
+                        {% for member in row.members %}<option value="{{ member.pk }}" {% if row.state.attested_member_id == member.pk %}selected{% endif %}>{{ member.get_full_name }}</option>{% endfor %}
+                    </select>
+                </label>
+                {% endfor %}
+            </div>
+        </form>
+        <div class="grid gap-3 md:grid-cols-2">
+            {% for row in rows %}
+            <form method="post" class="rounded-lg border border-slate-100 p-3">
+                {% csrf_token %}<input type="hidden" name="action" value="set-status"><input type="hidden" name="registration_id" value="{{ row.registration.pk }}">
+                <p class="mb-2 font-medium">{% if row.registration.team %}{{ row.registration.team.team_name }}{% else %}{{ row.registration.registrar.get_full_name }}{% endif %}</p>
+                <div class="flex flex-wrap gap-2">
+                    <label class="sr-only" for="outcome-{{ row.registration.pk }}">Outcome</label><select id="outcome-{{ row.registration.pk }}" name="status" class="rounded border border-slate-300 px-3 py-2"><option value="QUALIFIED">Qualified</option><option value="ELIMINATED">Eliminated</option></select>
+                    <label class="sr-only" for="attested-member-{{ row.registration.pk }}">Member to attest</label><select id="attested-member-{{ row.registration.pk }}" name="attested_member" required class="rounded border border-slate-300 px-3 py-2">{% for member in row.members %}<option value="{{ member.pk }}">Attest: {{ member.get_full_name }}</option>{% endfor %}</select>
+                    <button class="rounded bg-slate-800 px-3 py-2 text-white">Save outcome</button>
+                </div>
+            </form>
+            {% endfor %}
+        </div>
+        <div class="flex gap-3 border-t border-slate-100 pt-4">
+            {% if round.results_published_at %}
+            <form method="post">{% csrf_token %}<button name="action" value="unpublish" class="rounded border border-red-300 px-4 py-2 text-red-700">Unpublish results</button></form>
+            {% else %}
+            <form method="post">{% csrf_token %}<button name="action" value="publish" class="rounded bg-indigo-600 px-4 py-2 font-medium text-white">Publish results</button></form>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+</main>
+{% endblock %}

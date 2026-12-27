@@ -1,0 +1,19 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% block dashboard_title %}Attendance{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-5xl space-y-5 p-6">
+  <h1 class="text-2xl font-bold">Attendance configuration</h1>
+  {% for config in configs %}
+  <article class="rounded border bg-white p-4">
+    <h2 class="font-semibold">{{ config.round.track.track_name }} · {{ config.round.round_name }}</h2>
+    <p>{{ config.configuration_name }} · {{ config.attendance_window_start }} to {{ config.attendance_window_close }}</p>
+    <div class="mt-3 flex gap-2">
+      <a class="btn btn-sm" href="{% url 'attendance_marking' uuid=event.uuid event_name=event.event_name round_id=config.round_id %}">View attendance</a>
+      {% if config.can_update %}<a class="btn btn-sm" href="{% url 'attendance_configure' uuid=event.uuid event_name=event.event_name round_id=config.round_id %}">Edit</a>{% endif %}
+      {% if config.can_delete %}<form method="post" action="{% url 'attendance_delete' uuid=event.uuid event_name=event.event_name round_id=config.round_id %}">{% csrf_token %}<button class="btn btn-sm btn-error">Delete</button></form>{% endif %}
+    </div>
+  </article>
+  {% empty %}<p class="rounded bg-white p-4">Attendance is not configured for a round you can view.</p>{% endfor %}
+  {% if available_rounds %}<h2 class="text-xl font-semibold">Configure a round</h2>{% for round in available_rounds %}<a class="btn btn-sm" href="{% url 'attendance_configure' uuid=event.uuid event_name=event.event_name round_id=round.pk %}">{{ round.track.track_name }} · {{ round.round_name }}</a>{% endfor %}{% endif %}
+</main>
+{% endblock %}

@@ -16,21 +16,33 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
 from provision.apiView import presigned_url, user_autofill, create_evaluation_template_api
-from django.shortcuts import redirect
+from UEMS import errors, health
+from participate.views import landing
 
-
-def redirect_to_home(request): return redirect('participant_dashboard')
 
 urlpatterns = [
+    path("healthz/live", health.live, name="health_live"),
+    path("healthz/ready", health.ready, name="health_ready"),
     path('admin/', admin.site.urls),
-    path('', redirect_to_home),
+    path('', landing, name='home'),
     path('identity/', include('identity.urls')),
     path('participation/', include('participate.urls')),
     path('orchestrate/', include('orchestrate.urls')),
+    path('provision/', include('provision.urls')),
+    path('audit/', include('audit.urls')),
 
     # Special Case API
     path('api/provision/presigned-url/', presigned_url),
     path('api/provision/user-autofill/', user_autofill),
     path('api/provision/evaluation-template/create/', create_evaluation_template_api),
 ]
+
+if settings.DEBUG:
+    from theme.views import styleguide
+    urlpatterns.append(path('styleguide/', styleguide, name='styleguide'))
+
+handler403 = errors.forbidden
+handler404 = errors.not_found
+handler500 = errors.server_error

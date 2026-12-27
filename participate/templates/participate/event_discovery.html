@@ -1,0 +1,16 @@
+{% extends 'participate/dashboard_base.html' %}
+{% block title %}Upcoming events · UEMS{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-7xl space-y-7 px-6 py-8 pb-12">
+  {% include 'components/page_header.html' with eyebrow='Discover' title='Upcoming events' description='Find a published event by name, category or date.' %}
+  <form method="get" class="grid gap-3 rounded-uems-card border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-5" role="search">
+    <div><label class="mb-1 block text-sm font-semibold" for="event-query">Search</label><input class="min-h-11 w-full rounded-uems-input border border-slate-300 px-3" id="event-query" name="q" value="{{ query }}" placeholder="Event name or details"></div>
+    <div><label class="mb-1 block text-sm font-semibold" for="event-category">Category</label><select class="min-h-11 w-full rounded-uems-input border border-slate-300 px-3" id="event-category" name="category"><option value="">All categories</option>{% for item in categories %}<option value="{{ item }}" {% if category == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+    <div><label class="mb-1 block text-sm font-semibold" for="event-tag">Tag</label><input class="min-h-11 w-full rounded-uems-input border border-slate-300 px-3" id="event-tag" name="tag" value="{{ tag }}" placeholder="Tag"></div>
+    <div><label class="mb-1 block text-sm font-semibold" for="date-from">From</label><input class="min-h-11 w-full rounded-uems-input border border-slate-300 px-3" id="date-from" type="date" name="date_from" value="{{ date_from }}"></div>
+    <div><label class="mb-1 block text-sm font-semibold" for="date-to">Through</label><input class="min-h-11 w-full rounded-uems-input border border-slate-300 px-3" id="date-to" type="date" name="date_to" value="{{ date_to }}"></div>
+    <div class="flex flex-wrap gap-3 sm:col-span-2 lg:col-span-5"><button class="inline-flex min-h-11 items-center rounded-uems-button bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700" type="submit">Apply filters</button><a class="inline-flex min-h-11 items-center rounded-uems-button border border-slate-300 px-5 font-semibold text-slate-800" href="{% url 'event_discovery' %}">Clear filters</a></div>
+  </form>
+  <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Published events">{% for event in events %}{% include 'components/event_card.html' with title=event.event_name category=event.category status=event.formatted_date poster_url=event.poster_url poster_alt=event.poster_alt description=event.event_short_description action_url=event.detail_url %}{% empty %}{% include 'components/empty_state.html' with title='No upcoming events match' description='Try a different search, category or date range.' action_url='/participation/events/' action_label='Clear filters' %}{% endfor %}</section>
+</main>
+{% endblock %}

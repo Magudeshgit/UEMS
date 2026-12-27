@@ -1,0 +1,9 @@
+{% extends 'participate/dashboard_base.html' %}
+{% block title %}Submissions | UEMS{% endblock %}
+{% block dashboard_title %}Submissions{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-6xl space-y-6 px-5 py-8"><header><p class="text-sm text-slate-600">{{ event.event_name }}</p><h1 class="mt-1 text-3xl font-bold">{{ round.round_name }} submissions</h1></header>
+  {% for participant in participants %}<article class="overflow-hidden rounded-xl border border-slate-200 bg-white"><h2 class="border-b p-4 text-lg font-semibold">{{ participant.name }}</h2><div class="overflow-x-auto"><table class="w-full min-w-[36rem] text-left text-sm"><thead class="bg-slate-50"><tr><th class="p-3">Requirement</th><th class="p-3">Status</th><th class="p-3">File</th></tr></thead><tbody>{% for item in participant.items %}<tr class="border-t"><td class="p-3">{{ item.requirement.file_name }}</td><td class="p-3">{% if item.submission %}Submitted{% else %}Missing{% endif %}</td><td class="p-3">{% if item.submission %}<a class="text-blue-700 underline" href="{% url 'download_file' item.submission.file_id %}">{{ item.submission.file.original_name }} · Download</a>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div></article>
+  {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">No submissions are configured for this round.</p>{% endfor %}
+</main>
+{% endblock %}

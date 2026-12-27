@@ -2,6 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --uems-ink: #0f172a;
+  --uems-muted: #475569;
+  --uems-page: #f8fafc;
+  --uems-border: #e2e8f0;
+  --uems-primary: #2563eb;
+  --uems-link: #1d4ed8;
+  --uems-orange: #f97316;
+  --uems-violet: #6d28d9;
+  --uems-teal: #0f766e;
+  --uems-indigo: #312e81;
+}
+
+html { scroll-behavior: smooth; }
+body { color: var(--uems-ink); background: var(--uems-page); }
+.uems-container { width: min(100% - 3rem, 70rem); margin-inline: auto; }
+.uems-card { border: 1px solid var(--uems-border); border-radius: 1.25rem; background: white; }
+.uems-hero { border-radius: 1.75rem; }
+.uems-button { min-height: 2.75rem; border-radius: .75rem; }
+.uems-input { min-height: 2.75rem; border-radius: .625rem; }
+.uems-form-field input:not([type="checkbox"]):not([type="radio"]), .uems-form-field select, .uems-form-field textarea { width: 100%; min-height: 2.75rem; border: 1px solid var(--uems-border); border-radius: .625rem; padding: .625rem .75rem; color: var(--uems-ink); background: white; }
+.uems-form-field input:focus, .uems-form-field select:focus, .uems-form-field textarea:focus { outline: 2px solid var(--uems-primary); outline-offset: 1px; }
+.uems-link { color: var(--uems-link); }
+.uems-entrance { animation: uems-rise .7s ease both; }
+.uems-float { animation: uems-float 7s ease-in-out infinite; }
+.uems-card-hover { transition: transform .25s ease, box-shadow .25s ease; }
+.uems-card-hover:hover { transform: translateY(-.375rem); box-shadow: 0 1.125rem 2.5rem rgb(15 23 42 / .12); }
+.uems-step-progress { animation: uems-progress .6s ease-out both; }
+@keyframes uems-rise { from { opacity: 0; transform: translateY(1.125rem); } to { opacity: 1; transform: translateY(0); } }
+@keyframes uems-float { 50% { transform: translateY(-1rem) rotate(4deg); } }
+@keyframes uems-progress { from { transform: scale(.7); opacity: .5; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
 
 /* Chrome, Edge, Safari */
 

@@ -8,10 +8,11 @@ from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.views import PasswordResetView
 from django.template.loader import render_to_string
 from identity.notifications import notify
+from identity.access_services import record_access_change
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseBadRequest
 from django.contrib.messages.views import SuccessMessageMixin
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 from django.utils import timezone
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -28,11 +29,31 @@ from .formvalidator import RegisterForm
 from .helpers import generate_token, validate_token, create_user_profile, verification_mandate, send_verification_email, handle_invited_user_signup
 from .invitedonboard import send_onboarding_invitations
 
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def profile(request):
+    if request.method == "POST":
+        request.user.first_name = request.POST.get("first_name", "").strip()[:150]
+        request.user.last_name = request.POST.get("last_name", "").strip()[:150]
+        request.user.contact = request.POST.get("contact", "").strip()[:10]
+        gender = request.POST.get("gender", "")
+        if gender not in {choice[0] for choice in CustomUser.gender_choice}:
+            return render(request, "identity/profile.html", {"error": "Choose a valid gender option."}, status=400)
+        request.user.gender = gender
+        request.user.save(update_fields=["first_name", "last_name", "contact", "gender"])
+        return redirect("identity_profile")
+    return render(request, "identity/profile.html")
+
 def signin(request):
-    base_configuration = BaseConfiguration.objects.get(active = True)
+    base_configuration = BaseConfiguration.objects.filter(active=True).first()
+    if base_configuration is None:
+        return redirect("auth_closed")
     return render(request, 'identity/signin.html', {"base_configuration": base_configuration})
 def signup(request):
-    base_configuration = BaseConfiguration.objects.get(active = True)
+    base_configuration = BaseConfiguration.objects.filter(active=True).first()
+    if base_configuration is None:
+        return redirect("auth_closed")
     yos = YearOfStudy.objects.all()
     dept = Department.objects.all()
     return render(request, 'identity/signup.html', {"base_configuration": base_configuration,
@@ -57,7 +78,9 @@ def invited_signup(request, invite_token):
         
         dept = Department.objects.all()
         yos = YearOfStudy.objects.all()
-        base_configuration = BaseConfiguration.objects.get(active = True)
+        base_configuration = BaseConfiguration.objects.filter(active=True).first()
+        if base_configuration is None:
+            return redirect("auth_closed")
         return render(request, 'identity/signup.html', {"base_configuration": base_configuration,
                                                         "yos": yos,
                                                         "depts": dept,
@@ -71,6 +94,8 @@ def auth_closed(request):
     return render(request, 'identity/fallback_pages/authentication_closed.html')
 
 def signin_submit(request):
+    if not BaseConfiguration.objects.filter(active=True).exists():
+        return redirect("auth_closed")
     if request.method == "POST":
         email = request.POST.get("email")
         password = request.POST.get("password")
@@ -86,6 +111,8 @@ def signin_submit(request):
     return redirect("signin")
 
 def signup_submit(request):
+    if not BaseConfiguration.objects.filter(active=True).exists():
+        return redirect("auth_closed")
     # print(request.url)
     if request.method == "POST":
 
@@ -310,6 +337,12 @@ def delegate_permission_scope(request, uuid, event_name):
                 send_onboarding_invitations([user_invite], event, AccessControlMap, aclmap.id, "Event Organizing Member")
                 messages.success(request, f"Invitation sent to {user_invite} successfully. User will be confirmed once they accept the invitation.")
 
+        record_access_change(
+            request.user, event, permitted_user or user_email,
+            "access.grant" if permitted_user else "access.invite",
+            grant_count=len(permission_rows),
+        )
+
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
     return render(request, 'identity/permission_scope.html', {"event": event})
@@ -402,6 +435,7 @@ def delegate_permission(request, uuid, event_name):
                 AccessControl.objects.filter(user=permitted_user, event=event).filter(delete_filter).delete()
             if permission_collection:
                 AccessControl.objects.bulk_create(permission_collection)
+        record_access_change(request.user, event, permitted_user, "access.update", grant_count=len(permission_collection))
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
     return render(request, 'orchestrate/delegate_permissions.html', {"event": event})
@@ -431,6 +465,7 @@ def manage_user_scope(request, uuid, event_name, user_id):
         with transaction.atomic():
             existing_access.delete()
             AccessControl.objects.bulk_create(permission_collection)
+        record_access_change(request.user, event, delegate_user, "access.update", grant_count=len(permission_collection))
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
     # GET: build scope_data dict keyed by object_id per model (use event/track/round model-specific lookup to avoid PK collisions)
@@ -503,6 +538,7 @@ def manage_permission(request, uuid, event_name, round_id, user_id):
             accessProvisons.delete()
             if permission_collection:
                 AccessControl.objects.bulk_create(permission_collection)
+        record_access_change(request.user, event, delegate_user, "access.update", grant_count=len(permission_collection))
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
     
     accessProvisioned = {}
@@ -517,7 +553,8 @@ def revoke_scope(request, uuid, event_name, user_id):
     """Revoke all scope-level AccessControl records for a delegate on this event."""
     event = get_object_or_404(Event, uuid=uuid)
     user = get_object_or_404(CustomUser, id=user_id)
-    AccessControl.objects.filter(user=user, event=event).delete()
+    deleted_count, _ = AccessControl.objects.filter(user=user, event=event).delete()
+    record_access_change(request.user, event, user, "access.revoke", grant_count=-deleted_count)
     # Remove from organizer group if no permissions remain anywhere
     if not AccessControl.objects.filter(user=user).exists():
         organizer_group = Group.objects.filter(name="organizer").first()
@@ -534,9 +571,10 @@ def revoke_round_permission(request, uuid, round_id, user_id):
     round_obj = get_object_or_404(EventRound, id=round_id, track__event=event)
     user = get_object_or_404(CustomUser, id=user_id)
     round_cts = _content_types_for_models(ROUND_SCOPED_MODELS)
-    AccessControl.objects.filter(
+    deleted_count, _ = AccessControl.objects.filter(
         user=user, event=event, content_type__in=round_cts, object_id=round_obj.id
     ).delete()
+    record_access_change(request.user, event, user, "access.revoke_round", grant_count=-deleted_count)
     # Check if user has any other permissions, if not remove from organizer group
     if not AccessControl.objects.filter(user=user).exists():
         organizer_group = Group.objects.filter(name="organizer").first()

@@ -39,3 +39,10 @@ Another agent must be able to continue from the repository alone.
 - **Reference:** add only facts that cost effort to discover and will be needed again. Update, don't duplicate.
 - **End of task:** tick the task, add a log entry of up to 5 lines (changes, verify command and result, open items), clear Current, commit.
 - Never put secrets or personal data in these files.
+
+## Redesign rules (Phases 8-12)
+- Read DESIGN.md before touching any template. The whole platform uses one uniform layout like the approved mockups.
+- A feature is done only when a user can reach it by clicking from their landing page and complete it on an HTML screen. A JSON endpoint alone is not a feature.
+- No `href="#"` or empty links. No raw field names, plain-text error responses or placeholder figures.
+- UI tasks: run `python agent/scripts/ui_check.py` with the dev server up, look at the screenshots, and list them in progress.md.
+- Never edit `agent/verification/` or `agent/scripts/`.

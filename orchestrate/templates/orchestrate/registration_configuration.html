@@ -58,6 +58,11 @@
                 </div>
                 <!-- Action buttons -->
                 <div class="flex items-center gap-1.5 flex-shrink-0">
+                    {% can_read_module_access request "registrationconfiguration" event.id as can_read_registrations %}
+                    {% if request|is_event_creator:event.id or can_read_registrations %}
+                    <a href="{% url 'organizer_registration_list' uuid=event.uuid event_name=event.event_name round_id=config.round.id %}"
+                        class="inline-flex items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">Registrations</a>
+                    {% endif %}
                     {% can_update_module request "registrationconfiguration" config.round.id as can_update %}
                     {% if request|is_event_creator:event.id or can_update %}
                     <a href="{% url 'edit_registration_config' uuid=event.uuid event_name=event.event_name round_id=config.round.id config_id=config.id %}" title="Edit"
@@ -78,7 +83,7 @@
                         data-config-id="{{ config.id }}"
                         data-round-id = "{{ config.round.id }}"
                         title="Delete">
-                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70">
+                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70" alt="" aria-hidden="true">
                     </button>
                     {% endif %}
                     {% endif %}

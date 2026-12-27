@@ -1,0 +1,4 @@
+{% extends 'participate/dashboard_base.html' %}
+{% block title %}Notification | UEMS{% endblock %}
+{% block dashboard_title %}Notification{% endblock %}
+{% block body %}<main class="mx-auto max-w-3xl space-y-4 p-6"><article class="rounded border bg-white p-6"><h1 class="text-2xl font-bold">{{ notification.context.subject|default:"Notification" }}</h1><p class="mt-4 whitespace-pre-wrap">{{ notification.context.text|default:"You have a new notification." }}</p><p class="mt-4 text-sm text-slate-500">{{ notification.created_at }}</p></article><a class="btn" href="{% url 'notification_list' %}">Back to notifications</a></main>{% endblock %}

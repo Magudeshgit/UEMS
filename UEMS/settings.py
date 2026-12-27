@@ -30,7 +30,7 @@ def env_bool(name, default=False):
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-DEBUG = env_bool("DJANGO_DEBUG", default=False)
+DEBUG = env_bool("DJANGO_DEBUG", default=True)
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
 if not SECRET_KEY:
     if not DEBUG:
@@ -91,7 +91,7 @@ ROOT_URLCONF = 'UEMS.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -114,6 +114,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'TEST': {'NAME': BASE_DIR / 'test_db.sqlite3'},
         'OPTIONS': {
             'transaction_mode': 'IMMEDIATE',
             'timeout': 20,
@@ -175,6 +176,14 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
     "retry-pending-notifications": {
         "task": "identity.tasks.retry_pending_notifications",
+        "schedule": 60.0,
+    },
+    "expire-pending-team-registration-requests": {
+        "task": "participate.tasks.expire_registration_requests",
+        "schedule": 60.0,
+    },
+    "remind-team-registration-closing": {
+        "task": "participate.tasks.remind_registration_closing",
         "schedule": 60.0,
     },
 }

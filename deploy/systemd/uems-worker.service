@@ -1,0 +1,22 @@
+[Unit]
+Description=UEMS Celery notification worker
+After=network-online.target redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=uems
+Group=uems
+WorkingDirectory=/opt/uems/current
+EnvironmentFile=/etc/uems/uems.env
+ExecStart=/opt/uems/venv/bin/celery -A UEMS worker --loglevel=INFO --concurrency=2 --hostname=uems-worker@%H
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/uems
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=UEMS database, worker, disk, and mail queue checks
+After=redis-server.service
+
+[Service]
+Type=oneshot
+User=uems
+Group=uems
+WorkingDirectory=/opt/uems/current
+EnvironmentFile=/etc/uems/uems.env
+Environment=DJANGO_MONITOR_STATE_FILE=/var/lib/uems/monitor-state.json
+ExecStart=/opt/uems/venv/bin/python manage.py monitor_runtime
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/uems

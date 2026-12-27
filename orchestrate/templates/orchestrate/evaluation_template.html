@@ -116,7 +116,7 @@
                         data-action="{% url 'delete_evaluation_template' uuid=event.uuid event_name=event.event_name template_id=template.id %}" 
                         data-name="{{ template.template_name }}"
                         data-criteria='[{% for c in template.criteria.all %}"{{ c.criteria_title|escapejs }} ({{ c.max_score }} pts)"{% if not forloop.last %},{% endif %}{% endfor %}]'>
-                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70">
+                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70" alt="" aria-hidden="true">
                         DELETE
                     </button>
 

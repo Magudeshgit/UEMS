@@ -4,7 +4,7 @@
 {% block dashboard_title %}Create Event{% endblock %}
 
 {% block body %}
-<div class="mx-auto p-4 sm:p-6 lg:p-8">
+<main class="mx-auto p-4 sm:p-6 lg:p-8">
     <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div class="mb-4">
                         
@@ -56,7 +56,7 @@
             <div class="grid grid-cols-1 gap-2 border-b border-slate-100 py-4 md:grid-cols-[240px_minmax(0,1fr)] md:items-start md:gap-4">
                 <span class="text-sm font-medium text-slate-700">Long Description</span>
                 <div>
-                    <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+                    <link href="{% static 'vendor/quill/quill.snow.css' %}" rel="stylesheet">
                     <div id="event_long_description_editor" class="rounded-lg border border-slate-300"></div>
                     <input type="hidden" id="event_long_description" name="event_long_description">
                 </div>
@@ -173,11 +173,11 @@
             </div>
         </form>
     </div>
-</div>
+</main>
 {% endblock %}
 
 {% block script %}
-<script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+<script src="{% static 'vendor/quill/quill.min.js' %}"></script>
 <script src="{% static 'js/fileHandler.js' %}"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -211,6 +211,31 @@
                 ]
             }
         });
+        const linkTooltip = quill.container.querySelector('.ql-tooltip');
+        const toolbarLabels = {
+            'ql-bold': 'Bold', 'ql-italic': 'Italic', 'ql-underline': 'Underline',
+            'ql-strike': 'Strikethrough', 'ql-link': 'Insert link',
+            'ql-blockquote': 'Block quote', 'ql-code-block': 'Code block', 'ql-clean': 'Clear formatting'
+        };
+        const toolbar = quill.container.parentElement.querySelector('.ql-toolbar');
+        toolbar.querySelectorAll('button').forEach((button) => {
+            const label = Object.entries(toolbarLabels).find(([className]) => button.classList.contains(className));
+            if (label) button.setAttribute('aria-label', label[1]);
+            if (button.value === 'ordered') button.setAttribute('aria-label', 'Numbered list');
+            if (button.value === 'bullet') button.setAttribute('aria-label', 'Bulleted list');
+        });
+        toolbar.querySelectorAll('.ql-picker-label').forEach((picker, index) => {
+            picker.setAttribute('aria-label', index === 0 ? 'Heading level' : 'Text alignment');
+        });
+        toolbar.querySelectorAll('[aria-controls^="ql-picker-options-"]').forEach((picker, index) => {
+            picker.setAttribute('aria-label', index === 0 ? 'Heading level options' : 'Text alignment options');
+        });
+        linkTooltip.querySelector('.ql-action').setAttribute('href', '#event_long_description_editor');
+        linkTooltip.querySelector('.ql-action').setAttribute('role', 'button');
+        linkTooltip.querySelector('.ql-action').setAttribute('aria-label', 'Apply link');
+        linkTooltip.querySelector('.ql-remove').setAttribute('href', '#event_long_description_editor');
+        linkTooltip.querySelector('.ql-remove').setAttribute('role', 'button');
+        linkTooltip.querySelector('.ql-remove').setAttribute('aria-label', 'Remove link');
 
         function updateEventHierarchyFields() {
             const isExecutionUnit = eventGenericExecution.checked;

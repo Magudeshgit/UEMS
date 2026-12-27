@@ -3,10 +3,11 @@ from datetime import timedelta
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.db.models import F, Q
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from identity.mail_capacity import reserve_recipient_attempt
 from identity.models import EmailLog, Notification
 
 MAX_NOTIFICATION_ATTEMPTS = 5
@@ -15,17 +16,10 @@ MAX_NOTIFICATION_ATTEMPTS = 5
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, retry_jitter=True, max_retries=MAX_NOTIFICATION_ATTEMPTS - 1, rate_limit=settings.CELERY_TASK_RATE_LIMIT)
 def deliver_notification(self, notification_id):
     notification = Notification.objects.get(pk=notification_id)
-    claimed = EmailLog.objects.filter(
-        notification_id=notification_id,
-        status__in=("queued", "retrying"),
-        attempt_count__lt=MAX_NOTIFICATION_ATTEMPTS,
-    ).update(
-        status="sending",
-        attempt_count=F("attempt_count") + 1,
-        last_error="",
-        updated_at=timezone.now(),
-    )
+    claimed, reason = reserve_recipient_attempt(notification_id, max_attempts=MAX_NOTIFICATION_ATTEMPTS)
     if not claimed:
+        if reason == "daily_limit":
+            return "deferred"
         current = EmailLog.objects.filter(notification_id=notification_id).values_list("status", flat=True).first()
         return current or "missing"
 
@@ -40,11 +34,14 @@ def deliver_notification(self, notification_id):
         )
         message.attach_alternative(html, "text/html")
         message.send(fail_silently=False)
-    except Exception as exc:
+    except Exception:
         terminal = email_log.attempt_count >= MAX_NOTIFICATION_ATTEMPTS
         EmailLog.objects.filter(pk=email_log.pk).update(
             status="failed" if terminal else "retrying",
-            last_error=str(exc)[:2000],
+            last_error=(
+                "SMTP delivery failed after maximum attempts."
+                if terminal else "SMTP delivery failed; retry scheduled."
+            ),
             updated_at=timezone.now(),
         )
         if terminal:

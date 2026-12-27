@@ -1,0 +1,40 @@
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+[role="main"] {
+  min-width: 0;
+}
+
+/* Slate 400/500 text misses AA on the white and slate-50 surfaces used by forms. */
+.text-slate-400,
+.text-slate-500 {
+  color: #475569 !important;
+}
+
+.text-teal-600 {
+  color: #0f766e !important;
+}
+
+.text-green-600 {
+  color: #15803d !important;
+}
+
+.text-red-500 {
+  color: #b91c1c !important;
+}
+
+@keyframes uems-rise {
+  from { opacity: 1; transform: translateY(1.125rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

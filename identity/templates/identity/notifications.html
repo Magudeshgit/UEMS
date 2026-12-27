@@ -1,0 +1,9 @@
+{% extends 'participate/dashboard_base.html' %}
+{% block title %}Notifications | UEMS{% endblock %}
+{% block dashboard_title %}Notifications{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-4xl space-y-5 p-6"><header><h1 class="text-2xl font-bold">Notifications</h1><p>{{ unread_count }} unread</p></header>
+<form method="post" action="{% url 'notifications_mark_all_read' %}">{% csrf_token %}<button class="btn btn-sm">Mark all read</button></form>
+{% for item in notifications %}<article class="rounded border bg-white p-4 {% if not item.read_at %}border-l-4 border-l-blue-500{% endif %}"><a href="{% url 'notification_detail' item.pk %}"><h2 class="font-semibold">{{ item.context.subject|default:"Notification" }}</h2><p class="mt-1 text-sm text-slate-600">{{ item.context.text|default:"You have a new notification." }}</p></a><p class="mt-2 text-xs text-slate-500">{{ item.created_at }}</p>{% if not item.read_at %}<form method="post" action="{% url 'notification_mark_read' item.pk %}" class="mt-2">{% csrf_token %}<button class="text-sm text-blue-700">Mark read</button></form>{% endif %}</article>{% empty %}<p class="rounded bg-white p-5">No notifications yet.</p>{% endfor %}
+{% if page_obj.has_previous %}<a class="btn btn-sm" href="?page={{ page_obj.previous_page_number }}">Previous</a>{% endif %} Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} {% if page_obj.has_next %}<a class="btn btn-sm" href="?page={{ page_obj.next_page_number }}">Next</a>{% endif %}</main>
+{% endblock %}

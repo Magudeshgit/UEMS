@@ -1,0 +1,33 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% block title %}Round Registrations | UEMS{% endblock %}
+{% block dashboard_title %}Round Registrations{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-5xl space-y-7 px-5 py-8">
+    <header>
+        <p class="text-sm text-slate-600">{{ event.event_name }} · {{ round.track.track_name }}</p>
+        <h1 class="mt-1 text-2xl font-bold">{{ round.round_name }} registrations</h1>
+        <p class="mt-2 font-medium">Confirmed registrations ({{ registration_count }})</p>
+    </header>
+    <section class="space-y-3">
+        {% for registration in registrations %}
+        <article class="rounded-xl border border-slate-200 bg-white p-5">
+            <h2 class="font-semibold">{% if registration.team %}{{ registration.team.team_name }}{% else %}{{ registration.registrar.get_full_name }}{% endif %}</h2>
+            {% if registration.team %}<p class="mt-1 text-sm text-slate-600">Team leader: {{ registration.team.team_lead.get_full_name }}</p>{% endif %}
+            <p class="mt-2 text-sm text-slate-600">Members: {% for member in registration.members.all %}{{ member.user.get_full_name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ registration.registrar.get_full_name }}{% endfor %}</p>
+            <p class="mt-2 text-xs text-slate-500">Confirmed {{ registration.timestamp }}</p>
+        </article>
+        {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">No confirmed registrations.</p>{% endfor %}
+    </section>
+    <section class="space-y-3">
+        <h2 class="text-xl font-semibold">Pending team requests ({{ pending_requests|length }})</h2>
+        <p class="text-sm text-slate-600">Pending requests do not reserve seats and are excluded from the confirmed count.</p>
+        {% for team_request in pending_requests %}
+        <article class="rounded-xl border border-amber-200 bg-amber-50 p-5">
+            <h3 class="font-semibold">{{ team_request.team_name }}</h3>
+            <p class="mt-1 text-sm">Leader: {{ team_request.leader.get_full_name }}</p>
+            <p class="mt-1 text-sm">Invites: {% for invite in team_request.invites.all %}{{ invite.email }} ({{ invite.get_status_display }}){% if not forloop.last %}; {% endif %}{% empty %}None{% endfor %}</p>
+        </article>
+        {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">No pending team requests.</p>{% endfor %}
+    </section>
+</main>
+{% endblock %}

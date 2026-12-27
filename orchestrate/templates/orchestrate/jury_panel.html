@@ -80,7 +80,7 @@
                         data-config-id="{{ panel.id }}"
                         data-round-id="{{ panel.round.id }}"
                         title="Delete">
-                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70">
+                        <img src="{% static 'images/trash.svg' %}" class="w-3.5 h-3.5 opacity-70" alt="" aria-hidden="true">
                     </button>
                     {% endif %}
                 </div>
@@ -94,7 +94,7 @@
                     <div class="flex justify-between items-start mb-3">
                         <div class="min-w-0">
                             <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Panel Overview</p>
-                            <h3 class="text-lg font-bold text-slate-800 truncate">{{ panel.jury_panel_name }}</h3>
+                            <h2 class="text-lg font-bold text-slate-800 truncate">{{ panel.jury_panel_name }}</h2>
                             {% if panel.evaluation_template %}
 
                             <p class=" text-slate-600 mt-1 truncate">Evaluation Template:
@@ -175,8 +175,8 @@
 
             <!-- Card Footer: Secondary CTA -->
             <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
-                <a href="#" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">
-                    Jury Panel Allocation
+                <a href="{% url 'round_results' event.uuid event.event_name panel.round_id %}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition-colors">
+                    Results and advancement
                     <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                     </svg>

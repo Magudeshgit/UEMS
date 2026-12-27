@@ -43,6 +43,14 @@ module.exports = {
     ],
     theme: {
         extend: {
+            colors: {
+                uems: {
+                    ink: '#0f172a', muted: '#475569', page: '#f8fafc', border: '#e2e8f0',
+                    primary: '#2563eb', link: '#1d4ed8', orange: '#f97316', violet: '#6d28d9',
+                    teal: '#0f766e', indigo: '#312e81',
+                },
+            },
+            borderRadius: { 'uems-card': '20px', 'uems-hero': '28px', 'uems-button': '12px', 'uems-input': '10px' },
             fontFamily: {
                 'poppins': ['Poppins', 'sans-serif'],
             },
