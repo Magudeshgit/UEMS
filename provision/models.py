@@ -262,6 +262,7 @@ class File(models.Model):
     original_name = models.CharField(max_length=255)
     generated_name = models.CharField(max_length=255, unique=True)
     purpose = models.CharField(max_length=255, blank=True, null=True)
+    content_type = models.CharField(max_length=255, default="application/octet-stream")
 
     file_size = models.PositiveIntegerField(help_text="File size in bytes")
     presence_verified = models.BooleanField(default=False)
@@ -271,6 +272,8 @@ class File(models.Model):
     creator = models.ForeignKey("identity.CustomUser", on_delete=models.SET_NULL, null=True, related_name="created_files")
 
     def get_public_url(self):
+        if not self.public_viewable or not self.presence_verified:
+            raise PermissionError("This file is not available through a public URL.")
         return f"{os.getenv('ENDPOINT_URL')}/{self.generated_name}"
 
     def __str__(self):

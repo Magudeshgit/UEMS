@@ -100,15 +100,22 @@ class RoundFileSubmission(models.Model):
 
     timestamp = models.DateTimeField(auto_now_add=True)
     registration = models.ForeignKey(Registration, on_delete=models.CASCADE, related_name="file_submissions")
+    submitted_by = models.ForeignKey("identity.CustomUser", on_delete=models.PROTECT, related_name="round_file_submissions", null=True, blank=True)
 
     def __str__(self):
         return f"{self.registration.registrar.get_full_name()} - {self.file.original_name} Submission"
     
 class SupportFileAcknowledgement(models.Model):
     support_file_requirement = models.ForeignKey("provision.SupportFileEventConfiguration", on_delete=models.CASCADE, related_name="acknowledgements")
-    registration = models.ForeignKey(Registration, on_delete=models.CASCADE, related_name="support_file_acknowledgements")
+    registration = models.ForeignKey(Registration, on_delete=models.CASCADE, related_name="support_file_acknowledgements", null=True, blank=True)
+    user = models.ForeignKey("identity.CustomUser", on_delete=models.CASCADE, related_name="support_file_acknowledgements", null=True, blank=True)
     acknowledged = models.BooleanField(default=False)
     timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=("support_file_requirement", "user"), name="uniq_support_ack_requirement_user",
+        )]
 
     def __str__(self):
         return f"{self.registration.registrar.get_full_name()} - {self.support_file_requirement.file.original_name} Acknowledgement: {'Acknowledged' if self.acknowledged else 'Not Acknowledged'}"

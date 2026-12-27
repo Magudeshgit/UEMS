@@ -1,6 +1,9 @@
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.http import HttpResponse
+from django.http import JsonResponse
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.views.decorators.http import require_http_methods
 from django.db.models import Q
 import re
 from django.shortcuts import get_object_or_404, render
@@ -8,7 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
-from provision.models import Event, EventRound
+from provision.models import Event, EventRound, FileSubmissionConfiguration
 from participate.services.registration import (
     cancel_registration as cancel_registration_service,
     eligibility,
@@ -18,7 +21,36 @@ from participate.services.team_registration import (
     cancel_team_request, change_invite, create_team_request, invite_token,
     resolve_invite, respond_to_invite,
 )
-from participate.models import Registration, RegistrationInvite, RegistrationRequest
+from participate.models import Registration, RegistrationInvite, RegistrationRequest, RegistrationMember, RoundFileSubmission
+from participate.services.submissions import save_submission
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def file_submission(request, requirement_id):
+    requirement = get_object_or_404(
+        FileSubmissionConfiguration.objects.select_related("file_submission_manager__round"), pk=requirement_id,
+    )
+    if request.method == "GET":
+        membership = RegistrationMember.objects.filter(
+            round=requirement.file_submission_manager.round, user=request.user,
+        ).select_related("registration").first()
+        if membership is None:
+            raise PermissionDenied
+        rows = RoundFileSubmission.objects.filter(
+            registration=membership.registration, file_submission_requirement=requirement,
+        ).select_related("file")
+        return JsonResponse({"submissions": [
+            {"id": row.pk, "name": row.file.original_name,
+             "download_url": reverse("download_file", kwargs={"file_id": row.file_id})}
+            for row in rows
+        ]})
+    try:
+        submission = save_submission(request.user, requirement.pk, int(request.POST.get("file_id", "")))
+    except (ValidationError, PermissionDenied, ValueError) as exc:
+        status = 403 if isinstance(exc, PermissionDenied) else 400
+        return JsonResponse({"error": str(exc)}, status=status)
+    return JsonResponse({"id": submission.pk, "status": "submitted"}, status=201)
 
 
 @login_required(login_url="signup")

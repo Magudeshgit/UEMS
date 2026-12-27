@@ -9,7 +9,7 @@ Format: ID | assumption | status (confirmed by owner / unconfirmed) | task.
 | A4 | Jurors use a separate Judging area with no organizer access | unconfirmed | P4.2 |
 | A5 | Participants see status only, never scores | unconfirmed | P4.5 |
 | A6 | Verification links last 24 h, invites 7 days | unconfirmed | P1.5 |
-| A7 | Only the team leader must acknowledge restricted support files | unconfirmed | P3.4 |
+| A7 | Only the team leader must acknowledge restricted support files | confirmed by plan | P3.4 |
 | A8 | No QR attendance in this release | unconfirmed | P5.3 |
 
 Open decision: achievements, points and rank rule (blocks P6.5).

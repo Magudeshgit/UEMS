@@ -198,7 +198,7 @@ def respond_to_invite(token, user, *, accept):
     if now < config.registration_start:
         return InviteResponseResult(False, "Registration has not opened yet.", request_obj)
 
-    result = eligibility(user, request_obj.round)
+    result = eligibility(user, request_obj.round, check_support=False)
     if not result.allowed:
         return InviteResponseResult(False, result.reason, request_obj)
     invite.status = RegistrationInvite.Status.ACCEPTED
@@ -232,7 +232,7 @@ def respond_to_invite(token, user, *, accept):
     if not config.team_configuration.min_team_size <= len(member_users) <= config.team_configuration.max_team_size:
         return InviteResponseResult(False, "The accepted team no longer meets the configured team size.", request_obj)
     for member in member_users:
-        member_eligibility = eligibility(member, request_obj.round)
+        member_eligibility = eligibility(member, request_obj.round, check_support=False)
         if not member_eligibility.allowed:
             return InviteResponseResult(False, member_eligibility.reason, request_obj)
 

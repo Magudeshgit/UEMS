@@ -211,7 +211,7 @@ def create_event(request):
         try:
             raw_files = (request.POST.get('file_details') or "{}").strip()
             fileUploadedDetails = json.loads(raw_files)
-            file_references = create_files(fileUploadedDetails, request.user)
+            file_references = create_files(fileUploadedDetails, request.user, public_viewable=True)
         except (json.JSONDecodeError, TypeError, ValueError):
             return HttpResponse("Invalid event file details.", status=400)
 
@@ -245,7 +245,7 @@ def edit_event(request, uuid, event_name):
         if file_details_str:
             try:
                 fileUploadedDetails = json.loads(file_details_str)
-                file_references = create_files(fileUploadedDetails, request.user)
+                file_references = create_files(fileUploadedDetails, request.user, public_viewable=True)
             except (json.JSONDecodeError, TypeError, ValueError):
                 return HttpResponse("Invalid file metadata.", status=400)
         else:
@@ -279,7 +279,7 @@ def create_round(request, uuid, track_id):
         try:
             raw_files = (request.POST.get('file_details') or "{}").strip()
             fileUploadedDetails = json.loads(raw_files)
-            file_references = create_files(fileUploadedDetails, request.user)
+            file_references = create_files(fileUploadedDetails, request.user, public_viewable=True)
         except (TypeError, ValueError, json.JSONDecodeError):
             return HttpResponse("Invalid round file details.", status=400)
 
@@ -311,7 +311,7 @@ def edit_round(request, uuid, round_id):
         try:
             raw_files = (request.POST.get('file_details') or "{}").strip()
             fileUploadedDetails = json.loads(raw_files)
-            file_references = create_files(fileUploadedDetails, request.user)
+            file_references = create_files(fileUploadedDetails, request.user, public_viewable=True)
         except (TypeError, ValueError, json.JSONDecodeError):
             return HttpResponse("Invalid round file details.", status=400)
 

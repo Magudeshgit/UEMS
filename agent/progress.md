@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: Seed demo authorization users
-Done so far: Added a DEBUG-only idempotent command and seeded the local database with platform admin, event creator, limited delegate, juror, and internal/external/faculty accounts.
-Next step: Commit the seed command, test, and progress update.
-Uncommitted or broken: A separate uncommitted UEMS/settings.py DEBUG default change was preserved.
+Task: Phase 3 gate follow-up
+Done so far: P3.1–P3.4 implementations and focused tests are complete. Full suite passed (151 tests before the final journey test was added); all 17 focused P3 tests, system check and migration check pass.
+Next step: Complete the required independent review and a real-bucket upload/download check when an authorized reviewer and R2 credentials are available.
+Uncommitted or broken: `agent/scripts/verify.py --phase 3` assumes the project root is `agent/` and cannot find `manage.py`; direct equivalent checks pass. R2 credentials are absent. The user-owned UEMS/settings.py DEBUG default change is preserved.
 
 ## Tasks
 
@@ -37,10 +37,10 @@ Uncommitted or broken: A separate uncommitted UEMS/settings.py DEBUG default cha
 - [x] Phase 2 gate
 
 ### Phase 3
-- [ ] P3.1 Upload service
-- [ ] P3.2 Participant submissions
-- [ ] P3.3 Organizer and juror access
-- [ ] P3.4 Support files (parallel)
+- [x] P3.1 Upload service
+- [x] P3.2 Participant submissions
+- [x] P3.3 Organizer and juror access
+- [x] P3.4 Support files (parallel)
 - [ ] Phase 3 gate
 
 ### Phase 4
@@ -76,6 +76,7 @@ Uncommitted or broken: A separate uncommitted UEMS/settings.py DEBUG default cha
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Phase 3 implementation: Added MIME-bound signed uploads, `head_object` verification, private short-lived downloads, explicit public event posters/banners, and hourly cleanup after 24 hours. Added scoped participant submit/replace/list, organizer/juror round submission and missing-file listing, support-file library/attachment/acknowledgement, and registration blocking. Verify: focused P3 suite — 17 passed; full suite — 151 passed before the final P3 journey test; `check` clean; `makemigrations --check --dry-run` clean. End-to-end mocked test-client path covers acknowledge → register → submit → organizer download. Open: real R2 check unavailable (credentials absent); verifier script path mismatch; independent review pending.
 - Demo auth seed: Added `seed_demo_users` guarded by DEBUG, with accounts for all platform roles and participant types, scoped delegate ACLs, a published demo event, registration/team configuration, and juror assignment. Verify: `..\\Scripts\\python.exe manage.py test identity.tests.test_seed_demo_users` — 2 passed; local `seed_demo_users` succeeded and printed credentials. Existing `UEMS/settings.py` edit preserved.
 - Signup root cause: local DB had 0 BaseConfiguration rows; seed command populated one active row. Signup/sign-in now redirect to auth-closed rather than raising DoesNotExist when configuration is missing. Verify: `..\\Scripts\\python.exe manage.py test identity.tests.test_base_configuration_fallback` — 2 passed; `check` clean; seed succeeded; local test-client signup/sign-in both returned 200.
 - Phase 2 gate completed: independent review findings resolved with capacity/user-specific event-page availability and corrected event-scoped organizer link check. Full suite: 147 passed before the final review follow-up; final affected tests: 11 passed, including organizer workflow, availability, and end-to-end organizer journey. `check` clean; `makemigrations --check --dry-run` reports no changes. Manual test-client journey: publish, individual registration, team request/invite acceptance, organizer list counts.

@@ -33,11 +33,20 @@ def _profile_scope(user):
 
 
 def _support_file_check(user, round_obj):
-    """Phase 3 hook: required support-file acknowledgements are enforced there."""
+    from participate.models import SupportFileAcknowledgement
+    from provision.models import SupportFileEventConfiguration
+    requirements = SupportFileEventConfiguration.objects.filter(
+        round=round_obj, restrict_registration_until_download=True,
+    )
+    missing = requirements.exclude(
+        acknowledgements__user=user, acknowledgements__acknowledged=True,
+    ).exists()
+    if missing:
+        return EligibilityResult(False, "Download and acknowledge the required support files before registering.")
     return None
 
 
-def eligibility(user_or_email, round_obj):
+def eligibility(user_or_email, round_obj, *, check_support=True):
     if isinstance(user_or_email, str):
         user = CustomUser.objects.filter(email__iexact=user_or_email.strip()).first()
         if user is None:
@@ -86,9 +95,10 @@ def eligibility(user_or_email, round_obj):
     ).exists():
         return EligibilityResult(False, "You are already registered for this round.")
 
-    support_result = _support_file_check(user, round_obj)
-    if support_result:
-        return support_result
+    if check_support:
+        support_result = _support_file_check(user, round_obj)
+        if support_result:
+            return support_result
     return EligibilityResult(True, "Eligible to register.")
 
 

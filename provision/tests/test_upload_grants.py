@@ -1,4 +1,5 @@
 from django.test import TestCase
+from unittest.mock import patch
 
 from identity.tests.factories import make_user
 from provision.fileHelper import create_files
@@ -19,7 +20,8 @@ class UploadGrantTests(TestCase):
             }
         }
 
-    def test_owner_can_create_file_from_issued_key(self):
+    @patch("provision.services.uploads.s3_client.head_object", return_value={"ContentLength": 12, "ContentType": "application/octet-stream"})
+    def test_owner_can_create_file_from_issued_key(self, _head):
         files = create_files(self.details, self.owner)
 
         self.assertEqual(files["submission"].generated_name, self.key)

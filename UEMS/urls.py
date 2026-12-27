@@ -28,6 +28,7 @@ urlpatterns = [
     path('identity/', include('identity.urls')),
     path('participation/', include('participate.urls')),
     path('orchestrate/', include('orchestrate.urls')),
+    path('provision/', include('provision.urls')),
 
     # Special Case API
     path('api/provision/presigned-url/', presigned_url),
