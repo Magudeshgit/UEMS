@@ -113,6 +113,51 @@ class Command(BaseCommand):
         )
         panel.juries.add(users["juror"])
 
+        showcase_events = (
+            ("Demo Robotics Challenge", "Robotics, Technology", 4, True),
+            ("Demo Arts Week", "Arts, Culture", 8, True),
+            ("Demo Startup Studio", "Innovation, Entrepreneurship", 12, False),
+            ("Demo Community Forum", "Community, Service", 18, True),
+        )
+        for name, tags, start_offset, registration_open in showcase_events:
+            start = now + timedelta(days=start_offset)
+            showcase, _ = Event.objects.get_or_create(
+                event_name=name, creator=users["creator"],
+                defaults={
+                    "event_start": start, "event_end": start + timedelta(days=2),
+                    "event_venue": "MCET Campus", "event_generic": "EXECUTION",
+                    "organizer_name": "UEMS Demo Team", "event_tags": tags,
+                    "event_short_description": f"A sample {tags.split(',')[0].lower()} event for exploring UEMS.",
+                    "event_long_description": f"Explore the schedule and registration flow for {name}.",
+                    "status": "PUBLISHED",
+                },
+            )
+            if showcase.status != "PUBLISHED":
+                showcase.status = "PUBLISHED"
+                showcase.save(update_fields=["status"])
+            showcase_track = showcase.tracks.first() or EventTrack.objects.create(
+                event=showcase, track_name=f"{name} Track", creator=users["creator"], default_track=True,
+            )
+            showcase_round = showcase_track.rounds.first() or EventRound.objects.create(
+                track=showcase_track, round_name="Main event", round_generic="PUBLIC",
+                round_mode="OFFLINE", round_start=showcase.event_start,
+                round_end=showcase.event_end, round_venue=showcase.event_venue,
+                creator=users["creator"], default_round=True,
+            )
+            registration_start = now - timedelta(days=1) if registration_open else now + timedelta(days=2)
+            RegistrationConfiguration.objects.update_or_create(
+                round=showcase_round,
+                defaults={
+                    "registration_start": registration_start,
+                    "registration_end": max(registration_start + timedelta(days=5), start - timedelta(days=1)),
+                    "max_participants": 80,
+                    "allow_internal_registration": True,
+                    "allow_external_registration": True,
+                    "allow_faculty_registration": True,
+                    "creator": users["creator"],
+                },
+            )
+
         grants = (
             (Event, event.pk, "read_event_config"),
             (RegistrationConfiguration, round_obj.pk, "read_registration_config"),
@@ -131,3 +176,4 @@ class Command(BaseCommand):
         for email, _, _, role in ACCOUNTS:
             self.stdout.write(f"{role}: {email}")
         self.stdout.write("Anonymous: no account; browse published event pages while signed out.")
+        self.stdout.write("Sample event artwork is served from static/images/demo-posters/.")

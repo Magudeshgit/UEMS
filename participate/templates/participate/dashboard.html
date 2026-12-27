@@ -1,69 +1,18 @@
 {% extends 'participate/dashboard_base.html' %}
-{% block title %}My Participation | UEMS{% endblock %}
-{% block dashboard_title %}My Participation{% endblock %}
+{% block title %}My dashboard · UEMS{% endblock %}
 {% block body %}
-<main class="mx-auto max-w-6xl space-y-8 px-5 py-8">
-    <header><h1 class="text-3xl font-bold">My participation</h1><p class="mt-2 text-slate-600">Confirmed registrations, pending team requests, and invitations for {{ request.user.email }}.</p></header>
-
-    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">{% for label, value in dashboard_counts.items %}<article class="rounded-xl border bg-white p-4"><p class="text-sm text-slate-500">{{ label|capfirst }}</p><p class="text-2xl font-bold">{{ value }}</p></article>{% endfor %}</section>
-
-    <section class="space-y-3">
-        <h2 class="text-2xl font-semibold">Confirmed registrations</h2>
-        {% for registration in registrations %}
-        <article class="rounded-xl border border-slate-200 bg-white p-5">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <p class="text-sm text-slate-600">{{ registration.round.track.event.event_name }}</p>
-                    <h3 class="text-lg font-semibold">{{ registration.round.round_name }}{% if registration.team %} · {{ registration.team.team_name }}{% endif %}</h3>
-                    <p class="mt-1 text-sm text-green-700">Confirmed</p>
-                    {% if registration.published_result %}<p class="mt-1 text-sm font-medium text-indigo-700">Result: {{ registration.published_result.get_status_display }}</p>{% endif %}
-                </div>
-                {% if not registration.team or registration.team.team_lead_id == request.user.id %}
-                <form method="post" action="{% url 'cancel_participant_registration' registration.pk %}">
-                    {% csrf_token %}<button type="submit" class="rounded border border-red-300 px-3 py-2 text-sm text-red-700">Cancel registration</button>
-                </form>
-                {% else %}<p class="text-sm text-slate-500">Only the team leader can cancel.</p>{% endif %}
-            </div>
-            {% if registration.team %}<p class="mt-3 text-sm text-slate-600">Team registration counts as one seat. Leader: {{ registration.team.team_lead.get_full_name }}</p>{% endif %}
-        </article>
-        {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">You have no confirmed registrations.</p>{% endfor %}
-    </section>
-
-    <section class="space-y-3">
-        <h2 class="text-2xl font-semibold">My attendance</h2>
-        {% for log in attendance_logs %}
-        <article class="rounded-xl border border-slate-200 bg-white p-4">
-            <p class="font-medium">{{ log.attendance_configuration.round.track.event.event_name }} · {{ log.attendance_configuration.round.round_name }}</p>
-            <p class="text-sm text-slate-600">Checked in {{ log.check_in }}{% if log.check_out %} · Checked out {{ log.check_out }}{% else %} · Check-out not recorded{% endif %}</p>
-        </article>
-        {% empty %}<p class="rounded-xl bg-white p-4 text-slate-600">No attendance records yet.</p>{% endfor %}
-    </section>
-
-    <section class="space-y-3">
-        <h2 class="text-2xl font-semibold">My pending team requests</h2>
-        {% for team_request in team_requests %}
-            {% if team_request.status == 'PENDING' %}
-            <article class="rounded-xl border border-amber-200 bg-amber-50 p-5">
-                <h3 class="font-semibold">{{ team_request.team_name }} · {{ team_request.round.track.event.event_name }}</h3>
-                <p class="mt-1 text-sm">Pending · Does not reserve a seat</p>
-                <p class="mt-2 text-sm text-slate-700">{% for invite in team_request.invites.all %}{{ invite.email }}: {{ invite.get_status_display }}{% if not forloop.last %}; {% endif %}{% empty %}No active invitations{% endfor %}</p>
-                <form method="post" action="{% url 'cancel_team_registration_request' team_request.pk %}" class="mt-3">{% csrf_token %}<button class="rounded border border-amber-700 px-3 py-2 text-sm" type="submit">Cancel team request</button></form>
-            </article>
-            {% endif %}
-        {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">You have no team requests.</p>{% endfor %}
-    </section>
-
-    <section class="space-y-3">
-        <h2 class="text-2xl font-semibold">Team invitations</h2>
-        {% for invite in invites %}
-        <article class="rounded-xl border border-blue-200 bg-white p-5">
-            <p class="text-sm text-slate-600">Invitation · {{ invite.request.round.track.event.event_name }}</p>
-            <h3 class="mt-1 text-lg font-semibold">{{ invite.request.team_name }}</h3>
-            <p class="mt-1 text-sm">Invited by {{ invite.request.leader.get_full_name }}</p>
-            <span class="mt-2 inline-block rounded-full bg-blue-50 px-3 py-1 text-sm">Pending</span>
-            <a class="ml-3 text-blue-700 underline" href="{{ invite.accept_url }}">Review invitation</a>
-        </article>
-        {% empty %}<p class="rounded-xl bg-white p-5 text-slate-600">You have no pending team invitations.</p>{% endfor %}
-    </section>
+<main class="mx-auto max-w-7xl space-y-9 px-6 py-8 pb-12">
+  <section class="uems-entrance rounded-uems-hero bg-indigo-950 p-6 text-white sm:p-9" aria-labelledby="next-step-title"><p class="text-sm font-semibold uppercase tracking-wide text-indigo-200">Your next step</p><h1 id="next-step-title" class="mt-2 text-2xl font-bold sm:text-3xl">{{ next_step.title }}</h1><p class="mt-2 text-indigo-100">{{ next_step.detail }}</p><a class="mt-5 inline-flex min-h-11 items-center rounded-uems-button bg-white px-5 font-semibold text-indigo-950 hover:bg-indigo-50" href="{{ next_step.url }}">{{ next_step.action }}</a></section>
+  <section aria-label="Participation overview" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{% include 'components/stat_tile.html' with label='Confirmed registrations' value=dashboard_counts.registrations %}{% include 'components/stat_tile.html' with label='Pending team requests' value=dashboard_counts.pending_team_requests %}{% include 'components/stat_tile.html' with label='Team invitations' value=dashboard_counts.invitations %}{% include 'components/stat_tile.html' with label='Attendance records' value=dashboard_counts.attendance %}</section>
+  <section aria-labelledby="registrations-title"><div class="mb-4 flex flex-wrap items-end justify-between gap-3"><div><p class="text-sm font-semibold text-indigo-700">Your events</p><h2 id="registrations-title" class="text-2xl font-bold">Registrations</h2></div><a class="min-h-11 inline-flex items-center font-semibold text-blue-700 underline" href="{% url 'event_discovery' %}">Find another event</a></div>
+    <div class="grid gap-4 md:grid-cols-2">{% for registration in registrations %}<article class="rounded-uems-card border border-slate-200 bg-white p-5 shadow-sm"><div class="flex items-start justify-between gap-3"><div><p class="text-sm font-semibold text-indigo-700">{{ registration.round.track.event.event_name }}</p><h3 class="mt-1 text-lg font-semibold">{{ registration.round.round_name }}{% if registration.team %} · {{ registration.team.team_name }}{% endif %}</h3><p class="mt-1 text-sm text-slate-600">{{ registration.round.round_start|date:'M j, Y · g:i A' }} · {{ registration.round.round_venue }}</p></div>{% include 'components/badge.html' with label='Confirmed' variant='success' %}</div>
+      {% if registration.published_result %}<p class="mt-3 rounded-xl bg-indigo-50 p-3 text-sm font-medium text-indigo-900">Published result: {{ registration.published_result.get_status_display }}</p>{% endif %}
+      {% if registration.team %}<p class="mt-3 text-sm text-slate-600">Team registration counts as one seat. Team leader: {{ registration.team.team_lead.get_full_name }}</p>{% endif %}
+      <div class="mt-3 flex flex-wrap items-center gap-3"><a class="inline-flex min-h-11 items-center font-semibold text-blue-700 underline" href="{% url 'event_detail' registration.round.track.event.uuid registration.round.track.event.event_name %}">View event</a>{% if not registration.team or registration.team.team_lead_id == request.user.id %}<form method="post" action="{% url 'cancel_participant_registration' registration.pk %}">{% csrf_token %}<button type="submit" class="min-h-11 rounded-uems-button border border-red-300 px-3 text-sm font-semibold text-red-700">Cancel registration</button></form>{% endif %}</div></article>
+    {% empty %}{% include 'components/empty_state.html' with title='No registrations yet' description='Explore upcoming events and choose a round to join.' action_url='/participation/events/' action_label='Explore events' %}{% endfor %}</div>
+  </section>
+  <section aria-labelledby="invitations-title"><h2 id="invitations-title" class="mb-4 text-2xl font-bold">Team invitations</h2><div class="grid gap-4 md:grid-cols-2">{% for invite in invites %}<article class="rounded-uems-card border border-blue-200 bg-white p-5"><p class="text-sm text-slate-600">{{ invite.request.round.track.event.event_name }} · invited by {{ invite.request.leader.get_full_name }}</p><h3 class="mt-1 text-lg font-semibold">{{ invite.request.team_name }}</h3><a class="mt-3 inline-flex min-h-11 items-center font-semibold text-blue-700 underline" href="{{ invite.accept_url }}">Review invitation</a></article>{% empty %}<p class="rounded-uems-card border border-slate-200 bg-white p-5 text-slate-600">No pending team invitations.</p>{% endfor %}</div></section>
+  <section aria-labelledby="team-requests-title"><h2 id="team-requests-title" class="mb-4 text-2xl font-bold">Your team requests</h2><div class="grid gap-4 md:grid-cols-2">{% for team_request in team_requests %}<article class="rounded-uems-card border border-slate-200 bg-white p-5"><div class="flex items-center justify-between gap-2"><h3 class="font-semibold">{{ team_request.team_name }}</h3>{% include 'components/badge.html' with label=team_request.get_status_display variant='warning' %}</div><p class="mt-1 text-sm text-slate-600">{{ team_request.round.track.event.event_name }}</p><p class="mt-2 text-sm text-slate-700">{% for invite in team_request.invites.all %}{{ invite.email }}: {{ invite.get_status_display }}{% if not forloop.last %}; {% endif %}{% empty %}No teammate invitations{% endfor %}</p>{% if team_request.status == 'PENDING' %}<form method="post" action="{% url 'cancel_team_registration_request' team_request.pk %}" class="mt-3">{% csrf_token %}<button class="min-h-11 rounded-uems-button border border-amber-700 px-3 text-sm font-semibold text-amber-900" type="submit">Cancel request</button></form>{% endif %}</article>{% empty %}<p class="rounded-uems-card border border-slate-200 bg-white p-5 text-slate-600">No team requests yet.</p>{% endfor %}</div></section>
+  <section id="attendance" aria-labelledby="attendance-title"><h2 id="attendance-title" class="mb-4 text-2xl font-bold">Attendance</h2><div class="grid gap-3 md:grid-cols-2">{% for log in attendance_logs %}<article class="rounded-uems-card border border-slate-200 bg-white p-4"><p class="font-medium">{{ log.attendance_configuration.round.track.event.event_name }} · {{ log.attendance_configuration.round.round_name }}</p><p class="mt-1 text-sm text-slate-600">Checked in {{ log.check_in|date:'M j, Y · g:i A' }}{% if log.check_out %} · Checked out {{ log.check_out|date:'g:i A' }}{% else %} · Check-out not recorded{% endif %}</p></article>{% empty %}<p class="rounded-uems-card border border-slate-200 bg-white p-4 text-slate-600">No attendance records yet.</p>{% endfor %}</div></section>
 </main>
 {% endblock %}

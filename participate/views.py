@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django import forms
 from django.views.decorators.http import require_POST
 from django.http import HttpResponse
 from django.http import JsonResponse
@@ -7,12 +8,15 @@ from django.views.decorators.http import require_http_methods
 from django.db.models import Q
 from django.db.models import Prefetch
 import re
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
-from provision.models import Event, EventRound, FileSubmissionConfiguration, SupportFileEventConfiguration
+from provision.models import (
+    AttendanceConfiguration, Event, EventRound, FileSubmissionConfiguration,
+    SupportFileEventConfiguration,
+)
 from participate.services.registration import (
     cancel_registration as cancel_registration_service,
     eligibility,
@@ -26,6 +30,49 @@ from participate.models import AttendanceLog, Registration, RegistrationInvite, 
 from orchestrate.models import ProgressionState
 from identity.policy import can as policy_can
 from participate.services.submissions import save_submission
+
+
+POSTER_FALLBACKS = {
+    "robotics": ("Robotics", "/static/images/demo-posters/robotics.svg"),
+    "arts": ("Arts & culture", "/static/images/demo-posters/arts.svg"),
+    "innovation": ("Innovation", "/static/images/demo-posters/innovation.svg"),
+    "community": ("Community", "/static/images/demo-posters/community.svg"),
+}
+
+
+def _event_presentation(event):
+    tags = event.get_event_tags()
+    joined = " ".join(tags).casefold()
+    if any(word in joined for word in ("robot", "tech", "science", "engineering", "code")):
+        key = "robotics"
+    elif any(word in joined for word in ("art", "music", "culture", "dance", "film")):
+        key = "arts"
+    elif any(word in joined for word in ("business", "startup", "innovation", "entrepreneur")):
+        key = "innovation"
+    else:
+        key = "community"
+    category, fallback_url = POSTER_FALLBACKS[key]
+    poster_url = fallback_url
+    if event.poster_id and event.poster.public_viewable and event.poster.presence_verified:
+        try:
+            poster_url = event.poster.get_public_url()
+        except (PermissionError, ValueError):
+            pass
+    event.category = category
+    event.poster_url = poster_url
+    event.poster_alt = f"{category} event artwork for {event.event_name}"
+    return event
+
+
+def landing(request):
+    if request.user.is_authenticated:
+        return redirect("participant_dashboard")
+    events = list(Event.objects.filter(
+        status="PUBLISHED", event_end__gte=timezone.now(),
+    ).order_by("event_start")[:6])
+    for event in events:
+        _event_presentation(event)
+    return render(request, "participate/landing.html", {"events": events})
 
 
 @login_required
@@ -91,9 +138,78 @@ def dashboard(request):
     attendance_logs = list(AttendanceLog.objects.filter(
         user=request.user, registration__in=registrations,
     ).select_related("attendance_configuration__round__track__event").order_by("-check_in"))
+    now = timezone.now()
+    round_ids = {registration.round_id for registration in registrations}
+    next_step = None
+    if invites:
+        invite = invites[0]
+        next_step = {
+            "kind": "invite", "title": f"Review your invitation to {invite.request.team_name}",
+            "detail": invite.request.round.track.event.event_name, "url": invite.accept_url,
+            "action": "Review invitation",
+        }
+    if next_step is None and registrations and round_ids:
+        requirements = list(FileSubmissionConfiguration.objects.filter(
+            file_submission_manager__round_id__in=round_ids,
+            upload_window_start__lte=now, upload_window_end__gt=now,
+        ).select_related("file_submission_manager__round__track__event"))
+        existing_submissions = set(RoundFileSubmission.objects.filter(
+            registration_id__in=[item.pk for item in registrations],
+            file_submission_requirement_id__in=[item.pk for item in requirements],
+        ).values_list("registration_id", "file_submission_requirement_id")) if requirements else set()
+        pending_uploads = [
+            (registration, requirement)
+            for registration in registrations for requirement in requirements
+            if registration.round_id == requirement.file_submission_manager.round_id
+            and (registration.pk, requirement.pk) not in existing_submissions
+        ]
+        if pending_uploads:
+            registration, requirement = pending_uploads[0]
+            next_step = {
+                "kind": "upload", "title": f"Submit {requirement.file_name}",
+                "detail": registration.round.track.event.event_name,
+                "url": reverse("participant_submissions", kwargs={"round_id": registration.round_id}),
+                "action": "Upload submission",
+            }
+    if next_step is None and registrations and round_ids:
+        attended_ids = {item.attendance_configuration_id for item in attendance_logs}
+        attendance_due = AttendanceConfiguration.objects.filter(
+            round_id__in=round_ids, attendance_window_start__lte=now,
+            attendance_window_close__gte=now,
+        ).exclude(pk__in=attended_ids).select_related("round__track__event").order_by("attendance_window_start")
+        attendance = attendance_due.first()
+        if attendance:
+            next_step = {
+                "kind": "attendance", "title": f"Attend {attendance.round.round_name}",
+                "detail": f"Check in with the event organizer at {attendance.round.track.event.event_name}.",
+                "url": reverse("event_detail", kwargs={"uuid": attendance.round.track.event.uuid,
+                                                         "event_name": attendance.round.track.event.event_name}),
+                "action": "View event details",
+            }
+    if next_step is None:
+        published_results = [
+            (registration, result)
+            for registration in registrations
+            for result in getattr(registration, "published_progression_states", [])
+        ]
+        if published_results:
+            registration, result = published_results[0]
+            next_step = {
+                "kind": "result", "title": f"Your {result.get_status_display().lower()} result is ready",
+                "detail": registration.round.track.event.event_name,
+                "url": reverse("participant_results", kwargs={"round_id": registration.round_id}),
+                "action": "View event results",
+            }
+    if next_step is None:
+        next_step = {
+            "kind": "discover", "title": "Find an event to join",
+            "detail": "Browse published events that are coming up.",
+            "url": reverse("event_discovery"), "action": "Explore events",
+        }
     return render(request, "participate/dashboard.html", {
         "registrations": registrations, "team_requests": team_requests, "invites": invites,
         "attendance_logs": attendance_logs,
+        "next_step": next_step,
         "dashboard_counts": {
             "registrations": len(registrations),
             "pending_team_requests": sum(item.status == RegistrationRequest.Status.PENDING for item in team_requests),
@@ -133,6 +249,7 @@ def event_discovery(request):
     tag = request.GET.get("tag", "").strip()
     date_from = parse_date(request.GET.get("date_from", ""))
     date_to = parse_date(request.GET.get("date_to", ""))
+    category = request.GET.get("category", "").strip()
     if query:
         events = events.filter(Q(event_name__icontains=query) | Q(event_short_description__icontains=query))
     if tag:
@@ -141,8 +258,16 @@ def event_discovery(request):
         events = events.filter(event_end__date__gte=date_from)
     if date_to:
         events = events.filter(event_start__date__lte=date_to)
+    if category:
+        events = events.filter(event_tags__iregex=rf"(^|,\s*){re.escape(category)}(\s*,|$)")
+    event_list = list(events.order_by("event_start"))
+    for event in event_list:
+        _event_presentation(event)
+    categories = sorted({tag for event in Event.objects.filter(status="PUBLISHED").only("event_tags")
+                         for tag in event.get_event_tags()})
     return render(request, "participate/event_discovery.html", {
-        "events": events.order_by("event_start"), "query": query, "tag": tag,
+        "events": event_list, "query": query, "tag": tag, "category": category,
+        "categories": categories,
         "date_from": request.GET.get("date_from", ""), "date_to": request.GET.get("date_to", ""),
     })
 
@@ -165,7 +290,7 @@ def _registration_state(round_obj, now, user):
 
 def event_detail(request, uuid, event_name):
     event = get_object_or_404(
-        Event.objects.prefetch_related("tracks__rounds__registrationconfiguration"),
+        Event.objects.prefetch_related("tracks__rounds__registrationconfiguration__team_configuration"),
         uuid=uuid, event_name=event_name, status="PUBLISHED",
     )
     now = timezone.now()
@@ -182,6 +307,12 @@ def event_detail(request, uuid, event_name):
             is_registered = request.user.is_authenticated and RegistrationMember.objects.filter(
                 round=round_obj, user=request.user,
             ).exists()
+            if round_obj.round_end < now:
+                timeline_state = "complete"
+            elif round_obj.round_start <= now:
+                timeline_state = "current"
+            else:
+                timeline_state = "upcoming"
             rounds.append({
                 "round": round_obj,
                 "registration_available": available,
@@ -192,8 +323,111 @@ def event_detail(request, uuid, event_name):
                 "can_manage_support": request.user.is_authenticated and policy_can(
                     request.user, "create_support_file_config", event, round_obj,
                 ),
+                "timeline_state": timeline_state,
+                "registration_sign_in_required": (
+                    not request.user.is_authenticated
+                    and reason == "Sign in to check your registration eligibility."
+                ),
+                "registration_url": reverse(
+                    "create_team_registration_request" if getattr(config, "team_configuration", None)
+                    else "registration_start",
+                    kwargs={"round_id": round_obj.pk},
+                ),
             })
-    return render(request, "participate/event_detail.html", {"event": event, "rounds": rounds})
+    _event_presentation(event)
+    primary_registration = next((item for item in rounds if item["registration_available"] and not item["is_registered"]), None)
+    if primary_registration is None:
+        primary_registration = next((item for item in rounds if item["registration_sign_in_required"]), None)
+    if primary_registration is None:
+        primary_registration = next((item for item in rounds if item["registration_available"]), None)
+    if primary_registration is None and rounds:
+        primary_registration = rounds[0]
+    return render(request, "participate/event_detail.html", {
+        "event": event, "rounds": rounds, "primary_registration": primary_registration,
+    })
+
+
+class TeamRegistrationForm(forms.Form):
+    team_name = forms.CharField(
+        max_length=255, label="Team name",
+        widget=forms.TextInput(attrs={"class": "min-h-11 w-full rounded-uems-input border border-slate-300 px-3"}),
+    )
+    member_emails = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 3, "class": "w-full rounded-uems-input border border-slate-300 px-3 py-2"}),
+        label="Teammate email addresses",
+        help_text="Enter one email per line or separate them with commas.",
+    )
+
+    def clean_member_emails(self):
+        raw = self.cleaned_data["member_emails"]
+        emails = [part.strip() for line in raw.splitlines() for part in line.split(",") if part.strip()]
+        field = forms.EmailField()
+        for email in emails:
+            field.clean(email)
+        return emails
+
+
+@login_required(login_url="signin")
+@require_http_methods(["GET", "POST"])
+def registration_start(request, round_id):
+    round_obj = get_object_or_404(
+        EventRound.objects.select_related("track__event", "registrationconfiguration__team_configuration"),
+        pk=round_id, track__event__status="PUBLISHED",
+    )
+    available, reason = _registration_state(round_obj, timezone.now(), request.user)
+    config = getattr(round_obj, "registrationconfiguration", None)
+    team_registration = bool(config and config.team_configuration_id)
+    registration_steps = [
+        {"label": "Event", "complete": True},
+        {"label": "Registration", "current": True},
+        {"label": "Confirmation"},
+    ]
+    team_form = TeamRegistrationForm(request.POST if request.method == "POST" else None) if team_registration else None
+    if request.method == "POST":
+        if not available:
+            return render(request, "participate/registration_start.html", {
+                "event": round_obj.track.event, "round": round_obj, "available": False,
+                "availability_message": reason, "team_registration": team_registration,
+                "team_form": team_form, "registration_steps": registration_steps,
+            }, status=409)
+        kind = request.POST.get("registration_type")
+        if kind == "individual" and not team_registration:
+            result = register_individual_service(request.user, round_obj.pk)
+            if not result.allowed:
+                return render(request, "participate/registration_start.html", {
+                    "event": round_obj.track.event, "round": round_obj, "available": False,
+                    "availability_message": result.reason, "team_registration": team_registration,
+                    "registration_steps": registration_steps,
+                }, status=409)
+            return render(request, "participate/registration_confirmed.html", {
+                "event": round_obj.track.event, "round": round_obj,
+            }, status=201)
+        if kind == "team" and team_registration and team_form and team_form.is_valid():
+            result = create_team_request(
+                request.user, round_obj, team_form.cleaned_data["team_name"],
+                team_form.cleaned_data["member_emails"],
+            )
+            if result.allowed:
+                invite_links = [(invite.email, invite_token(invite)) for invite in result.request.invites.all()]
+                return render(request, "participate/team_request_created.html", {
+                    "team_request": result.request, "invite_links": invite_links, "message": result.reason,
+                }, status=201)
+            team_form.add_error(None, result.reason)
+        elif team_form is not None:
+            if kind != "team":
+                team_form.add_error(None, "Choose team registration to continue.")
+        else:
+            error_message = "Choose individual registration to continue." if kind != "individual" else ""
+            return render(request, "participate/registration_start.html", {
+                "event": round_obj.track.event, "round": round_obj, "available": available,
+                "availability_message": reason, "team_registration": team_registration,
+                "error_message": error_message, "registration_steps": registration_steps,
+            }, status=400)
+    return render(request, "participate/registration_start.html", {
+        "event": round_obj.track.event, "round": round_obj, "available": available,
+        "availability_message": reason, "team_registration": team_registration,
+        "team_form": team_form, "registration_steps": registration_steps,
+    }, status=400 if request.method == "POST" and team_form is not None and team_form.errors else 200)
 
 
 @login_required(login_url="signup")
@@ -211,13 +445,15 @@ def register_individual(request, round_id):
     }, status=201)
 
 
-@login_required(login_url="signup")
-@require_POST
+@login_required(login_url="signin")
+@require_http_methods(["GET", "POST"])
 def create_team_registration_request(request, round_id):
     round_obj = get_object_or_404(
         EventRound.objects.select_related("track__event"),
         pk=round_id, track__event__status="PUBLISHED",
     )
+    if request.method == "GET":
+        return redirect("registration_start", round_id=round_obj.pk)
     raw_emails = request.POST.get("member_emails", "")
     member_emails = [value for line in raw_emails.splitlines() for value in line.split(",")]
     result = create_team_request(request.user, round_obj, request.POST.get("team_name", ""), member_emails)
@@ -253,6 +489,30 @@ def participant_submissions(request, round_id):
         "round": round_obj,
         "event": round_obj.track.event,
         "requirements": requirements,
+    })
+
+
+@login_required(login_url="signin")
+def participant_results(request, round_id):
+    registrations = list(Registration.objects.filter(
+        round_id=round_id,
+    ).filter(
+        Q(registrar=request.user) | Q(members__user=request.user),
+    ).select_related("round__track__event").distinct())
+    if not registrations:
+        from django.http import Http404
+        raise Http404
+    states = list(ProgressionState.objects.filter(
+        registration__in=registrations, round_id=round_id,
+        round__results_published_at__isnull=False,
+    ).select_related("registration", "round"))
+    if not states:
+        from django.http import Http404
+        raise Http404
+    return render(request, "participate/results.html", {
+        "event": registrations[0].round.track.event,
+        "round": registrations[0].round,
+        "results": states,
     })
 
 
