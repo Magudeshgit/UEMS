@@ -69,6 +69,12 @@ class RoundSubmissionAccessTests(TestCase):
 
 
 class UnconfirmedUploadCleanupTests(TestCase):
+    def test_cleanup_is_scheduled_hourly(self):
+        from django.conf import settings
+        self.assertEqual(
+            settings.CELERY_BEAT_SCHEDULE["cleanup-unconfirmed-uploads"]["schedule"], 3600.0,
+        )
+
     def test_cleanup_deletes_only_unconfirmed_objects_older_than_24_hours(self):
         owner = make_user("p3-cleanup@example.test")
         old = File.objects.create(
