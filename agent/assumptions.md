@@ -12,4 +12,4 @@ Format: ID | assumption | status (confirmed by owner / unconfirmed) | task.
 | A7 | Only the team leader must acknowledge restricted support files | confirmed by plan | P3.4 |
 | A8 | No QR attendance in this release | unconfirmed | P5.3 |
 
-Open decision: achievements, points and rank rule (blocks P6.5).
+Open decision: points and rank formula is deferred by owner; achievements remain hidden until defined.

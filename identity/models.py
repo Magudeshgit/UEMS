@@ -218,5 +218,17 @@ class EmailLog(models.Model):
     sent_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+
+class EmailQuota(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "Rolling SMTP recipient quota lock"
+
+
+class EmailQuotaReservation(models.Model):
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
     def __str__(self):
         return f"Email {self.notification_id}: {self.status}"

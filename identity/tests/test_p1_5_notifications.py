@@ -58,7 +58,8 @@ class NotificationServiceTests(TestCase):
         log = EmailLog.objects.get(notification=item)
         self.assertEqual(log.status, "retrying")
         self.assertEqual(log.attempt_count, 1)
-        self.assertIn("SMTP unavailable", log.last_error)
+        self.assertEqual(log.last_error, "SMTP delivery failed; retry scheduled.")
+        self.assertNotIn("smtp-retry@example.test", log.last_error)
         # Final attempt marks terminal failed instead of infinite retrying.
         EmailLog.objects.filter(pk=log.pk).update(attempt_count=MAX_NOTIFICATION_ATTEMPTS - 1, status="retrying")
         with override_settings(EMAIL_BACKEND="identity.tests.test_p1_5_notifications.FailingEmailBackend"):
@@ -67,6 +68,7 @@ class NotificationServiceTests(TestCase):
         log.refresh_from_db()
         self.assertEqual(log.status, "failed")
         self.assertEqual(log.attempt_count, MAX_NOTIFICATION_ATTEMPTS)
+        self.assertEqual(log.last_error, "SMTP delivery failed after maximum attempts.")
 
     def test_retry_pending_ignores_fresh_queued_and_failed_rows(self):
         from datetime import timedelta
