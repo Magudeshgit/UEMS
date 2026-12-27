@@ -82,7 +82,7 @@ def cohort_delete(request, uuid, event_name, cohort_id):
     if not _owner_can(request.user, "delete_cohort_config", event, cohort):
         return HttpResponseForbidden("You do not have permission to manage cohorts for this event.")
     try:
-        delete_cohort(cohort)
+        delete_cohort(cohort, request.user, event)
     except ValidationError as exc:
         messages.error(request, "; ".join(exc.messages))
     return redirect("cohort_list", uuid=event.uuid, event_name=event.event_name)
@@ -97,4 +97,4 @@ def cohort_search(request, uuid, event_name):
     users = CustomUser.objects.none()
     if query:
         users = CustomUser.objects.filter(Q(email__icontains=query) | Q(first_name__icontains=query) | Q(last_name__icontains=query)).order_by("email")[:25]
-    return render(request, "orchestrate/cohorts.html", {**_context(event, request.user), "search_users": users, "query": query})\n
+    return render(request, "orchestrate/cohorts.html", {**_context(event, request.user), "search_users": users, "query": query})

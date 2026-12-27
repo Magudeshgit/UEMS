@@ -3,6 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
+from audit.services import record as audit_record
 
 from orchestrate.models import Evaluation, EvaluationScore
 from participate.models import Registration
@@ -63,6 +64,7 @@ def save_evaluation(juror, panel, registration, scores, *, submitted=False, comm
         raise ValidationError("Every criterion must have a score before submission.")
     if comment is None or not isinstance(comment, str):
         raise ValidationError("Comment must be text.")
+    was_submitted = evaluation.status == Evaluation.Status.SUBMITTED
     evaluation.comment = comment.strip()
     evaluation.status = (
         Evaluation.Status.SUBMITTED
@@ -74,6 +76,8 @@ def save_evaluation(juror, panel, registration, scores, *, submitted=False, comm
         EvaluationScore.objects.update_or_create(
             evaluation=evaluation, criteria_id=criterion_id, defaults={"score": score},
         )
+    if submitted and not was_submitted:
+        audit_record(juror, "evaluation.submit", evaluation)
     return evaluation
 
 

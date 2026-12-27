@@ -1,9 +1,14 @@
 from django.urls import path
 from . import views
+from . import notification_views
 
 from django.contrib.auth.views import PasswordResetConfirmView, PasswordResetCompleteView
 
 urlpatterns = [
+    path('notifications/', notification_views.notification_list, name='notification_list'),
+    path('notifications/<int:notification_id>/', notification_views.notification_detail, name='notification_detail'),
+    path('notifications/<int:notification_id>/read/', notification_views.notification_mark_read, name='notification_mark_read'),
+    path('notifications/read-all/', notification_views.notifications_mark_all_read, name='notifications_mark_all_read'),
     path('signin/', views.signin, name='signin'),
     path('signup/', views.signup, name='signup'),
     path('invited-signup/<str:invite_token>/', views.invited_signup, name='user_invite'),

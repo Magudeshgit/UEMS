@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.views.decorators.http import require_http_methods
 from django.db.models import Q
+from django.db.models import Prefetch
 import re
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -58,14 +59,16 @@ def file_submission(request, requirement_id):
 def dashboard(request):
     registrations = Registration.objects.filter(
         Q(registrar=request.user) | Q(members__user=request.user),
-    ).select_related("round__track__event", "team").distinct().order_by("-timestamp")
+    ).select_related("round__track__event", "team").prefetch_related(
+        Prefetch("progression_states", queryset=ProgressionState.objects.filter(
+            round__results_published_at__isnull=False,
+        ).select_related("round"), to_attr="published_progression_states"),
+    ).distinct().order_by("-timestamp")
     for registration in registrations:
-        registration.published_result = ProgressionState.objects.filter(
-            registration=registration, round__results_published_at__isnull=False,
-        ).select_related("round").first()
-    team_requests = RegistrationRequest.objects.filter(
+        registration.published_result = next(iter(registration.published_progression_states), None)
+    team_requests = list(RegistrationRequest.objects.filter(
         leader=request.user,
-    ).select_related("round__track__event").prefetch_related("invites").order_by("-created_at")
+    ).select_related("round__track__event").prefetch_related("invites").order_by("-created_at"))
     invites = list(RegistrationInvite.objects.filter(
         Q(user=request.user) | Q(email__iexact=request.user.email),
         status=RegistrationInvite.Status.INVITED,
@@ -73,12 +76,18 @@ def dashboard(request):
     ).select_related("request__leader", "request__round__track__event"))
     for invite in invites:
         invite.accept_url = reverse("respond_registration_invite", kwargs={"token": invite_token(invite)})
-    attendance_logs = AttendanceLog.objects.filter(
+    attendance_logs = list(AttendanceLog.objects.filter(
         user=request.user, registration__in=registrations,
-    ).select_related("attendance_configuration__round__track__event").order_by("-check_in")
+    ).select_related("attendance_configuration__round__track__event").order_by("-check_in"))
     return render(request, "participate/dashboard.html", {
         "registrations": registrations, "team_requests": team_requests, "invites": invites,
         "attendance_logs": attendance_logs,
+        "dashboard_counts": {
+            "registrations": len(registrations),
+            "pending_team_requests": sum(item.status == RegistrationRequest.Status.PENDING for item in team_requests),
+            "invitations": len(invites),
+            "attendance": len(attendance_logs),
+        },
     })
 
 

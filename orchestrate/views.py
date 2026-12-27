@@ -5,6 +5,7 @@ from django.views.decorators.http import require_POST
 from django.urls import reverse
 from provision.models import Event, EventTrack, EventRound, RegistrationConfiguration, TeamConfiguration, RegistrationScopeMap, Cohort, JuryPanelConfiguration, EvaluationTemplate, EvaluationCriteria, FileSubmissionManager, FileSubmissionConfiguration
 from orchestrate.services.evaluations import template_has_scores
+from orchestrate.services.configuration import delete_configuration
 from provision.forms import EventForm, EventRoundForm, EventTrackForm, TeamConfigurationForm, RegistrationConfigurationForm, FileSubmissionConfigurationForm, JuryPanelConfigurationForm
 from provision.modules import sidebar_modules, round_modules
 from identity.models import Department, YearOfStudy
@@ -416,24 +417,68 @@ def event_dashboard(request, uuid, event_name):
     current_round = EventRound.objects.filter(
         track__event=event, round_start__lte=now, round_end__gte=now
     ).order_by("round_start").first()
-    coverage = {}
     dashboard_rounds = list(EventRound.objects.filter(track__event=event).select_related("track"))
+    round_ids = [round_obj.pk for round_obj in dashboard_rounds]
+    configured_rounds = {}
+    registration_configs = {
+        config.round_id: config for config in RegistrationConfiguration.objects.filter(round_id__in=round_ids)
+    }
+    for module in round_modules():
+        model = apps.get_model("provision", module["model"])
+        configured_rounds[module["key"]] = set(
+            model.objects.filter(round_id__in=round_ids).values_list("round_id", flat=True)
+        )
     for round_obj in dashboard_rounds:
         items = []
         for module in round_modules():
-            model = apps.get_model("provision", module["model"])
-            configured = model.objects.filter(round=round_obj).exists()
+            configured = round_obj.pk in configured_rounds[module["key"]]
             if module["key"] == "registration" and configured:
-                configured = model.objects.get(round=round_obj).active_state() != "Not set up"
+                configured = registration_configs[round_obj.pk].active_state() != "Not set up"
             items.append({**module, "configured": configured})
         round_obj.module_coverage = items
-        coverage[round_obj.pk] = items
+    coverage = {round_obj.pk: round_obj.module_coverage for round_obj in dashboard_rounds}
+    dashboard_tracks = list(EventTrack.objects.filter(event=event).prefetch_related("rounds"))
+    event_is_creator = event.creator_id == request.user.pk
+    track_ids = [track.pk for track in dashboard_tracks]
+    access_grants = set()
+    if not event_is_creator:
+        scoped_access = AccessControl.objects.filter(
+            user=request.user, event=event,
+            content_type__model__in=("eventtrack", "eventround"),
+            object_id__in=track_ids + round_ids,
+            code_name__in=(
+                "create_rounds", "update_track_config", "delete_track_config", "update_round_config", "delete_round_config",
+                "read_event_report", "read_attendance_report", "read_evaluation_report", "read_file_submission_report",
+            ),
+        ).values_list("content_type__model", "object_id", "code_name")
+        access_grants = set(scoped_access)
+    for track in dashboard_tracks:
+        track.can_create_round = event_is_creator or ("eventtrack", track.pk, "create_rounds") in access_grants
+        track.can_update = event_is_creator or ("eventtrack", track.pk, "update_track_config") in access_grants
+        track.can_delete = event_is_creator or ("eventtrack", track.pk, "delete_track_config") in access_grants
+    for round_obj in dashboard_rounds:
+        round_obj.can_update = event_is_creator or ("eventround", round_obj.pk, "update_round_config") in access_grants
+        round_obj.can_delete = event_is_creator or ("eventround", round_obj.pk, "delete_round_config") in access_grants
+    report_codes = {
+        "registrations": "read_event_report",
+        "attendance": "read_attendance_report",
+        "evaluations": "read_evaluation_report",
+        "submissions": "read_file_submission_report",
+    }
+    report_access = {
+        key: event_is_creator or any(("eventround", round_obj.pk, code) in access_grants for round_obj in dashboard_rounds)
+        for key, code in report_codes.items()
+    }
     return render(request, 'orchestrate/event_dashboard.html', {
         'event': event, 'registrations_count': registration_count,
         'registration_capacity': registration_capacity,
         'registration_percent': min(100, round(registration_count * 100 / registration_capacity)) if registration_capacity else 0,
         'sidebar_modules': sidebar_modules(), 'round_module_coverage': coverage,
         'dashboard_rounds': dashboard_rounds,
+        'dashboard_tracks': dashboard_tracks,
+        'event_is_creator': event_is_creator,
+        'report_access': report_access,
+        'can_create_track': event_is_creator or policy_can(request.user, "create_tracks", event),
         'tracks_count': tracks_count,
         'current_round': current_round.round_name if current_round else None,
         'round_status': "In progress" if current_round else "Not started",
@@ -690,7 +735,7 @@ def delete_registration_config(request, uuid, event_name, round_id, config_id):
     from participate.models import Registration
     if Registration.objects.filter(round=config.round).exists():
         return HttpResponse("Registration configuration cannot be deleted after participants register.", status=409)
-    config.delete()
+    delete_configuration(request.user, config, action="registration_config.delete")
 
     return redirect(reverse(
         "registration_configuration",
@@ -824,7 +869,7 @@ def delete_jury_config(request, uuid, event_name, round_id, config_id):
     
     if request.method == "POST":
         try:
-            config.delete()
+            delete_configuration(request.user, config, action="jury_panel_config.delete")
             messages.success(request, "Jury panel configuration deleted successfully.")
         except ProtectedError:
             messages.error(request, f"Cannot Delete Jury Configuration {config.jury_panel_name}, as it is actively linked to other configurations.")
@@ -979,7 +1024,7 @@ def delete_evaluation_template(request, uuid, event_name, template_id):
         criteria = list(template.criteria.all())
         try:
             with transaction.atomic():
-                template.delete()
+                delete_configuration(request.user, template, action="evaluation_template.delete")
                 for criterion in criteria:
                     if not criterion.evaluationtemplate_set.exists():
                         criterion.delete()
@@ -1077,7 +1122,7 @@ def delete_team_config(request, uuid, event_name, config_id):
 
     if request.method == "POST":
         try:
-            config.delete()
+            delete_configuration(request.user, config, action="team_config.delete")
             messages.success(request, "Team configuration deleted successfully.")
         except ProtectedError:
             regconfigs = ",".join(list(config.registrationconfiguration_set.all().values_list("round__round_name" ,flat=True)))
@@ -1294,7 +1339,7 @@ def delete_file_submission(request, uuid, event_name, round_id, config_id):
 
     if request.method == "POST":
         try:
-            manager.delete()
+            delete_configuration(request.user, manager, action="file_submission_config.delete")
             messages.success(request, "File Submission Configuration deleted successfully.")
         except ProtectedError:
             messages.error(request, f"Cannot delete this File Submission Configuration as it is linked to other records.")

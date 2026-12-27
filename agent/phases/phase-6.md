@@ -16,10 +16,9 @@ Explicit `audit.record()` calls in services: access changes, config delete, regi
 Real figures for participant, organizer and event dashboards with efficient queries.
 **Verify:** Figures match fixtures; `assertNumQueries` does not grow with row count.
 
-## P6.5 Achievements — BLOCKED
-Awaiting the owner's rule for points, rank and awards. Until then hide the Achievements link and points/rank cards. Do not invent a formula.
-Release scope includes this, so it must be decided before launch.
-**Verify:** Hidden until decided.
+## P6.5 Achievements — DEFERRED
+The owner decided to keep achievements hidden until the points, rank and awards rule is defined. The Achievements link and points/rank cards remain hidden; no formula is implemented.
+**Verify:** Hidden until the owner defines the rule.
 
 ## Gate
 - `python scripts/verify.py --phase 6` passes.

@@ -31,9 +31,9 @@ class CohortServiceTests(TestCase):
         )
         config.only_cohort_registration.add(self.cohort)
         with self.assertRaises(ValidationError):
-            delete_cohort(self.cohort)
+            delete_cohort(self.cohort, self.owner, self.event)
         self.assertTrue(Cohort.objects.filter(pk=self.cohort.pk).exists())
 
     def test_unused_cohort_can_be_deleted(self):
-        delete_cohort(self.cohort)
+        delete_cohort(self.cohort, self.owner, self.event)
         self.assertFalse(Cohort.objects.filter(pk=self.cohort.pk).exists())

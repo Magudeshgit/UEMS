@@ -113,7 +113,7 @@ Event Dashboard
                     {% endif %}
                 </p>
             </div>
-            {% if request|can_create_track:event.id or request|is_event_creator:event.id %}
+            {% if can_create_track %}
             <a href="{% url 'create_track' uuid=event.uuid %}"
                 class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors border border-blue-200 hover:border-blue-400 rounded-lg px-3 py-1.5">
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -126,7 +126,7 @@ Event Dashboard
         </div>
         {% if event.tracks.all %}
         <div class="divide-y divide-slate-100">
-            {% for track in event.tracks.all %}
+        {% for track in dashboard_tracks %}
             <div class="flex items-center gap-5 px-6 py-5 hover:bg-slate-50 transition-colors group">
                 <div
                     class="flex-shrink-0 w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600">
@@ -146,7 +146,7 @@ Event Dashboard
                     <p class="text-xs text-slate-500 leading-relaxed">
                         {{ track.track_description|default:"No description provided."|truncatechars:120 }}
                     </p>
-                    {% if request|can_create_round:track.id or request|is_event_creator:event.id  %}
+                    {% if track.can_create_round %}
                     <a href="{% url 'create_round' uuid=event.uuid track_id=track.id %}"
                         class=" mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-800 transition-colors border border-blue-200 hover:border-blue-400 rounded-lg px-3 py-1.5">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -162,7 +162,7 @@ Event Dashboard
                     <p class="text-xs text-slate-400">Round{{ track.rounds.count|pluralize }}</p>
                 </div>
                 <div class="flex gap-2 flex-wrap">
-                {% if request|can_update_track:track.id or request|is_event_creator:event.id %}
+                {% if track.can_update %}
                 <div class="flex-shrink-0">
                     <a href="{% url 'edit_track' uuid=event.uuid track_id=track.id %}"
                         class="text-xs font-semibold text-slate-600 hover:text-blue-600 border border-slate-200 hover:border-blue-300 bg-white rounded-lg px-3 py-1.5 transition-colors">
@@ -170,7 +170,7 @@ Event Dashboard
                     </a>
                 </div>
                 {% endif %}
-                {% if request|can_delete_track:track.id or request|is_event_creator:event.id %}
+                {% if track.can_delete %}
                 <div class="">
                     {# Build round-names list as a data attribute for the modal #}
                     <button type="button"
@@ -199,7 +199,7 @@ Event Dashboard
             <div>
                 <h2 class="text-base font-bold text-slate-900">Event Rounds</h2>
                 <p class="text-xs text-slate-400 mt-0.5">
-                    {% if not event.tracks.all %}
+                    {% if not dashboard_tracks %}
                         No Rounds found, Add Tracks followed by rounds to view them listed here
                     {% endif %}
                 </p>
@@ -265,13 +265,13 @@ Event Dashboard
 
                 <!-- CTA -->
                 <div class="flex gap-2 flex-wrap items-center">
-                {% if request|is_event_creator:event.id %}
+                {% if event_is_creator %}
                 <a href="{% url 'round_results' event.uuid event.event_name round.id %}"
                     class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 border border-indigo-200 bg-indigo-50 rounded-lg px-3 py-1.5 transition-colors">
                     Results
                 </a>
                 {% endif %}
-                {% if request|can_update_round:round.id or request|is_event_creator:event.id %}
+                {% if round.can_update %}
                 <div class="">
                     <a href="{% url 'edit_round' uuid=event.uuid round_id=round.id  %}"
                         class="text-xs flex font-semibold text-slate-600 hover:text-blue-600 border border-slate-200 hover:border-blue-300 bg-white rounded-lg px-3 py-1.5 transition-colors">
@@ -283,7 +283,7 @@ Event Dashboard
                     </a>
                 </div>
                 {% endif %}
-                {% if request|can_delete_round:round.id or request|is_event_creator:event.id %}
+                {% if round.can_delete %}
                 <div class="">
                     <button type="button"
                         class="delete-round-btn text-xs flex gap-2 font-semibold text-slate-600 hover:text-red-600 border border-slate-200 hover:border-red-300 bg-white rounded-lg px-3 py-1.5 transition-colors"

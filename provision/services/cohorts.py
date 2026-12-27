@@ -36,7 +36,9 @@ def add_cohort_emails(cohort, csv_text):
     return {"added": [email for email in emails if email in users], "unknown": unknown, "duplicates": duplicates}
 
 
-def delete_cohort(cohort):
+def delete_cohort(cohort, actor, event):
     if RegistrationConfiguration.objects.filter(only_cohort_registration=cohort).exists():
         raise ValidationError("This cohort is used by a registration configuration and cannot be deleted.")
+    from audit.services import record
+    record(actor, "cohort.delete", cohort, event=event)
     cohort.delete()

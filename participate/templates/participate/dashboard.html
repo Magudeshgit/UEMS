@@ -5,6 +5,8 @@
 <main class="mx-auto max-w-6xl space-y-8 px-5 py-8">
     <header><h1 class="text-3xl font-bold">My participation</h1><p class="mt-2 text-slate-600">Confirmed registrations, pending team requests, and invitations for {{ request.user.email }}.</p></header>
 
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">{% for label, value in dashboard_counts.items %}<article class="rounded-xl border bg-white p-4"><p class="text-sm text-slate-500">{{ label|capfirst }}</p><p class="text-2xl font-bold">{{ value }}</p></article>{% endfor %}</section>
+
     <section class="space-y-3">
         <h2 class="text-2xl font-semibold">Confirmed registrations</h2>
         {% for registration in registrations %}

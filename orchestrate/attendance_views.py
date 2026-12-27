@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from identity.policy import can
 from participate.services.attendance import check_in, check_out, search_members
 from participate.models import AttendanceLog
+from orchestrate.services.configuration import delete_configuration
 from provision.forms import AttendanceConfigurationForm
 from provision.models import AttendanceConfiguration, Event, EventRound
 
@@ -69,7 +70,7 @@ def attendance_delete(request, uuid, event_name, round_id):
         return HttpResponseForbidden("You do not have permission to delete attendance configuration for this round.")
     if config.attendance_logs.exists():
         return HttpResponse("Attendance configuration cannot be deleted after attendance is marked.", status=409)
-    config.delete()
+    delete_configuration(request.user, config, action="attendance_config.delete")
     return redirect("attendance_configuration", uuid=event.uuid, event_name=event.event_name)
 
 
@@ -116,4 +117,4 @@ def attendance_mark(request, uuid, event_name, round_id):
     if errors:
         from django.contrib import messages
         messages.error(request, "; ".join(errors))
-    return redirect("attendance_marking", uuid=event.uuid, event_name=event.event_name, round_id=round_obj.pk)\n
+    return redirect("attendance_marking", uuid=event.uuid, event_name=event.event_name, round_id=round_obj.pk)

@@ -79,17 +79,6 @@
                             <span class="sidebar-text truncate">Teams</span>
                         </a>
                     </li>
-                    <li>
-                        <a href="#"
-                            class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-medium transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 3.214L18.857 21l-5.572-3.429L7.714 21l2.286-5.786L4.286 12l6.857-1.143L13.428 3z" />
-                            </svg>
-                            <span class="sidebar-text truncate">Achievements</span>
-                        </a>
-                    </li>
                     <li class="mt-4 border-t border-slate-100 pt-4">
                         <a href="{% url 'judging_dashboard' %}" class="flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-slate-700 transition-colors hover:bg-slate-100">
                             <span class="sidebar-text truncate">Judging</span>
@@ -152,32 +141,8 @@
 
                 <div class="flex items-center gap-4">
                     <!-- Notifications -->
-                    <div class="relative">
-                        <button id="notification-btn"
-                            class="btn btn-ghost btn-circle btn-sm text-slate-600 hover:bg-slate-100">
-                            <div class="indicator">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
-                                    stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                                </svg>
-                                <span class="badge badge-xs badge-primary indicator-item"></span>
-                            </div>
-                        </button>
-                        <!-- Popup -->
-                        <div id="notification-popup"
-                            class="hidden absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-slate-200 z-50 overflow-hidden transform transition-all duration-200 origin-top-right">
-                            <div class="px-4 py-3 border-b border-slate-100 flex justify-between items-center">
-                                <h3 class="font-semibold text-sm text-slate-900">Notifications</h3>
-                                <button class="text-xs text-blue-600 hover:text-blue-800">Mark all read</button>
-                            </div>
-                            <div id="notification-list" class="max-h-64 overflow-y-auto">
-                                <!-- Populated by JS -->
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Profile -->
+{% include 'identity/notification_bell.html' %}
+<!-- Profile -->
                     <div class="dropdown dropdown-end">
                         <div tabindex="0" role="button" class="btn btn-ghost btn-circle avatar ring-1 ring-slate-200">
                             <div class="w-9 rounded-full">
@@ -248,35 +213,9 @@
             // --- 2. Notification Popup ---
             const notifyBtn = document.getElementById('notification-btn');
             const notifyPopup = document.getElementById('notification-popup');
-            const notifyList = document.getElementById('notification-list');
             let isNotifyOpen = false;
 
-            // Mock Data
-            const notifications = [
-                { id: 1, title: 'Event Selection', msg: 'You have been selected for RoboWar 2024!', time: '2m ago', type: 'success' },
-                { id: 2, title: 'Team Invite', msg: 'John invited you to join "Code Breakers"', time: '1h ago', type: 'info' },
-                { id: 3, title: 'Reminder', msg: 'Music Fest auditions start tomorrow', time: '5h ago', type: 'warning' }
-            ];
-
-            // Render Notifications
-            function renderNotifications() {
-                notifyList.innerHTML = notifications.map(n => `
-                <div class="px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0 cursor-pointer">
-                    <div class="flex items-start gap-3">
-                        <div class="mt-1 w-2 h-2 rounded-full ${n.type === 'success' ? 'bg-green-500' : n.type === 'info' ? 'bg-blue-500' : 'bg-yellow-500'}"></div>
-                        <div>
-                            <p class="text-sm font-semibold text-slate-800">${n.title}</p>
-                            <p class="text-xs text-slate-500 line-clamp-2">${n.msg}</p>
-                            <p class="text-[10px] text-slate-400 mt-1">${n.time}</p>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-            }
-
             if (notifyBtn && notifyPopup) {
-                renderNotifications();
-
                 notifyBtn.addEventListener('click', function (e) {
                     e.stopPropagation();
                     isNotifyOpen = !isNotifyOpen;

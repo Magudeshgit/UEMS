@@ -8,6 +8,7 @@ from django.contrib.auth.forms import PasswordResetForm
 from django.contrib.auth.views import PasswordResetView
 from django.template.loader import render_to_string
 from identity.notifications import notify
+from identity.access_services import record_access_change
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseBadRequest
 from django.contrib.messages.views import SuccessMessageMixin
@@ -320,6 +321,12 @@ def delegate_permission_scope(request, uuid, event_name):
                 send_onboarding_invitations([user_invite], event, AccessControlMap, aclmap.id, "Event Organizing Member")
                 messages.success(request, f"Invitation sent to {user_invite} successfully. User will be confirmed once they accept the invitation.")
 
+        record_access_change(
+            request.user, event, permitted_user or user_email,
+            "access.grant" if permitted_user else "access.invite",
+            grant_count=len(permission_rows),
+        )
+
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
     return render(request, 'identity/permission_scope.html', {"event": event})
@@ -412,6 +419,7 @@ def delegate_permission(request, uuid, event_name):
                 AccessControl.objects.filter(user=permitted_user, event=event).filter(delete_filter).delete()
             if permission_collection:
                 AccessControl.objects.bulk_create(permission_collection)
+        record_access_change(request.user, event, permitted_user, "access.update", grant_count=len(permission_collection))
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
     return render(request, 'orchestrate/delegate_permissions.html', {"event": event})
@@ -441,6 +449,7 @@ def manage_user_scope(request, uuid, event_name, user_id):
         with transaction.atomic():
             existing_access.delete()
             AccessControl.objects.bulk_create(permission_collection)
+        record_access_change(request.user, event, delegate_user, "access.update", grant_count=len(permission_collection))
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
 
     # GET: build scope_data dict keyed by object_id per model (use event/track/round model-specific lookup to avoid PK collisions)
@@ -513,6 +522,7 @@ def manage_permission(request, uuid, event_name, round_id, user_id):
             accessProvisons.delete()
             if permission_collection:
                 AccessControl.objects.bulk_create(permission_collection)
+        record_access_change(request.user, event, delegate_user, "access.update", grant_count=len(permission_collection))
         return redirect(reverse('manage_access', kwargs={"uuid": uuid, "event_name": event_name}))
     
     accessProvisioned = {}
@@ -527,7 +537,8 @@ def revoke_scope(request, uuid, event_name, user_id):
     """Revoke all scope-level AccessControl records for a delegate on this event."""
     event = get_object_or_404(Event, uuid=uuid)
     user = get_object_or_404(CustomUser, id=user_id)
-    AccessControl.objects.filter(user=user, event=event).delete()
+    deleted_count, _ = AccessControl.objects.filter(user=user, event=event).delete()
+    record_access_change(request.user, event, user, "access.revoke", grant_count=-deleted_count)
     # Remove from organizer group if no permissions remain anywhere
     if not AccessControl.objects.filter(user=user).exists():
         organizer_group = Group.objects.filter(name="organizer").first()
@@ -544,9 +555,10 @@ def revoke_round_permission(request, uuid, round_id, user_id):
     round_obj = get_object_or_404(EventRound, id=round_id, track__event=event)
     user = get_object_or_404(CustomUser, id=user_id)
     round_cts = _content_types_for_models(ROUND_SCOPED_MODELS)
-    AccessControl.objects.filter(
+    deleted_count, _ = AccessControl.objects.filter(
         user=user, event=event, content_type__in=round_cts, object_id=round_obj.id
     ).delete()
+    record_access_change(request.user, event, user, "access.revoke_round", grant_count=-deleted_count)
     # Check if user has any other permissions, if not remove from organizer group
     if not AccessControl.objects.filter(user=user).exists():
         organizer_group = Group.objects.filter(name="organizer").first()

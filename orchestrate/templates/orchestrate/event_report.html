@@ -1,0 +1,18 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% block title %}{{ title }} · {{ event.event_name }}{% endblock %}
+{% block dashboard_title %}{{ title }}{% endblock %}
+{% block body %}
+<style>@media print { .no-print { display: none !important; } body { background: white !important; } main { max-width: none !important; padding: 0 !important; } table { font-size: 10pt; } }</style>
+<main class="mx-auto max-w-7xl space-y-5 p-6">
+  <header><h1 class="text-2xl font-bold">{{ title }}</h1><p class="text-slate-600">{{ event.event_name }} · {{ page_obj.paginator.count }} rows</p></header>
+  <form method="get" class="no-print flex flex-wrap items-end gap-3 rounded border bg-white p-4">
+    <label class="grid gap-1 text-sm">Track<select name="track" class="select select-bordered"><option value="">All tracks</option>{% for track in tracks %}<option value="{{ track.pk }}" {% if selected_track == track.pk|stringformat:'s' %}selected{% endif %}>{{ track.track_name }}</option>{% endfor %}</select></label>
+    <label class="grid gap-1 text-sm">Round<select name="round" class="select select-bordered"><option value="">All accessible rounds</option>{% for round in rounds %}<option value="{{ round.pk }}" {% if selected_round == round.pk|stringformat:'s' %}selected{% endif %}>{{ round.track.track_name }} · {{ round.round_name }}</option>{% endfor %}</select></label>
+    <label class="grid gap-1 text-sm">Department<select name="department" class="select select-bordered"><option value="">All departments</option>{% for department in departments %}<option value="{{ department.pk }}" {% if selected_department == department.pk|stringformat:'s' %}selected{% endif %}>{{ department.name }}</option>{% endfor %}</select></label>
+    <button class="btn btn-primary">Filter</button>
+    {% if can_download %}<a class="btn" href="{{ csv_url }}">Export CSV</a>{% endif %}<button class="btn" type="button" onclick="window.print()">Print</button>
+  </form>
+  <div class="overflow-x-auto rounded border bg-white"><table class="table table-zebra"><thead><tr>{% for heading in headers %}<th>{{ heading|capfirst }}</th>{% endfor %}</tr></thead><tbody>{% for row in rows %}<tr>{% for key, value in row.items %}<td>{{ value|default_if_none:"" }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="20" class="p-6 text-center text-slate-500">No report rows match these filters.</td></tr>{% endfor %}</tbody></table></div>
+  <nav class="no-print flex justify-between"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="btn btn-sm" href="?{{ request.GET.urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn btn-sm" href="?{{ request.GET.urlencode }}&page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>
+</main>
+{% endblock %}

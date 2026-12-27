@@ -71,4 +71,4 @@ def search_members(config, query=""):
             | Q(user__externalstudentprofile__register_number__icontains=query)
         ).select_related("user", "registration")
         members = members.distinct()
-    return members\n
+    return members

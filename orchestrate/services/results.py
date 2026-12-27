@@ -2,6 +2,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from audit.services import record as audit_record
 
 from identity.notifications import notify
 from orchestrate.models import ProgressionState, ResultPublicationAudit
@@ -38,6 +39,7 @@ def set_progression(actor, registration, round_obj, status, attested_member):
         registration=registration, round=round_obj,
         defaults={"status": status, "attested_member": attested_user},
     )
+    audit_record(actor, "advancement.set", state, data={"status": status})
     return state
 
 
@@ -78,6 +80,7 @@ def publish_results(actor, round_obj):
     ResultPublicationAudit.objects.create(
         round=round_obj, actor=actor, action=ResultPublicationAudit.Action.PUBLISHED,
     )
+    audit_record(actor, "results.publish", round_obj)
     registrations = Registration.objects.filter(round=round_obj).prefetch_related("members__user", "registrar")
     for registration in registrations:
         members = list(registration.members.all())
@@ -112,4 +115,5 @@ def unpublish_results(actor, round_obj):
     ResultPublicationAudit.objects.create(
         round=round_obj, actor=actor, action=ResultPublicationAudit.Action.UNPUBLISHED,
     )
+    audit_record(actor, "results.unpublish", round_obj)
     return round_obj

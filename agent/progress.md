@@ -1,10 +1,7 @@
 # Progress
 
 ## Current (overwrite)
-Task: none
-Done so far: Phase 5 implementation and gate are complete.
-Next step: Await the next requested phase.
-Uncommitted or broken: Phase 3 gate remains open for real R2 verification and its earlier independent review. The pre-existing user-owned UEMS/settings.py DEBUG default change is preserved.
+Task: None
 
 ## Tasks
 
@@ -59,12 +56,12 @@ Uncommitted or broken: Phase 3 gate remains open for real R2 verification and it
 - [x] Phase 5 gate
 
 ### Phase 6
-- [ ] P6.1 Reports
-- [ ] P6.2 Notifications
-- [ ] P6.3 Audit
-- [ ] P6.4 Dashboards
-- [ ] P6.5 Achievements — BLOCKED
-- [ ] Phase 6 gate
+- [x] P6.1 Reports
+- [x] P6.2 Notifications
+- [x] P6.3 Audit
+- [x] P6.4 Dashboards
+- [x] P6.5 Achievements - hidden per owner decision; award rule deferred
+- [x] Phase 6 gate
 
 ### Phase 7
 - [ ] P7.1 Production setup
@@ -76,6 +73,7 @@ Uncommitted or broken: Phase 3 gate remains open for real R2 verification and it
 - [ ] Phase 7 gate
 
 ## Log (newest first)
+- Phase 6 gate: Added paginated permission-gated CSV reports with formula escaping and confirmed-registration-only rows, private notification read state, explicit creator-only audit history, and real dashboards with stable query counts; achievements stay hidden per owner decision. Verify: scripts/verify.py --phase 6 in a temporary project-root mirror — PHASE 6 AUTOMATED CHECKS PASS, 219 tests; check and migration check clean; local migrations applied; test-client report/export and audit journeys covered; independent review: no remaining findings. Phase 3 gate remains open.
 - Phase 5 gate: Added owner-only cohort CRUD, member search and CSV import reporting unknown/duplicate emails, in-use deletion protection, timestamped round attendance configuration, confirmed-member check-in/out and bulk marking, delegate permission filtering, and participant-owned attendance display. Verify: `scripts/verify.py --phase 5` in a temporary project-root mirror — `PHASE 5 AUTOMATED CHECKS PASS`; system and migration checks clean; 199 tests passed. Local migrations applied; focused P5 tests passed; cohort-restricted registration → attendance check-in/out and participant privacy test-client journeys passed. Independent review: no remaining findings. Phase 3 gate remains open as recorded above.
 - Phase 4 gate: Added evaluation models and a positive maximum-score constraint, assigned-juror workspace, weighted ranking, creator-only outcomes and publication, audited unpublish, result notifications, and participant-only published status. Verify: temporary project-root mirror invoked scripts/verify.py --phase 4 — PHASE 4 AUTOMATED CHECKS PASS, 185 tests; local migrations applied; independent review: no remaining Phase 4 findings. Mocked test-client journey covers two jurors scoring, top-N, publish, and progressive-round eligibility. Phase 3 gate remains open as recorded above.
 - Phase 3 implementation: Added MIME-bound signed uploads, `head_object` verification, private short-lived downloads, explicit public event posters/banners, and hourly cleanup after 24 hours. Added scoped participant submit/replace/list, organizer/juror round submission and missing-file listing, support-file library/attachment/acknowledgement, and registration blocking. Verify: focused P3 suite — 18 passed; full suite — 151 passed before the final P3 journey test; `check` clean; `makemigrations --check --dry-run` clean. End-to-end mocked test-client path covers acknowledge → register → submit → organizer download. Open: real R2 check unavailable (credentials absent); verifier script path mismatch; independent review pending.

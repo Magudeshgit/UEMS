@@ -29,5 +29,5 @@ class AttendancePrivacyTests(TestCase):
         self.client.force_login(user)
         response = self.client.get(reverse("participant_dashboard"))
         self.assertContains(response, "My attendance")
-        self.assertEqual(list(response.context["attendance_logs"].values_list("user_id", flat=True)), [user.pk])
+        self.assertEqual([log.user_id for log in response.context["attendance_logs"]], [user.pk])
         self.assertNotContains(response, other.email)

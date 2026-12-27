@@ -3,6 +3,7 @@ from datetime import timedelta
 from celery import shared_task
 from django.utils import timezone
 
+from audit.services import record as audit_record
 from identity.notifications import notify
 from participate.models import RegistrationInvite, RegistrationRequest
 from participate.services.team_registration import NOTICE_TEMPLATE, _local_time
@@ -22,6 +23,7 @@ def expire_registration_requests():
         ).update(status=RegistrationRequest.Status.EXPIRED, updated_at=now)
         if not changed:
             continue
+        audit_record(None, "registration_request.expire", request_obj, system=True, data={"reason": "scheduled_registration_close"})
         RegistrationInvite.objects.filter(
             request=request_obj, status=RegistrationInvite.Status.INVITED,
         ).update(status=RegistrationInvite.Status.REVOKED, updated_at=now)

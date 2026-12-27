@@ -196,6 +196,7 @@ class Notification(models.Model):
     template = models.CharField(max_length=255)
     context = models.JSONField(default=dict)
     dedupe_key = models.CharField(max_length=255, unique=True)
+    read_at = models.DateTimeField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

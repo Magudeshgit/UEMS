@@ -3,11 +3,13 @@ from . import views
 from . import judging_views
 from . import results_views
 from . import cohort_views, attendance_views
+from . import report_views
 
 urlpatterns = [
     path('results/<uuid:uuid>/<str:event_name>/round/<int:round_id>/', results_views.round_results, name='round_results'),
     path('judging/', judging_views.judging_dashboard, name='judging_dashboard'),
     path('judging/panel/<int:panel_id>/registration/<int:registration_id>/', judging_views.judge_registration, name='judge_registration'),
+    path('reports/<uuid:uuid>/<str:event_name>/<str:report_type>/', report_views.event_report, name='event_report'),
     path('cohorts/<uuid:uuid>/<str:event_name>/', cohort_views.cohort_list, name='cohort_list'),
     path('cohorts/<uuid:uuid>/<str:event_name>/create/', cohort_views.cohort_create, name='cohort_create'),
     path('cohorts/<uuid:uuid>/<str:event_name>/search/', cohort_views.cohort_search, name='cohort_search'),

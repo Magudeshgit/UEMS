@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
+from audit.services import record as audit_record
 
 from identity.models import CustomUser
 from participate.models import Registration, RegistrationMember
@@ -141,6 +142,7 @@ def register_individual(user, round_id):
         with transaction.atomic():
             registration = Registration.objects.create(round=round_obj, registrar=user)
             RegistrationMember.objects.create(registration=registration, round=round_obj, user=user)
+            audit_record(user, "registration.create", registration)
     except IntegrityError:
         return RegistrationResult(False, "You are already registered for this round.")
     return RegistrationResult(True, "Registration confirmed.", registration)
@@ -166,6 +168,7 @@ def cancel_registration(user, registration):
         return RegistrationResult(False, "Registration can only be cancelled before the registration window closes.")
     team = registration.team
     member_maps = list(team.member_map.all()) if team else []
+    audit_record(user, "registration.cancel", registration)
     registration.delete()
     if team:
         team.delete()

@@ -8,6 +8,7 @@ from django.db import IntegrityError, transaction
 from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
+from audit.services import record as audit_record
 
 from identity.notifications import notify
 from participate.models import MemberMap, Registration, RegistrationInvite, RegistrationMember, RegistrationRequest, Team
@@ -80,6 +81,7 @@ def create_team_request(leader, round_obj, team_name, member_emails):
     RegistrationInvite.objects.bulk_create([
         RegistrationInvite(request=request_obj, email=email) for email in emails
     ])
+    audit_record(leader, "registration_request.create", request_obj, data={"invite_count": len(emails)})
     _send_notice(
         leader, kind="team_request_submitted", dedupe_key=f"team-request:{request_obj.pk}:submitted",
         subject=f"Team request submitted: {name}", heading="Team request submitted",
@@ -129,6 +131,7 @@ def cancel_team_request(leader, request_id):
         return TeamRequestResult(False, "This pending request cannot be cancelled now.")
     request_obj.status = RegistrationRequest.Status.CANCELLED
     request_obj.save(update_fields=["status", "updated_at"])
+    audit_record(leader, "registration_request.cancel", request_obj)
     request_obj.invites.filter(status=RegistrationInvite.Status.INVITED).update(status=RegistrationInvite.Status.REVOKED)
     return TeamRequestResult(True, "Team request cancelled.", request_obj)
 
@@ -179,6 +182,7 @@ def respond_to_invite(token, user, *, accept):
         invite.status = RegistrationInvite.Status.DECLINED
         invite.user = user
         invite.save(update_fields=["status", "user", "updated_at"])
+        audit_record(user, "registration_invite.decline", request_obj, data={"invite_id": invite.pk})
         _send_notice(
             request_obj.leader, kind="team_invite_declined",
             dedupe_key=f"team-request:{request_obj.pk}:invite:{invite.pk}:declined",
@@ -192,6 +196,7 @@ def respond_to_invite(token, user, *, accept):
     if now >= config.registration_end:
         request_obj.status = RegistrationRequest.Status.EXPIRED
         request_obj.save(update_fields=["status", "updated_at"])
+        audit_record(user, "registration_request.expire", request_obj, data={"reason": "registration_closed"})
         return InviteResponseResult(
             False, f"Registration closed at {_local_time(config.registration_end)}. The pending team request expired.", request_obj,
         )
@@ -204,6 +209,7 @@ def respond_to_invite(token, user, *, accept):
     invite.status = RegistrationInvite.Status.ACCEPTED
     invite.user = user
     invite.save(update_fields=["status", "user", "updated_at"])
+    audit_record(user, "registration_invite.accept", request_obj, data={"invite_id": invite.pk})
     _send_notice(
         request_obj.leader, kind="team_invite_accepted",
         dedupe_key=f"team-request:{request_obj.pk}:invite:{invite.pk}:accepted",
@@ -218,6 +224,7 @@ def respond_to_invite(token, user, *, accept):
     if now < config.registration_start or now >= config.registration_end:
         request_obj.status = RegistrationRequest.Status.EXPIRED
         request_obj.save(update_fields=["status", "updated_at"])
+        audit_record(user, "registration_request.expire", request_obj, data={"reason": "registration_closed"})
         _send_notice(
             request_obj.leader, kind="team_request_expired",
             dedupe_key=f"team-request:{request_obj.pk}:expired",
@@ -239,6 +246,7 @@ def respond_to_invite(token, user, *, accept):
     if config.max_participants is not None and Registration.objects.filter(round=request_obj.round).count() >= config.max_participants:
         request_obj.status = RegistrationRequest.Status.CANCELLED
         request_obj.save(update_fields=["status", "updated_at"])
+        audit_record(user, "registration_request.capacity_cancel", request_obj)
         _send_notice(
             request_obj.leader, kind="team_request_full",
             dedupe_key=f"team-request:{request_obj.pk}:full",
@@ -271,6 +279,7 @@ def respond_to_invite(token, user, *, accept):
     request_obj.status = RegistrationRequest.Status.CONVERTED
     request_obj.registration = registration
     request_obj.save(update_fields=["status", "registration", "updated_at"])
+    audit_record(request_obj.leader, "registration.team_create", registration)
     _send_notice(
         request_obj.leader, kind="team_registration", dedupe_key=f"team-request:{request_obj.pk}:confirmed:leader",
         subject=f"Team registered: {request_obj.team_name}", heading="Your team is registered",
