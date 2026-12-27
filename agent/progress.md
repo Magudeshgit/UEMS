@@ -1,10 +1,10 @@
 # Progress
 
 ## Current (overwrite)
-Task: Phase 8 paused on conflicting registration expectation
-Done so far: Blank credential placeholders, untracked 135 cached bytecode files, added team registration screens and individual/team separation, participant and organizer submission pages, support-file screens, participant navigation/profile, and individual registration notifications. Focused Phase 8 acceptance tests pass.
-Next step: Owner resolves the P2.9 test conflict: it expects individual registration to succeed on a round with team configuration, while P8.2 explicitly requires refusal. Then finish the remaining browser and real-bucket checks.
-Uncommitted or blocked: Full Phase 8 verifier still reports the conflicting P2.9 assertion and no-test naming for P8.2/P8.4/P8.5. UI crawl reports Axe violations. Real R2 upload was not attempted pending credential rotation. Owner-provided verifier/scripts and existing `.env`/settings edits were preserved.
+Task: Phase 9 design system
+Done so far: Added local Flowbite and Quill assets, local font faces, one shared role-aware base, responsive keyboard-operable navigation, event tabs, design tokens, reusable components and a DEBUG-only styleguide. App and account/error layouts use the shared base.
+Next step: Owner review of the styleguide screenshots; Phase 9 implementation is committed with gate open for owner approval and unrelated legacy verifier failures.
+Uncommitted or blocked: The browser crawl reported no external requests but found existing Axe findings, dead links and mobile sideways scrolling. Styleguide owner approval remains pending. Preserve unrelated user changes, including the existing DEBUG settings edit and Phase 8/9 agent files.
 
 ## Tasks
 
@@ -84,9 +84,9 @@ Uncommitted or blocked: Full Phase 8 verifier still reports the conflicting P2.9
 - [ ] Phase 8 gate
 
 ### Phase 9
-- [ ] P9.1 Local assets
-- [ ] P9.2 Base layout
-- [ ] P9.3 Components
+- [x] P9.1 Local assets
+- [x] P9.2 Base layout
+- [x] P9.3 Components
 - [ ] Phase 9 gate
 
 ### Phase 10
@@ -113,6 +113,7 @@ Uncommitted or blocked: Full Phase 8 verifier still reports the conflicting P2.9
 - [ ] Phase 12 gate
 
 ## Log (newest first)
+- Phase 9 implementation: Localized fonts, Flowbite and Quill; replaced independent app shells with `templates/base.html`; added role-aware navigation, event tabs, tokens, reusable components, initials fallback and a DEBUG-only styleguide. Verify: Tailwind build and `manage.py check` passed; browser keyboard check passed (Enter opens, Escape closes and restores focus); `/styleguide/` returned 200. `ui_check.py` reported no external requests but failed on existing Axe findings, dead links and mobile sideways-scroll reports. Screenshot: `agent/ui-screens/phase9-styleguide-1366.png`; role crawl screenshots are also in `agent/ui-screens/`. Independent review requested two fixes; actual form-field include and motion classes/progress animation have now been added. `agent/scripts/verify.py --phase 9` completed with 243 tests: 242 passed and the known legacy P2.9 team-registration expectation failed (expected 201, got 409). Verifier also reported missing P8.2/P8.4/P8.5 and P9.2 test-name matches; scripts are user-owned and unchanged. Independent review: two findings fixed (gallery now uses the form-field include; hero entrance/float animations are on separate wrappers); no remaining findings. Owner screenshot approval remains pending.
 - Phase 8 paused: `..\\Scripts\\python.exe manage.py test verification.test_phase8` — 5 passed; focused P8 and legacy follow-up — 7 passed, 1 failed because `orchestrate.tests.test_p2_9_registration_list` still expects solo registration on a team-configured round. Full `agent/scripts/verify.py --phase 8` ran 242 tests and failed 3, then reported missing P8.2/P8.4/P8.5 test-name matches. `manage.py check` and `makemigrations --check --dry-run` passed. UI crawl ran and reported Axe violations. Do not change the conflicting test without owner direction.
 - P8.1: Cleared secret-like values from `.env.example`, confirmed `.env` is ignored and no live values from `.env` appear in Git history; the only history match for `DJANGO_SECRET_KEY` was a placeholder. Untracked 135 `__pycache__` files from the Git index without removing local copies. Owner should rotate SMTP/R2 credentials that appeared in the uncommitted example.
 - Celery connection diagnosis: TCP port 6379 was reachable; the project virtualenv lacked the `redis` Python client required by Kombu's Redis transport, despite `redis` being in `requirements.txt`. Installed it into the project virtualenv; broker connection and WSGI startup diagnostics now report R2, SMTP, and Celery connected. Development logger now prints INFO statuses to the console. Automated tests not run.

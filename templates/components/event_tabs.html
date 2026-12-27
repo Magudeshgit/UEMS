@@ -1,0 +1,13 @@
+{% load permission_filters %}
+<nav class="border-b border-slate-200 bg-white" aria-label="Event workspace">
+  <div class="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-6 py-2">
+    <a class="min-h-11 shrink-0 rounded-xl px-3 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100" href="{% url 'event_dashboard' uuid=event.uuid event_name=event.event_name %}">Overview</a>
+    {% for module in sidebar_modules %}
+      {% can_read_module_access request module.model|lower event.id as can_read %}
+      {% if request|is_event_creator:event.id or can_read %}
+      <a class="min-h-11 shrink-0 rounded-xl px-3 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100" href="{% url module.url_name uuid=event.uuid event_name=event.event_name %}">{{ module.label }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if request|is_event_creator:event.id %}<a class="min-h-11 shrink-0 rounded-xl px-3 py-3 text-sm font-medium text-slate-700 hover:bg-slate-100" href="{% url 'manage_access' uuid=event.uuid event_name=event.event_name %}">Manage access</a>{% endif %}
+  </div>
+</nav>

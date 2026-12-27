@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
 from provision.apiView import presigned_url, user_autofill, create_evaluation_template_api
 from django.shortcuts import redirect
 from UEMS import errors, health
@@ -39,6 +40,10 @@ urlpatterns = [
     path('api/provision/user-autofill/', user_autofill),
     path('api/provision/evaluation-template/create/', create_evaluation_template_api),
 ]
+
+if settings.DEBUG:
+    from theme.views import styleguide
+    urlpatterns.append(path('styleguide/', styleguide, name='styleguide'))
 
 handler403 = errors.forbidden
 handler404 = errors.not_found

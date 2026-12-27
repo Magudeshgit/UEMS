@@ -1,0 +1,4 @@
+<header class="mb-7 flex flex-wrap items-end justify-between gap-4">
+  <div>{% if eyebrow %}<p class="mb-1 text-sm font-semibold text-indigo-700">{{ eyebrow }}</p>{% endif %}<h1 class="text-3xl font-bold tracking-tight text-slate-900">{{ title }}</h1>{% if description %}<p class="mt-2 max-w-3xl text-slate-600">{{ description }}</p>{% endif %}</div>
+  {% if action_url and action_label %}<a href="{{ action_url }}" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-600 px-4 font-semibold text-white hover:bg-blue-700">{{ action_label }}</a>{% endif %}
+</header>

@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %} UEMS || Signup {% endblock %}
 {% block body %}
-<body class="font-poppins min-h-screen bg-slate-100 text-slate-800 antialiased flex items-center justify-center p-4">
+<main class="font-poppins min-h-screen bg-slate-100 text-slate-800 antialiased flex items-center justify-center p-4">
     <div class="w-full max-w-3xl">
         <!-- Card -->
         <div class="bg-white rounded-2xl shadow-xl shadow-slate-200/60 overflow-hidden">
@@ -345,7 +345,6 @@
         </p>
     </div>
 
-    <script src="https://github.com/fent/randexp.js/releases/download/v0.4.3/randexp.min.js"></script>
     <script>
         (function () {
             // ── Invited-user flag injected from Django context ──────────────
@@ -555,5 +554,5 @@
             });
         })();
     </script>
-</body>
+</main>
 {% endblock %}

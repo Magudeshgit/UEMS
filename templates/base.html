@@ -1,0 +1,25 @@
+{% load static tailwind_tags %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8fafc">
+  <link rel="icon" href="{% static 'images/mcetlogo.png' %}" type="image/png">
+  <link rel="stylesheet" href="{% static 'css/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/flowbite/flowbite.min.css' %}">
+  {% tailwind_css %}
+  {% block extra_head %}{% endblock %}
+  <title>{% block title %}UEMS · Events{% endblock %}</title>
+</head>
+<body class="min-h-screen bg-slate-50 font-poppins text-slate-900 antialiased">
+  <a class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:shadow" href="#main-content">Skip to content</a>
+  {% include 'components/topbar.html' %}
+  {% block event_tabs %}{% endblock %}
+  {% if messages %}<div class="mx-auto max-w-7xl space-y-2 px-6 pt-4" aria-live="polite">{% for message in messages %}<div class="rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm text-slate-800 shadow-sm" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+  <div id="main-content" tabindex="-1">{% block body %}{% endblock %}</div>
+  <script src="{% static 'vendor/flowbite/flowbite.min.js' %}" defer></script>
+  <script src="{% static 'js/site.js' %}" defer></script>
+  {% block script %}{% endblock %}
+</body>
+</html>
