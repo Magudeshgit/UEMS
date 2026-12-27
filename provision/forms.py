@@ -181,12 +181,12 @@ class AttendanceConfigurationForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         start, close = data.get("attendance_window_start"), data.get("attendance_window_close")
-        if start and close and start.date() > close:
+        if start and close and start >= close:
             self.add_error("attendance_window_close", "Attendance must close after it opens.")
         if self.round:
             if start and not self.round.round_start <= start <= self.round.round_end:
                 self.add_error("attendance_window_start", "Attendance must be inside the round window.")
-            if close and not self.round.round_start.date() <= close <= self.round.round_end.date():
+            if close and not self.round.round_start <= close <= self.round.round_end:
                 self.add_error("attendance_window_close", "Attendance must be inside the round window.")
         return data
 

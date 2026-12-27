@@ -2,11 +2,22 @@ from django.urls import path
 from . import views
 from . import judging_views
 from . import results_views
+from . import cohort_views, attendance_views
 
 urlpatterns = [
     path('results/<uuid:uuid>/<str:event_name>/round/<int:round_id>/', results_views.round_results, name='round_results'),
     path('judging/', judging_views.judging_dashboard, name='judging_dashboard'),
     path('judging/panel/<int:panel_id>/registration/<int:registration_id>/', judging_views.judge_registration, name='judge_registration'),
+    path('cohorts/<uuid:uuid>/<str:event_name>/', cohort_views.cohort_list, name='cohort_list'),
+    path('cohorts/<uuid:uuid>/<str:event_name>/create/', cohort_views.cohort_create, name='cohort_create'),
+    path('cohorts/<uuid:uuid>/<str:event_name>/search/', cohort_views.cohort_search, name='cohort_search'),
+    path('cohorts/<uuid:uuid>/<str:event_name>/<int:cohort_id>/update/', cohort_views.cohort_update, name='cohort_update'),
+    path('cohorts/<uuid:uuid>/<str:event_name>/<int:cohort_id>/delete/', cohort_views.cohort_delete, name='cohort_delete'),
+    path('attendance/<uuid:uuid>/<str:event_name>/', attendance_views.attendance_configuration, name='attendance_configuration'),
+    path('attendance/<uuid:uuid>/<str:event_name>/round/<int:round_id>/configure/', attendance_views.attendance_configure, name='attendance_configure'),
+    path('attendance/<uuid:uuid>/<str:event_name>/round/<int:round_id>/delete/', attendance_views.attendance_delete, name='attendance_delete'),
+    path('attendance/<uuid:uuid>/<str:event_name>/round/<int:round_id>/mark/', attendance_views.attendance_marking, name='attendance_marking'),
+    path('attendance/<uuid:uuid>/<str:event_name>/round/<int:round_id>/mark/action/', attendance_views.attendance_mark, name='attendance_mark'),
     path('dashboard/', views.dashboard, name='orchestrate_dashboard'),
     path('create-event/', views.create_event, name='create_event'),
     path('edit-event/<uuid:uuid>/<str:event_name>/', views.edit_event, name='edit_event'),

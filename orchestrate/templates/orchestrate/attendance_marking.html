@@ -1,0 +1,19 @@
+{% extends 'orchestrate/event_dashboard_base.html' %}
+{% block dashboard_title %}Mark attendance{% endblock %}
+{% block body %}
+<main class="mx-auto max-w-6xl space-y-5 p-6">
+  <header><h1 class="text-2xl font-bold">{{ config.configuration_name }} · {{ round.round_name }}</h1><p>Window: {{ config.attendance_window_start }} – {{ config.attendance_window_close }}{% if config.manual_override %} · Manual override enabled{% endif %}</p></header>
+  {% for message in messages %}<p class="rounded bg-amber-50 p-3">{{ message }}</p>{% endfor %}
+  <form method="get" class="flex gap-2"><input name="q" value="{{ query }}" placeholder="Search name, email or register number" class="input input-bordered flex-1"><button class="btn">Search</button></form>
+  <div class="rounded border bg-white">
+    {% for member in members %}
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b p-3">
+      <span>{% if can_mark %}<input form="bulk-attendance" type="checkbox" name="user_ids" value="{{ member.user_id }}"> {% endif %}{{ member.user.get_full_name }} · {{ member.user.email }}{% if member.register_number %} · {{ member.register_number }}{% endif %}</span>
+      <span>{% if member.attendance %}Checked in {{ member.attendance.check_in }}{% if member.attendance.check_out %}; checked out {{ member.attendance.check_out }}{% endif %}{% else %}Not checked in{% endif %}</span>
+      {% if can_mark and member.attendance and not member.attendance.check_out %}<form method="post" action="{% url 'attendance_mark' uuid=event.uuid event_name=event.event_name round_id=round.pk %}">{% csrf_token %}<input type="hidden" name="check_out_user_id" value="{{ member.user_id }}"><button class="btn btn-xs">Check out</button></form>{% endif %}
+    </div>
+    {% empty %}<p class="p-4">No confirmed members match this search.</p>{% endfor %}
+  </div>
+  {% if can_mark %}<form id="bulk-attendance" method="post" action="{% url 'attendance_mark' uuid=event.uuid event_name=event.event_name round_id=round.pk %}" class="mt-3">{% csrf_token %}<button type="submit" name="action" value="bulk_check_in" class="btn btn-primary">Bulk check in selected</button></form>{% endif %}
+</main>
+{% endblock %}

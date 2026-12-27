@@ -21,7 +21,7 @@ from participate.services.team_registration import (
     cancel_team_request, change_invite, create_team_request, invite_token,
     resolve_invite, respond_to_invite,
 )
-from participate.models import Registration, RegistrationInvite, RegistrationRequest, RegistrationMember, RoundFileSubmission
+from participate.models import AttendanceLog, Registration, RegistrationInvite, RegistrationRequest, RegistrationMember, RoundFileSubmission
 from orchestrate.models import ProgressionState
 from participate.services.submissions import save_submission
 
@@ -73,8 +73,12 @@ def dashboard(request):
     ).select_related("request__leader", "request__round__track__event"))
     for invite in invites:
         invite.accept_url = reverse("respond_registration_invite", kwargs={"token": invite_token(invite)})
+    attendance_logs = AttendanceLog.objects.filter(
+        user=request.user, registration__in=registrations,
+    ).select_related("attendance_configuration__round__track__event").order_by("-check_in")
     return render(request, "participate/dashboard.html", {
         "registrations": registrations, "team_requests": team_requests, "invites": invites,
+        "attendance_logs": attendance_logs,
     })
 
 

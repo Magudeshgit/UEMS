@@ -317,7 +317,7 @@ class AttendanceConfiguration(models.Model):
     round = models.OneToOneField(EventRound, on_delete=models.CASCADE)
     configuration_name = models.CharField(max_length=255)
     attendance_window_start = models.DateTimeField()
-    attendance_window_close = models.DateField()
+    attendance_window_close = models.DateTimeField()
 
     manual_override = models.BooleanField(default=False)
 

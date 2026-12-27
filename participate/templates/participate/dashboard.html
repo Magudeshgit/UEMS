@@ -28,6 +28,16 @@
     </section>
 
     <section class="space-y-3">
+        <h2 class="text-2xl font-semibold">My attendance</h2>
+        {% for log in attendance_logs %}
+        <article class="rounded-xl border border-slate-200 bg-white p-4">
+            <p class="font-medium">{{ log.attendance_configuration.round.track.event.event_name }} · {{ log.attendance_configuration.round.round_name }}</p>
+            <p class="text-sm text-slate-600">Checked in {{ log.check_in }}{% if log.check_out %} · Checked out {{ log.check_out }}{% else %} · Check-out not recorded{% endif %}</p>
+        </article>
+        {% empty %}<p class="rounded-xl bg-white p-4 text-slate-600">No attendance records yet.</p>{% endfor %}
+    </section>
+
+    <section class="space-y-3">
         <h2 class="text-2xl font-semibold">My pending team requests</h2>
         {% for team_request in team_requests %}
             {% if team_request.status == 'PENDING' %}

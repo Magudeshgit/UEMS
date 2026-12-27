@@ -117,7 +117,7 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="#"
+                                <a href="{% url 'cohort_list' uuid=event.uuid event_name=event.event_name %}"
                                     class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
                                     <svg xmlns="http://www.w3.org/2000/svg"
                                         class="h-5 w-5 flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24"
@@ -151,7 +151,7 @@
                                 </a>
                             </li>
                             <li>
-                                <a href="#"
+                                <a href="{% url 'attendance_configuration' uuid=event.uuid event_name=event.event_name %}"
                                     class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-200 hover:text-gray-800 active:bg-slate-700 text-gray-800 font-medium transition-colors group">
                                     <svg xmlns="http://www.w3.org/2000/svg"
                                         class="h-5 w-5 flex-shrink-0  transition-colors" fill="none" viewBox="0 0 24 24"

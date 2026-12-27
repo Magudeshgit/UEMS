@@ -125,9 +125,14 @@ class AttendanceLog(models.Model):
     registration = models.ForeignKey(Registration, on_delete=models.CASCADE, related_name="attendance_logs")
     user = models.ForeignKey("identity.CustomUser", on_delete=models.CASCADE, related_name="attendance_logs")   
     check_in = models.DateTimeField()
-    check_out = models.DateTimeField()
+    check_out = models.DateTimeField(null=True, blank=True)
 
     timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=("attendance_configuration", "user"), name="uniq_attendance_config_user",
+        )]
 
     def __str__(self):
         return f"{self.user.get_full_name()} - {self.attendance_configuration.configuration_name} Attendance Log"
